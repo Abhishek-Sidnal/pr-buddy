@@ -210,7 +210,7 @@ describe("the PostgreSQL review store", () => {
         }))
         .sort((a, b) => (a.rule_id < b.rule_id ? -1 : 1)),
     );
-    expect(result.rules).toHaveLength(7);
+    expect(result.rules).toHaveLength(8);
     expect(
       await rows(
         "SELECT position, rule_id, severity, confidence, message, evidence FROM findings ORDER BY position",

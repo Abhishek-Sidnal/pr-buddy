@@ -276,6 +276,8 @@ rules match text and names, not meaning, and their confidence should say so (pri
 
 ### D-037 — Credential detection is by file name only
 
+**Narrowed by D-118:** another rule now looks for known credential formats on added lines.
+
 **Decision.** `credential-files` looks at names such as `.env` and `*.pem`. It does not scan file
 contents for secrets.
 **Why.** Pattern-matching secrets inside code is what dedicated scanners do well and regular
@@ -1021,6 +1023,45 @@ diff (D-112).
 **Cost.** Three places to configure. And until re-reviews exist (phase 3), suggestions from an
 earlier review disappear from the comment after a small push; the comment says that no model
 was asked for that push.
+
+### D-118 — Added lines are checked for credentials, by known formats first
+
+**Status: accepted on 2026-12-25. Narrows D-037.**
+**Decision.** The rule `hardcoded-secrets` reads the lines a pull request adds. It looks for
+formats with a distinctive prefix (AWS access key IDs, GitHub, GitLab, Slack, Stripe live, npm,
+Anthropic, OpenAI and Google keys, and private key headers), and separately for a literal value
+assigned to a name such as password, secret, API key or token. A known format reports 0.9, a
+Google key 0.7, because Firebase documents the same kind of key as fine to publish, and an
+assignment 0.5 at medium severity, because it rests on a name and the look of a value. A finding
+names the kind and the location. It never holds the value, a part of it, its length or the name
+it was assigned to.
+**Why.** D-037 left contents to dedicated scanners because general expressions do it badly. That
+still holds for the general case, but a prefix that a vendor chose so that scanners can find it
+is cheap to match and rarely wrong, and a leaked key costs far more than any other finding here.
+`credential-files` stays about names only.
+**No custom patterns.** A repository cannot add a pattern. An expression from a repository is
+untrusted input that runs against untrusted input, which is how D-011 began. A new format is a
+change to the rule.
+**Cost.** Formats change without notice, and most vendors document a prefix but no length, so
+the lengths are conservative minimums. The rule does not replace a dedicated scanner: it sees
+added lines only, one at a time, and never asks a vendor whether a key works.
+
+### D-119 — Placeholders are skipped; known formats are checked in tests and documentation too
+
+**Status: accepted on 2026-12-25.**
+**Decision.** A value that says it is a placeholder (example, changeme, your-, a run of one
+character, a counting sequence, a template expression, a reference to the environment) is not
+reported. Known formats are checked in every file, including tests and documentation. The
+assignment check leaves out tests, fixtures, documentation, lockfiles and environment templates
+(`assignmentExclude`), and can be switched off (`checkAssignments`). The Stripe formats are
+live-mode only.
+**Why.** A real key in a test or a README is as public as one in source, and people paste them
+there because it feels safe. An invented password in a test is normal, and reporting each one
+would teach people to ignore the rule. A missed weak password costs less than that.
+**When there is more than can be listed,** the more certain findings are listed first, and one
+file can take only a few places, so guesses in one file cannot push a real key out of sight. The
+rest are counted.
+**Cost.** A real credential that contains one of the placeholder words is missed.
 
 ### D-124 — Usage is what the provider reported, or "not reported"
 

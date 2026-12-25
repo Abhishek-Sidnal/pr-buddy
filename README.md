@@ -4,7 +4,7 @@ An open-source assistant that reviews GitHub pull requests. It reports a small n
 actionable findings, shows the evidence behind each one, and leaves the merge decision to people.
 
 > **Status: `v0.4.0` released.** See the [changelog](CHANGELOG.md) for what it includes and what is not yet verified. The review engine and the GitHub App are implemented and
-> verified against the real GitHub API. Seven rules run, findings on a line are posted on that line,
+> verified against the real GitHub API. Eight rules run, findings on a line are posted on that line,
 > and review history is stored in PostgreSQL. An optional AI reviewer can use AWS Bedrock,
 > Anthropic, OpenAI, Azure AI Foundry or any OpenAI-compatible service; it is off until an operator
 > names a provider and a repository opts in. A dashboard lets people sign in with GitHub
@@ -97,6 +97,7 @@ console.log(result.findings);
 | `max-changed-lines`      | More added and removed lines than the configured maximum |
 | `debug-statements`       | `console.log`, `debugger` and similar on added lines     |
 | `credential-files`       | Files whose names say they usually hold credentials      |
+| `hardcoded-secrets`      | Text on added lines that looks like a credential         |
 | `sensitive-file-changes` | Changes to CI workflows, Dockerfiles and similar         |
 
 Options, examples and limitations of each rule are in the [rule reference](docs/RULES.md). An
@@ -179,9 +180,10 @@ More detail: [architecture](docs/ARCHITECTURE.md) · [engine design](docs/DESIGN
   others, and Bedrock with a signed access key, are written from published APIs and tested
   against stand-ins; treat them as unproven. With any of
   them, a repository must still opt in with `"ai": { "enabled": true }`.
-- Only `debug-statements` reads the changed lines, and only for JavaScript and TypeScript. The
-  other rules look at pull request metadata and file names.
-- `credential-files` checks file names. It is not a secret scanner.
+- Only `debug-statements` (JavaScript and TypeScript) and `hardcoded-secrets` read the changed
+  lines. The other rules look at pull request metadata and file names.
+- `credential-files` checks file names. `hardcoded-secrets` knows a fixed list of formats and sees
+  added lines only. Neither replaces a dedicated secret scanner.
 - `missing-test-changes` is a heuristic. It cannot tell whether existing tests cover a change.
 - `pr-description` measures length, not quality.
 - Default patterns cover JavaScript and TypeScript projects only.

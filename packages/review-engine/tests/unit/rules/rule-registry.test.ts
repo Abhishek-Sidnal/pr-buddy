@@ -89,6 +89,7 @@ describe("built-in rules", () => {
       "missing-test-changes",
       "debug-statements",
       "credential-files",
+      "hardcoded-secrets",
       "sensitive-file-changes",
     ]);
   });

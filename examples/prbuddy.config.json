@@ -40,6 +40,12 @@
         "allow": ["**/.env.example", "fixtures/**"]
       }
     },
+    "hardcoded-secrets": {
+      "options": {
+        "exclude": ["src/generated/**"],
+        "checkAssignments": true
+      }
+    },
     "sensitive-file-changes": {
       "options": {
         "patterns": [".github/workflows/**", "**/Dockerfile", "infra/**/*.tf"]

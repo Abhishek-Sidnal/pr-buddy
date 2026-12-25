@@ -892,7 +892,7 @@ describe("the read API", () => {
       "pr-description",
     ]);
     expect(body.findings[0]).toHaveProperty("evidence");
-    expect(body.rules).toHaveLength(7);
+    expect(body.rules).toHaveLength(8);
   });
 
   it("shows the AI review record without the provider's error name", async () => {

@@ -105,6 +105,7 @@ describe("example configuration", () => {
       expect.objectContaining({ id: "missing-test-changes", enabled: true, severity: "low" }),
       expect.objectContaining({ id: "debug-statements", enabled: true }),
       expect.objectContaining({ id: "credential-files", enabled: true }),
+      expect.objectContaining({ id: "hardcoded-secrets", enabled: true }),
       expect.objectContaining({ id: "sensitive-file-changes", enabled: true }),
     ]);
   });
