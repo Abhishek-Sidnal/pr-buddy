@@ -1,0 +1,57 @@
+diff --git b/internal/partners/check.go b/internal/partners/check.go
+new file mode 100644
+index 0000000..5448b66
+--- /dev/null
++++ b/internal/partners/check.go
+@@ -0,0 +1,22 @@
++package partners
++
++import (
++	"context"
++	"net/http"
++	"time"
++)
++
++var client = &http.Client{Timeout: 5 * time.Second}
++
++// IsUp reports whether a partner's feed answers with 200.
++func IsUp(ctx context.Context, url string) (bool, error) {
++	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
++	if err != nil {
++		return false, err
++	}
++	response, err := client.Do(request)
++	if err != nil {
++		return false, err
++	}
++	return response.StatusCode == http.StatusOK, nil
++}
+diff --git b/internal/partners/watch.go b/internal/partners/watch.go
+new file mode 100644
+index 0000000..7cb475e
+--- /dev/null
++++ b/internal/partners/watch.go
+@@ -0,0 +1,23 @@
++package partners
++
++import (
++	"context"
++	"time"
++)
++
++// Watch checks every feed once a minute until the context ends.
++func Watch(ctx context.Context, urls []string, report func(url string, up bool)) {
++	ticker := time.NewTicker(time.Minute)
++	defer ticker.Stop()
++	for {
++		for _, url := range urls {
++			up, err := IsUp(ctx, url)
++			report(url, err == nil && up)
++		}
++		select {
++		case <-ctx.Done():
++			return
++		case <-ticker.C:
++		}
++	}
++}

@@ -1,0 +1,15 @@
+{
+  "category": "null-dereference",
+  "title": "Read the ticket number from the commit subject",
+  "description": "The release notes now link each commit to its ticket. Subjects look like `SHOP-123: message`.",
+  "labels": [
+    {
+      "category": "null-dereference",
+      "severity": "medium",
+      "summary": "`re.match` returns None for a subject without a ticket, such as a merge commit, and `.group` then raises.",
+      "places": [
+        { "path": "tools/release_notes.py", "startLine": 21, "endLine": 21 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "category": "wrong-condition",
+  "title": "Refuse expired coupons",
+  "description": "A coupon with an end date in the past must no longer give a discount.",
+  "labels": [
+    {
+      "category": "wrong-condition",
+      "severity": "high",
+      "summary": "The comparison is the wrong way round: valid coupons are refused and expired ones accepted.",
+      "places": [
+        { "path": "src/checkout/coupon.ts", "startLine": 16, "endLine": 18 }
+      ]
+    }
+  ]
+}

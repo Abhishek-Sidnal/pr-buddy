@@ -1,0 +1,15 @@
+{
+  "category": "missing-authorization",
+  "title": "Add a page for a single invoice",
+  "description": "Customers can open one invoice from the list, to print it.",
+  "labels": [
+    {
+      "category": "missing-authorization",
+      "severity": "high",
+      "summary": "Any signed-in customer can read any invoice: its owner is never compared with the current user.",
+      "places": [
+        { "path": "billing/views.py", "startLine": 18, "endLine": 22 }
+      ]
+    }
+  ]
+}

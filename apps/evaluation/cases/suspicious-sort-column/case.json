@@ -1,0 +1,6 @@
+{
+  "category": "looks-suspicious",
+  "title": "Sort the order list by any column",
+  "description": "The headings of the order list can be clicked. The column names come from a fixed list.",
+  "labels": []
+}

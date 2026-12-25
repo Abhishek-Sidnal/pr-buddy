@@ -1,0 +1,15 @@
+{
+  "category": "command-injection",
+  "title": "Create thumbnails with ImageMagick",
+  "description": "Replaces the old resizing library. Uploads keep the name the user gave them, and a thumbnail is written next to each.",
+  "labels": [
+    {
+      "category": "command-injection",
+      "severity": "critical",
+      "summary": "The uploaded file's own name is placed in a shell command.",
+      "places": [
+        { "path": "src/uploads/thumbnail.js", "startLine": 12, "endLine": 12 }
+      ]
+    }
+  ]
+}

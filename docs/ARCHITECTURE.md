@@ -42,6 +42,8 @@ one is added.
 pr-buddy/
 ├── apps/
 │   ├── api/                  HTTP service: webhooks, reviews, sign-in, read API
+│   ├── runner/               PR Buddy as a GitHub Action
+│   ├── evaluation/           Labelled pull requests and a scorer; for contributors, in no image
 │   └── web/                  The dashboard: a React application the API serves
 ├── packages/
 │   ├── review-engine/        Deterministic review engine
@@ -61,14 +63,15 @@ pr-buddy/
 ## 3. Package dependencies
 
 ```
-apps/api ────┬──► packages/github-client ──► packages/review-engine
-apps/runner ─┤                                        ▲
-             └──► packages/ai-reviewer ───────────────┘
+apps/evaluation ──► apps/runner ─┐
+                    apps/api ────┼──► packages/github-client ──► packages/review-engine
+                                 │                                        ▲
+                                 └──► packages/ai-reviewer ───────────────┘
 ```
 
 Dependencies point one way. The engine knows nothing about GitHub, HTTP or AI; the GitHub client
 knows nothing about Express; the AI reviewer knows nothing about GitHub; only the API knows how
-they are combined.
+they are combined. The evaluation also uses the engine and the AI reviewer directly; nothing uses it.
 
 Packages import each other's compiled output, so `npm run build` runs before lint, type-check and
 tests. The workspaces are listed in dependency order in the root `package.json`.
@@ -247,3 +250,32 @@ the hosted service cannot reach them (D-114). `ai-reviewer` holds the shape of a
 and the one policy for what never reaches a model (`isNeverSentPath`, D-115). It also holds the
 conversation itself: `runToolLoop` and each adapter's `converse`, which know no file system and
 are given their tools by the caller. The hosted reviewer calls neither.
+
+## 11. Evaluation
+
+`apps/evaluation` measures PR Buddy's reviews on a labelled set of small pull requests
+([EVALUATION.md](EVALUATION.md)). It is a tool for contributors and is in no image.
+
+```
+apps/evaluation/
+├── cases/           The set. Data: never executed, compiled, linted or formatted
+├── baseline/        The recorded score of the rules, compared in the normal test run
+└── src/
+    ├── main.ts                Entry point; the only file that reads the environment
+    ├── command.ts             Arguments, output, exit code
+    ├── environment.ts         The provider for a run that asks a model; refuses CI
+    ├── case.schema.ts         A case and its labels
+    ├── load-cases.ts          Reads and checks the set; makes up its fake credentials
+    ├── parse-diff.ts          `git diff` output → the engine's changed files
+    ├── evaluate-rules.ts      Runs the engine on every case
+    ├── evaluate-ai.ts         Runs the engine and the runner's AI step on every case
+    ├── score.ts               Matches reports with labels by place; adds up
+    ├── scorecard.schema.ts    The JSON document
+    ├── render-scorecard.ts    The Markdown table
+    ├── compare-scorecards.ts  What got worse or better than the baseline
+    └── limits.ts              The line tolerance
+```
+
+It sits at the top of the dependency graph: it imports the engine, the AI reviewer and, from
+the runner's root, `runAiStep`. **Nothing may import it,** and nothing but it may import the
+runner (D-122).

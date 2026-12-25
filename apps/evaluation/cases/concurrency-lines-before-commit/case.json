@@ -1,0 +1,15 @@
+{
+  "category": "concurrency",
+  "title": "Save the lines of an imported order",
+  "description": "The importer saved only the order itself. It now saves each line in the same transaction.",
+  "labels": [
+    {
+      "category": "concurrency",
+      "severity": "high",
+      "summary": "`forEach` does not wait for its async callback, so the transaction commits before the lines are written and their errors are lost.",
+      "places": [
+        { "path": "src/import/import-order.ts", "startLine": 13, "endLine": 18 }
+      ]
+    }
+  ]
+}

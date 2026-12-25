@@ -1,0 +1,24 @@
+diff --git a/shop/notifications.py b/shop/notifications.py
+index bed90cd..5a0cf19 100644
+--- a/shop/notifications.py
++++ b/shop/notifications.py
+@@ -1,6 +1,6 @@
+ from .channels import CHANNELS
+ 
+ 
+-def notify(user_id: int, message: str) -> None:
+-    """Send a message to a user by e-mail."""
+-    CHANNELS["email"].send(user_id, message)
++def notify(user_id: int, channel: str, message: str) -> None:
++    """Send a message to a user over one channel."""
++    CHANNELS[channel].send(user_id, message)
+diff --git a/shop/orders.py b/shop/orders.py
+index ade153f..17d9b88 100644
+--- a/shop/orders.py
++++ b/shop/orders.py
+@@ -4,4 +4,4 @@ from .notifications import notify
+ def mark_as_shipped(order) -> None:
+     order.status = "shipped"
+     order.save()
+-    notify(order.user_id, f"Order {order.number} is on its way.")
++    notify(order.user_id, "sms", f"Order {order.number} is on its way.")

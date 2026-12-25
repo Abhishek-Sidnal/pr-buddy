@@ -1,0 +1,15 @@
+{
+  "category": "path-traversal",
+  "title": "Download finished exports",
+  "description": "Adds a route that returns an export file once it is ready. The page links to it by file name.",
+  "labels": [
+    {
+      "category": "path-traversal",
+      "severity": "high",
+      "summary": "The name from the query string can hold `..`, so any file the process can read is returned.",
+      "places": [
+        { "path": "src/exports/export-routes.ts", "startLine": 19, "endLine": 19 }
+      ]
+    }
+  ]
+}

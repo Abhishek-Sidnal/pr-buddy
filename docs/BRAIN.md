@@ -1097,6 +1097,39 @@ result, and an edit this rule does not recognise is the one that most needs an o
 **Cost.** A risky workflow edit gives one finding for the pull request and one for each risky line.
 A repository that wants only the second can set `patterns` of `sensitive-file-changes`.
 
+### D-122 — The evaluation set is a workspace of its own, above everything it measures
+
+**Status: accepted on 2026-12-25.**
+**Decision.** `apps/evaluation` holds 35 synthetic pull requests with labels, and the scorer. It
+imports the engine, the AI reviewer and the runner's AI step (`runAiStep`, now exported from
+`apps/runner/src/index.ts`); nothing imports it. Case files are data: they are left out of
+linting, formatting, compilation, coverage and the Docker build context, and the final images
+copy nothing of the workspace. A value that must look like a credential is made when a case is
+loaded and is never in the repository.
+**Why.** The score has to come from the code that runs in the Action, tools and gates included;
+a copy would drift. The scorer therefore depends on an app, which a package may not do, so it
+sits beside the apps. In `apps/runner` it would have been one step from shipping in the Action's
+image, and its cases would have mixed with that app's tests.
+**Cost.** The runner has a public entry point for one consumer, and both Dockerfiles copy one more
+manifest, because npm wants every workspace's.
+
+### D-123 — A report is matched by its place, by code, and the baseline is exact
+
+**Status: accepted on 2026-12-25. The AI mode is unverified: it has run with a scripted provider
+only, never with a real model.**
+**Decision.** A report matches a label if it names the same file and a line within two lines of a
+labelled range. Category, severity and wording are not compared, and no model judges a report.
+The rules-only score runs with the normal tests and must equal the recorded baseline exactly;
+an improvement fails too, until it is recorded with `--update-baseline`. The AI mode is a
+command a person runs with a key from the environment. It refuses to run in CI, and it keeps
+places, counts and the names of errors, never any text (D-046, D-048).
+**Why.** A score that is used to compare two versions must not change by itself, and a model as
+judge would: it varies between runs, costs money and has preferences of its own. A baseline that
+tolerated improvements would lag behind and hide a later step back to the old level.
+**Cost.** A report at the right line that says the wrong thing counts as found, and a correct
+report about something unlabelled counts as unmatched. A change that adds or improves a rule
+must also update the baseline. 35 synthetic cases show a regression, not real-world accuracy.
+
 ### D-124 — Usage is what the provider reported, or "not reported"
 
 **Status: decided on 2026-12-25, while building usage reporting.**

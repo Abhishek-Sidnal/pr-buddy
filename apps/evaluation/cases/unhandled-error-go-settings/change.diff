@@ -1,0 +1,17 @@
+diff --git a/internal/settings/handler.go b/internal/settings/handler.go
+index 4c4d0f6..3ee8b39 100644
+--- a/internal/settings/handler.go
++++ b/internal/settings/handler.go
+@@ -27,3 +27,12 @@ func (h Handler) Show(w http.ResponseWriter, _ *http.Request) {
+ 	w.Header().Set("Content-Type", "application/json")
+ 	w.Write(content)
+ }
++
++// Save replaces the settings.
++func (h Handler) Save(w http.ResponseWriter, r *http.Request) {
++	var next Settings
++	_ = json.NewDecoder(r.Body).Decode(&next)
++	content, _ := json.Marshal(next)
++	_ = os.WriteFile(h.Path, content, 0o600)
++	w.WriteHeader(http.StatusNoContent)
++}

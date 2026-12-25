@@ -1,0 +1,15 @@
+{
+  "category": "missing-authorization",
+  "title": "Let administrators delete an account",
+  "description": "Support currently asks a developer to delete accounts by hand. This adds the route the admin page will call.",
+  "labels": [
+    {
+      "category": "missing-authorization",
+      "severity": "critical",
+      "summary": "The route has no `requireAdmin`, unlike every other route in the file, so anyone can delete accounts.",
+      "places": [
+        { "path": "src/admin/admin-routes.ts", "startLine": 18, "endLine": 18 }
+      ]
+    }
+  ]
+}

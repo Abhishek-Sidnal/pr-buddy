@@ -1,0 +1,17 @@
+{
+  "category": "sql-injection",
+  "title": "Let the monthly report be grouped by region",
+  "description": "Finance asked for the revenue report to be limited to one region. The region comes from the report form.",
+  "labels": [
+    {
+      "category": "sql-injection",
+      "severity": "high",
+      "summary": "The region from the form is formatted into the SQL text.",
+      "places": [
+        { "path": "reports/revenue.py", "startLine": 8, "endLine": 8 },
+        { "path": "reports/revenue.py", "startLine": 11, "endLine": 11 },
+        { "path": "reports/revenue.py", "startLine": 15, "endLine": 15 }
+      ]
+    }
+  ]
+}

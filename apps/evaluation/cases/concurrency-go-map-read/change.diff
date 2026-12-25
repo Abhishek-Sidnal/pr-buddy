@@ -1,0 +1,17 @@
+diff --git a/internal/cache/cache.go b/internal/cache/cache.go
+index 2d4ce41..ccd21ba 100644
+--- a/internal/cache/cache.go
++++ b/internal/cache/cache.go
+@@ -30,3 +30,12 @@ func (c *Cache) Put(tenant, path string, page []byte) {
+ 	}
+ 	c.entries[tenant][path] = page
+ }
++
++// Counts returns how many pages each tenant has in the cache.
++func (c *Cache) Counts() map[string]int {
++	counts := make(map[string]int, len(c.entries))
++	for tenant, pages := range c.entries {
++		counts[tenant] = len(pages)
++	}
++	return counts
++}

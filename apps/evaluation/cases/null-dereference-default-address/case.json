@@ -1,0 +1,15 @@
+{
+  "category": "null-dereference",
+  "title": "Print the delivery address on the packing slip",
+  "description": "The warehouse asked for the address on the slip, so that they do not have to look it up.",
+  "labels": [
+    {
+      "category": "null-dereference",
+      "severity": "high",
+      "summary": "A customer without a default address makes `find` return undefined, and the slip fails.",
+      "places": [
+        { "path": "src/shipping/packing-slip.js", "startLine": 4, "endLine": 5 }
+      ]
+    }
+  ]
+}

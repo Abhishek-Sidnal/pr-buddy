@@ -4,3 +4,7 @@
 .git
 .env
 .env.*
+# Evaluation cases are data for a scorer that is never part of an image.
+apps/evaluation/cases
+apps/evaluation/baseline
+apps/evaluation/results

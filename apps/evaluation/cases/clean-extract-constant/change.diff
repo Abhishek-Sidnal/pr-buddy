@@ -1,0 +1,39 @@
+diff --git a/src/auth/session-cookie.test.ts b/src/auth/session-cookie.test.ts
+index 731868b..77e5f49 100644
+--- a/src/auth/session-cookie.test.ts
++++ b/src/auth/session-cookie.test.ts
+@@ -1,5 +1,9 @@
+ import { expect, it } from "vitest";
+-import { sessionExpiry } from "./session-cookie.js";
++import { SESSION_LIFETIME_SECONDS, sessionExpiry } from "./session-cookie.js";
++
++it("keeps the lifetime at two weeks", () => {
++  expect(SESSION_LIFETIME_SECONDS).toBe(1_209_600);
++});
+ 
+ it("ends a session after two weeks", () => {
+   expect(sessionExpiry(new Date("2030-01-01T00:00:00Z"))).toEqual(
+diff --git a/src/auth/session-cookie.ts b/src/auth/session-cookie.ts
+index c63deed..a5d8af7 100644
+--- a/src/auth/session-cookie.ts
++++ b/src/auth/session-cookie.ts
+@@ -1,14 +1,17 @@
+ import type { Response } from "express";
+ 
++/** Two weeks. */
++export const SESSION_LIFETIME_SECONDS = 14 * 24 * 60 * 60;
++
+ export function setSessionCookie(response: Response, token: string): void {
+   response.cookie("session", token, {
+     httpOnly: true,
+     secure: true,
+     sameSite: "lax",
+-    maxAge: 1_209_600 * 1_000,
++    maxAge: SESSION_LIFETIME_SECONDS * 1_000,
+   });
+ }
+ 
+ export function sessionExpiry(now: Date): Date {
+-  return new Date(now.getTime() + 1_209_600 * 1_000);
++  return new Date(now.getTime() + SESSION_LIFETIME_SECONDS * 1_000);
+ }

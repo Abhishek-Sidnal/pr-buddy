@@ -1,0 +1,6 @@
+{
+  "category": "clean",
+  "title": "Reject quantities below one",
+  "description": "A cart line with quantity 0 or -1 was accepted. `add_line` now raises `ValueError`, which the view already turns into a 400.",
+  "labels": []
+}

@@ -1,0 +1,21 @@
+diff --git b/deploy/backup/.pgpass b/deploy/backup/.pgpass
+new file mode 100644
+index 0000000..c156cd8
+--- /dev/null
++++ b/deploy/backup/.pgpass
+@@ -0,0 +1 @@
++db.internal.example:5432:shop:backup:@@FAKE_SECRET@@
+diff --git a/deploy/backup/backup.sh b/deploy/backup/backup.sh
+index 4bc38bb..07a65a0 100644
+--- a/deploy/backup/backup.sh
++++ b/deploy/backup/backup.sh
+@@ -1,6 +1,9 @@
+ #!/bin/sh
+ set -eu
+ 
++export PGPASSFILE="$(dirname "$0")/.pgpass"
++chmod 600 "$PGPASSFILE"
++
+ target="/var/backups/shop-$(date +%F).dump"
+ pg_dump --host db.internal.example --username backup --format custom shop > "$target"
+ find /var/backups -name 'shop-*.dump' -mtime +14 -delete
