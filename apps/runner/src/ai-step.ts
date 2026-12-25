@@ -7,7 +7,7 @@ import {
   type ToolReview,
 } from "@pr-buddy/ai-reviewer";
 import type { ReportThresholds, ReviewContext, ReviewFinding } from "@pr-buddy/review-engine";
-import type { AiInputs } from "./environment.js";
+import type { AiInputs, AiPriceInputs } from "./environment.js";
 import type { RepushSize } from "./gates.js";
 import { createCheckoutTools } from "./tools/checkout-tools.js";
 import { openCheckout } from "./tools/checkout.js";
@@ -46,11 +46,15 @@ export type AiOutcome =
       /** Files and lines the tools returned, the diff's own lines included. */
       readonly readFileCount: number;
       readonly readLineCount: number;
+      /** What the workflow said tokens cost, for an estimate. */
+      readonly prices: AiPriceInputs;
     };
 
 /** What the AI step takes from the workflow. */
 export interface AiDependencies {
   readonly inputs: AiInputs;
+  /** Absent means that no cost is estimated. It never decides whether a model is asked. */
+  readonly prices?: AiPriceInputs;
   /** Where the workflow checked the repository out, if it did. */
   readonly workspacePath: string | undefined;
   /** Replaces the real providers; used by tests. */
@@ -124,5 +128,6 @@ export async function runAiStep(input: AiStepInput): Promise<AiOutcome> {
     review,
     readFileCount: record.fileCount,
     readLineCount: record.lineCount,
+    prices: ai.prices ?? { kind: "none" },
   };
 }

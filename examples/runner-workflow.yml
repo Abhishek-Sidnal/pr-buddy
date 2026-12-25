@@ -48,3 +48,7 @@ jobs:
           ai-api-key: ${{ secrets.PR_BUDDY_AI_API_KEY }}
           # bedrock also needs:      aws-region: us-east-1
           # azure also needs:        ai-base-url: https://<resource>.openai.azure.com/openai/v1
+          # To see an estimated cost with each review, give your provider's current prices for a
+          # million tokens. PR Buddy knows no prices and names no currency.
+          # ai-input-price: "<price per million input tokens>"
+          # ai-output-price: "<price per million output tokens>"

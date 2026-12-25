@@ -2,6 +2,7 @@ import { CONFIGURATION_PATH, type ToolLoopStop } from "@pr-buddy/ai-reviewer";
 import { escapeMarkdown, inlineCode } from "@pr-buddy/github-client";
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
+import { usageTextOf } from "./ai-usage.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
@@ -65,11 +66,14 @@ function describeAi(ai: AiOutcome): string[] {
   if (review.status === "skipped") {
     return [`No AI model was asked: no changed file could be sent to ${model}.`];
   }
-  const tokens =
-    review.usage === undefined
-      ? "The provider reported no token counts."
-      : `${review.usage.inputTokens.toLocaleString("en-US")} input and ${review.usage.outputTokens.toLocaleString("en-US")} output tokens.`;
-  const effort = `${plural(review.requestCount, "request")}, ${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s. ${tokens}`;
+  const usage = usageTextOf(ai);
+  const effort = `${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s.${usage === undefined ? "" : ` ${usage}`}`;
+  const prices =
+    ai.prices.kind === "invalid"
+      ? [
+          `No cost is estimated: ${ai.prices.fields.map((field) => inlineCode(field)).join(" and ")} must ${ai.prices.fields.length === 1 ? "" : "each "}be a plain decimal number, such as 2.50, and both are needed.`,
+        ]
+      : [];
   if (review.status === "failed") {
     const why =
       review.failureReason === "timeout"
@@ -80,6 +84,7 @@ function describeAi(ai: AiOutcome): string[] {
     return [
       `**The AI review by ${model} could not be completed:** ${why}. The rules' result stands.`,
       effort,
+      ...prices,
     ];
   }
   const stop = review.stop === undefined ? undefined : AI_STOPS[review.stop];
@@ -90,6 +95,7 @@ function describeAi(ai: AiOutcome): string[] {
   return [
     `AI review by ${model}: **${plural(review.findings.length, "suggestion")}**.${dropped}${stop === undefined ? "" : ` ${stop}`}`,
     effort,
+    ...prices,
   ];
 }
 function describeRepush(repush: RepushSize): string | undefined {

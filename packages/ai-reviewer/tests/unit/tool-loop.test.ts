@@ -51,6 +51,7 @@ describe("the tool loop", () => {
       stop: "answered",
       requestCount: 1,
       toolCallCount: 0,
+      usage: { requests: 1, unreportedRequests: 1 },
       durationMs: expect.any(Number) as number,
     });
     expect(provider.turnRequests[0]).toMatchObject({
@@ -82,7 +83,11 @@ describe("the tool loop", () => {
       stop: "answered",
       requestCount: 2,
       toolCallCount: 2,
-      usage: { inputTokens: 250, outputTokens: 30 },
+      usage: {
+        requests: 2,
+        unreportedRequests: 0,
+        tokens: { inputTokens: 250, outputTokens: 30 },
+      },
     });
     expect(tool.inputs).toEqual([{ n: "a" }, { n: "b" }]);
     expect(provider.turnRequests[1]?.messages).toEqual([
@@ -205,7 +210,12 @@ describe("the tool loop", () => {
       status: "completed",
       stop: "tokens",
       requestCount: 3,
-      usage: { inputTokens: 100, outputTokens: 20 },
+      // The scripted closing reply carries no usage.
+      usage: {
+        requests: 3,
+        unreportedRequests: 1,
+        tokens: { inputTokens: 100, outputTokens: 20 },
+      },
     });
   });
 
@@ -285,6 +295,37 @@ describe("the tool loop", () => {
     expect(provider.turnRequests).toHaveLength(1);
   });
 
+  it("counts the closing request, and the tokens of a reply it cannot use", async () => {
+    const usage = { inputTokens: 50, outputTokens: 10 };
+    const closed = createScriptedToolProvider([
+      { ...asks(call("1")), usage },
+      { text: "FINAL", toolCalls: [], usage },
+    ]);
+    const unusable = createScriptedToolProvider([
+      { ...asks(call("1")), usage },
+      { text: "", toolCalls: [{ ...call("2"), id: "" }], usage },
+    ]);
+    const total = {
+      requests: 2,
+      unreportedRequests: 0,
+      tokens: { inputTokens: 100, outputTokens: 20 },
+    };
+
+    expect(
+      await runToolLoop({
+        ...base,
+        provider: closed,
+        tools: [echoTool()],
+        limits: { maxSteps: 1 },
+      }),
+    ).toMatchObject({ status: "completed", stop: "steps", usage: total });
+    expect(await runToolLoop({ ...base, provider: unusable, tools: [echoTool()] })).toMatchObject({
+      status: "failed",
+      failureReason: "invalid-response",
+      usage: total,
+    });
+  });
+
   it("records a provider's failure by the name of its error only", async () => {
     const failing = createScriptedToolProvider([
       asks(call("1")),
@@ -349,7 +390,7 @@ describe("the tool loop", () => {
     const result = await runToolLoop({ ...base, provider, tools: [] });
 
     expect(result).toMatchObject({ status: "completed", text: "FINAL" });
-    expect(result).not.toHaveProperty("usage");
+    expect(result.usage).toEqual({ requests: 1, unreportedRequests: 1 });
   });
 
   it("measures how long it took with the clock it is given", async () => {

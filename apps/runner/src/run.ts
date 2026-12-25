@@ -15,6 +15,7 @@ import {
 } from "@pr-buddy/github-client";
 import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
+import { usageTextOf } from "./ai-usage.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "./markers.js";
 
@@ -85,8 +86,16 @@ const AI_COMMENT_NOTES: Readonly<Partial<Record<AiSkipReason, string>>> = {
     "The AI review did not run, because the workflow's settings for the AI provider are not valid.",
 };
 
+const INVALID_PRICES_NOTE =
+  "No cost is estimated for the AI review, because the workflow's prices for the AI model are not valid.";
+
 function aiCommentNotes(ai: AiOutcome): readonly string[] {
-  const note = ai.kind === "skipped" ? AI_COMMENT_NOTES[ai.reason] : undefined;
+  if (ai.kind === "asked") {
+    return ai.prices.kind === "invalid" && ai.review.usage.requests > 0
+      ? [INVALID_PRICES_NOTE]
+      : [];
+  }
+  const note = AI_COMMENT_NOTES[ai.reason];
   return note === undefined ? [] : [note];
 }
 
@@ -171,6 +180,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     return { kind: "superseded" };
   }
 
+  const usage = ai.kind === "asked" ? usageTextOf(ai) : undefined;
   const summary = renderReviewSummary(result, {
     skippedFileCount,
     omittedPatchCount,
@@ -186,6 +196,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
             omittedFileCount: ai.review.omittedFileCount,
             source: "checkout" as const,
             isStoppedEarly: ai.review.stop !== undefined && ai.review.stop !== "answered",
+            ...(usage === undefined ? {} : { usage }),
           },
         }
       : {}),

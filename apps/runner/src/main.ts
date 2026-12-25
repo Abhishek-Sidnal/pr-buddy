@@ -63,12 +63,12 @@ if (!read.ok) {
   process.exit(FAILED);
 }
 
-const { token, owner, repo, pullRequestNumber, ai, workspacePath } = read.environment;
+const { token, owner, repo, pullRequestNumber, ai, aiPrices, workspacePath } = read.environment;
 try {
   const outcome = await runReview({
     client: createWorkflowRepositoryClient({ token, owner, repo }),
     pullRequestNumber,
-    ai: { inputs: ai, workspacePath },
+    ai: { inputs: ai, prices: aiPrices, workspacePath },
   });
   process.stdout.write(`${describeOutcome(outcome)}\n`);
   writeSummary(renderJobSummary(outcome));

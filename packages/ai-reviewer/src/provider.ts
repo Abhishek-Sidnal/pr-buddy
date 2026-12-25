@@ -4,6 +4,7 @@ import {
   MAX_TOOL_CALL_ID_LENGTH,
   MAX_TOOL_NAME_LENGTH,
 } from "./limits.js";
+import { tokenUsageSchema, type AiUsage } from "./usage.js";
 
 /** What a provider is asked to complete. */
 export interface AiRequest {
@@ -15,11 +16,6 @@ export interface AiRequest {
   readonly maxOutputTokens: number;
   /** Aborted when the time limit passes; a provider should cancel its request. */
   readonly signal: AbortSignal;
-}
-
-export interface AiUsage {
-  readonly inputTokens: number;
-  readonly outputTokens: number;
 }
 
 export interface AiResponse {
@@ -47,18 +43,13 @@ export const providerLabelSchema = z
   .max(MAX_PROVIDER_LABEL_LENGTH)
   .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/, "must be letters, digits and . _ : / - only");
 
-const tokenCountSchema = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-
 /**
  * A provider's answer is checked like any other outside input before it is used. Usage that
  * is missing or malformed is dropped; it is not a reason to discard the reply.
  */
 export const aiResponseSchema = z.object({
   text: z.string(),
-  usage: z
-    .object({ inputTokens: tokenCountSchema, outputTokens: tokenCountSchema })
-    .optional()
-    .catch(undefined),
+  usage: tokenUsageSchema.optional().catch(undefined),
 });
 
 /** A tool as a model is told about it. */
@@ -142,8 +133,5 @@ export const aiTurnSchema = z.object({
       input: z.unknown().optional(),
     }),
   ),
-  usage: z
-    .object({ inputTokens: tokenCountSchema, outputTokens: tokenCountSchema })
-    .optional()
-    .catch(undefined),
+  usage: tokenUsageSchema.optional().catch(undefined),
 });

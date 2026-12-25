@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { renderFailureSummary, renderJobSummary } from "../../src/job-summary.js";
 import type { ToolReview } from "@pr-buddy/ai-reviewer";
 import type { AiSkipReason } from "../../src/ai-step.js";
+import type { AiPriceInputs } from "../../src/environment.js";
 import type { RunOutcome } from "../../src/run.js";
 
 const HEAD_SHA = "b".repeat(40);
@@ -230,7 +231,11 @@ describe("the job summary's account of the AI review", () => {
     rejectedFindingCount: 0,
     sentFileCount: 2,
     omittedFileCount: 0,
-    usage: { inputTokens: 12_345, outputTokens: 678 },
+    usage: {
+      requests: 4,
+      unreportedRequests: 0,
+      tokens: { inputTokens: 12_345, outputTokens: 678 },
+    },
     durationMs: 41_400,
     requestCount: 4,
     toolCallCount: 6,
@@ -244,6 +249,7 @@ describe("the job summary's account of the AI review", () => {
         review: review(overrides),
         readFileCount: 3,
         readLineCount: 120,
+        prices: { kind: "none" },
       },
     });
 
@@ -284,7 +290,7 @@ describe("the job summary's account of the AI review", () => {
 
     expect(summary).toContain("AI review by ` anthropic/model-1 `: **1 suggestion**.");
     expect(summary).toContain(
-      "4 requests, 6 tool calls, 120 lines of 3 files given to it, 41 s. 12,345 input and 678 output tokens.",
+      "6 tool calls, 120 lines of 3 files given to it, 41 s. 4 requests to the AI model: 12,345 input and 678 output tokens.",
     );
     expect(summary).toContain("| Severity | Where | AI suggestion |");
     expect(summary).toContain("| low | ` src/a.ts:3 ` | A message\\. |");
@@ -309,7 +315,14 @@ describe("the job summary's account of the AI review", () => {
     const failed = review({ status: "failed", ...failure });
     const summary = renderJobSummary(
       reviewed({
-        ai: { kind: "asked", model: "m/1", review: failed, readFileCount: 1, readLineCount: 1 },
+        ai: {
+          kind: "asked",
+          model: "m/1",
+          review: failed,
+          readFileCount: 1,
+          readLineCount: 1,
+          prices: { kind: "none" },
+        },
       }),
     );
 
@@ -320,17 +333,55 @@ describe("the job summary's account of the AI review", () => {
   });
 
   it("says when nothing could be sent, and when the provider counts no tokens", () => {
-    const uncounted = Object.fromEntries(
-      Object.entries(review()).filter(([key]) => key !== "usage"),
-    ) as unknown as ToolReview;
+    const uncounted = review({ usage: { requests: 4, unreportedRequests: 4 } });
     const nothing = renderJobSummary(asked({ status: "skipped" }));
     const noCounts = renderJobSummary(
       reviewed({
-        ai: { kind: "asked", model: "m/1", review: uncounted, readFileCount: 2, readLineCount: 9 },
+        ai: {
+          kind: "asked",
+          model: "m/1",
+          review: uncounted,
+          readFileCount: 2,
+          readLineCount: 9,
+          prices: { kind: "none" },
+        },
       }),
     );
 
     expect(nothing).toContain("no changed file could be sent to ` anthropic/model-1 `");
-    expect(noCounts).toContain("The provider reported no token counts.");
+    expect(noCounts).toContain(
+      "4 requests to the AI model; the provider reported no token counts.",
+    );
+  });
+
+  it("estimates a cost only from valid prices, and says which are not", () => {
+    const withPrices = (prices: AiPriceInputs, overrides: Partial<ToolReview> = {}): string =>
+      renderJobSummary(
+        reviewed({
+          ai: {
+            kind: "asked",
+            model: "m/1",
+            review: review(overrides),
+            readFileCount: 1,
+            readLineCount: 1,
+            prices,
+          },
+        }),
+      );
+    const given = withPrices({
+      kind: "given",
+      prices: { inputPerMillion: 3, outputPerMillion: 15 },
+    });
+    const one = withPrices({ kind: "invalid", fields: ["ai-output-price"] });
+    const failed = withPrices(
+      { kind: "invalid", fields: ["ai-input-price", "ai-output-price"] },
+      { status: "failed", failureReason: "timeout" },
+    );
+
+    expect(given).toContain("Estimated cost: 0.0472, at the prices given in the workflow.");
+    expect(one).toContain("No cost is estimated: ` ai-output-price ` must be");
+    expect(one).toContain("12,345 input");
+    expect(one).not.toContain("Estimated cost");
+    expect(failed).toContain("` ai-input-price ` and ` ai-output-price ` must each be");
   });
 });

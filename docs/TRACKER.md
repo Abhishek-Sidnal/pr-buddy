@@ -37,7 +37,7 @@ accepted and are kept as history.
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R17. Phase 1 is released in `v0.4.0`; phase 2 has started (D-111 to D-117).
+Threats R1 to R17. Phase 1 is released in `v0.4.0`; phase 2 has started (D-111 to D-117). Usage reporting is D-124 and D-125.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -184,6 +184,24 @@ Change 2c, checked by tests with a scripted model over a real folder:
 | The Action's inputs as GitHub passes them              | The names (`INPUT_AI-API-KEY` and so on) follow GitHub's documented rule for container actions; phase 1 confirmed it for `github-token` only |
 | Whether a real model's suggestions are any good        | No model was asked. The prompt is untested against one                                                                                       |
 | What a real review costs in tokens and time            | The same                                                                                                                                     |
+
+### Token and cost reporting
+
+D-124 and D-125. Design: DESIGN-AI.md, "Token usage", and DESIGN-RUNNER.md, section 13.1.
+
+| Task                                                                            | Status |
+| ------------------------------------------------------------------------------- | ------ |
+| One usage shape from both reviewers: requests, tokens, requests without a count | ✅     |
+| Requests and tokens in the summary comment (both modes) and in the job summary  | ✅     |
+| An estimated cost in runner mode, from the prices the workflow gives            | ✅     |
+| Next: the full usage in PostgreSQL, the history API and the dashboard           | ⬜     |
+| A real provider's usage fields compared with its bill                           | ⬜     |
+
+The next step starts from what exists: `ai_reviews` has stored a hosted review's input and output
+tokens since migration `0003`, and the review page shows them. It does not hold the number of
+requests or of requests without a count, and nothing adds usage up over reviews. Counts are allowed
+in the database (D-031), but new columns need a new migration file. Usage of runner mode reaches
+a service only with phase 4.
 
 Where the ideas come from: a reviewer the maintainer built for an organisation, which runs in
 CI with a full checkout. Only its design is reused. No source, prompt, rule or configuration is

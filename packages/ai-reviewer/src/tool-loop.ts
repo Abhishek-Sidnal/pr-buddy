@@ -14,9 +14,9 @@ import {
   type AiToolCallResult,
   type AiToolProvider,
   type AiTurn,
-  type AiUsage,
 } from "./provider.js";
 import type { AiTool } from "./tool.js";
+import { addUsage, NO_USAGE, usageOfRequest, type AiReviewUsage } from "./usage.js";
 
 /** What bounds one conversation. Each is a ceiling on cost or time (D-097). */
 export interface ToolLoopLimits {
@@ -54,8 +54,8 @@ interface ToolLoopCounts {
   readonly requestCount: number;
   /** Tool requests served, refused ones included. */
   readonly toolCallCount: number;
-  /** Summed over all requests. Absent if the provider never reported it. */
-  readonly usage?: AiUsage;
+  /** Summed over all requests, the closing one and a failed one included. */
+  readonly usage: AiReviewUsage;
   readonly durationMs: number;
 }
 
@@ -158,11 +158,11 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
   const messages: AiMessage[] = [{ role: "user", text: options.user }];
   let requestCount = 0;
   let toolCallCount = 0;
-  let usage: AiUsage | undefined;
+  let usage = NO_USAGE;
   const counts = (): ToolLoopCounts => ({
     requestCount,
     toolCallCount,
-    ...(usage === undefined ? {} : { usage }),
+    usage,
     durationMs: Math.max(0, Math.round(now() - startedAt)),
   });
 
@@ -182,6 +182,9 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
       throw new LoopTimeoutError();
     }
     requestCount += 1;
+    // Unreported until the reply says otherwise: a request that fails may still be billed.
+    const usedBefore = usage;
+    usage = addUsage(usedBefore, usageOfRequest(undefined));
     const answer: unknown = await Promise.race([
       Promise.resolve().then(() =>
         provider.converse({
@@ -196,15 +199,10 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
       ),
       timeout,
     ]);
+    usage = addUsage(usedBefore, usageOfRequest(answer));
     const turn = aiTurnSchema.safeParse(answer);
     if (!turn.success) {
       throw new InvalidTurnError();
-    }
-    if (turn.data.usage !== undefined) {
-      usage = {
-        inputTokens: (usage?.inputTokens ?? 0) + turn.data.usage.inputTokens,
-        outputTokens: (usage?.outputTokens ?? 0) + turn.data.usage.outputTokens,
-      };
     }
     return {
       text: turn.data.text,
@@ -228,7 +226,8 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
         stop = "caller";
         break;
       }
-      if (usage !== undefined && usage.inputTokens + usage.outputTokens >= limits.maxTokens) {
+      const { tokens } = usage;
+      if (tokens !== undefined && tokens.inputTokens + tokens.outputTokens >= limits.maxTokens) {
         stop = "tokens";
         break;
       }

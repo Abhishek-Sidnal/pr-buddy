@@ -545,6 +545,21 @@ describe("the summary of a review whose model could read the repository", () => 
     expect(renderReviewSummary(buildResult(), { ...NO_NOTES, ai })).not.toContain("stopped early");
   });
 
+  it("gives the usage as a note, also for a review that failed, and only as text", () => {
+    const usage = "2 requests to the AI model: 1,200 input and 80 output tokens.";
+    const completed = renderReviewSummary(buildResult(), { ...NO_NOTES, ai: { ...ai, usage } });
+    const failed = renderReviewSummary(buildResult(), {
+      ...NO_NOTES,
+      ai: { ...ai, findings: [], isFailed: true, usage: "<b>1</b> request" },
+    });
+
+    expect(completed).toContain(
+      "- AI review usage: 2 requests to the AI model: 1,200 input and 80 output tokens\\.",
+    );
+    expect(failed).toContain("- AI review usage: \\<b\\>1");
+    expect(renderReviewSummary(buildResult(), { ...NO_NOTES, ai })).not.toContain("usage");
+  });
+
   it("adds the caller's own notes", () => {
     const body = renderReviewSummary(buildResult(), {
       ...NO_NOTES,

@@ -217,6 +217,10 @@ describe("a review with AI suggestions", () => {
     expect(summary()).toContain("- **Location:** ` src/service.ts `, line 2");
     expect(summary()).toContain("**Suggested action:** Handle the failure before returning\\.");
     expect(summary()).toContain("suggestions from an AI model shown separately");
+    expect(summary()).toContain(
+      "- AI review usage: 1 request to the AI model: 300 input and 40 output tokens\\.",
+    );
+    expect(summary()).not.toContain("cost");
   });
 
   it("does not post suggestions as line comments", async () => {

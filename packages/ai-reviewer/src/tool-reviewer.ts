@@ -12,6 +12,7 @@ import { selectFiles } from "./prompt/select-files.js";
 import type { AiToolProvider } from "./provider.js";
 import { runToolLoop, type ToolLoopLimits, type ToolLoopStop } from "./tool-loop.js";
 import type { AiTool } from "./tool.js";
+import { NO_USAGE } from "./usage.js";
 
 /** What came of a review in which the model could read more than the diff. */
 export interface ToolReview extends AiReview {
@@ -76,7 +77,14 @@ export async function reviewWithTools(options: ToolReviewOptions): Promise<ToolR
     omittedFileCount,
   };
   if (selected.length === 0) {
-    return { ...base, status: "skipped", durationMs: 0, requestCount: 0, toolCallCount: 0 };
+    return {
+      ...base,
+      status: "skipped",
+      usage: NO_USAGE,
+      durationMs: 0,
+      requestCount: 0,
+      toolCallCount: 0,
+    };
   }
 
   // The diff is given to the model in the first message, so its lines count as read.
@@ -96,7 +104,7 @@ export async function reviewWithTools(options: ToolReviewOptions): Promise<ToolR
   });
   const counts = {
     ...base,
-    ...(loop.usage === undefined ? {} : { usage: loop.usage }),
+    usage: loop.usage,
     durationMs: loop.durationMs,
     requestCount: loop.requestCount,
     toolCallCount: loop.toolCallCount,
