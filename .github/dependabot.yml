@@ -5,6 +5,14 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # React refuses to run when `react` and `react-dom` differ, so they are updated together,
+      # with their types. This group comes first: a package goes to the first group that fits.
+      react:
+        patterns:
+          - react
+          - react-dom
+          - "@types/react"
+          - "@types/react-dom"
       development-tools:
         dependency-type: development
     ignore:
