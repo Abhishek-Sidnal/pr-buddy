@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ServiceInfo } from "../api/schemas.js";
-import { ExternalLink } from "../components/common.js";
+import { ExternalLink, SplitSection } from "../components/common.js";
 import { DataHandling } from "../components/data-handling.js";
 import { plural } from "../format.js";
 import { contactHref, httpsUrl } from "../operator-links.js";
@@ -25,8 +25,7 @@ function Operator(props: { readonly operator: ServiceInfo["operator"] }): ReactN
   const isNamed = name !== null || contact !== null;
 
   return (
-    <section aria-labelledby="operator-heading">
-      <h2 id="operator-heading">Who runs this service</h2>
+    <SplitSection id="operator-heading" title="Who runs this service">
       {isNamed ? (
         <dl className="facts">
           {name === null ? null : (
@@ -63,7 +62,7 @@ function Operator(props: { readonly operator: ServiceInfo["operator"] }): ReactN
           )}
         </ul>
       )}
-    </section>
+    </SplitSection>
   );
 }
 
@@ -75,7 +74,7 @@ function Operator(props: { readonly operator: ServiceInfo["operator"] }): ReactN
 export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> }): ReactNode {
   const { service } = props;
   return (
-    <div className="prose">
+    <>
       <p className="page-description">
         This page describes what the PR Buddy software does with data on this service. It is a
         description, not a contract. Where the operator has a privacy policy or terms of their own,
@@ -83,25 +82,22 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
       </p>
 
       {service.status !== "ready" ? (
-        <section aria-labelledby="operator-heading">
-          <h2 id="operator-heading">Who runs this service</h2>
+        <SplitSection id="operator-heading" title="Who runs this service">
           <p>
             {service.status === "loading"
               ? "Asking the service who runs it…"
               : "The service did not answer who runs it. Reload the page to ask again."}
           </p>
-        </section>
+        </SplitSection>
       ) : (
         <Operator operator={service.data.operator} />
       )}
 
-      <section aria-labelledby="stored-heading">
-        <h2 id="stored-heading">What is stored</h2>
+      <SplitSection id="stored-heading" title="What is stored">
         <DataHandling />
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="kept-heading">
-        <h2 id="kept-heading">How long it is kept</h2>
+      <SplitSection id="kept-heading" title="How long it is kept">
         <ul className="bullets">
           <li>
             {describeRetention(service.status === "ready" ? service.data.retentionDays : null)}
@@ -113,10 +109,9 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           <li>Removing a repository from the app deletes that repository&apos;s history.</li>
           <li>A session ends after eight hours, or when you sign out.</li>
         </ul>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="code-heading">
-        <h2 id="code-heading">Where your code goes</h2>
+      <SplitSection id="code-heading" title="Where your code goes">
         <ul className="bullets">
           <li>
             To review a pull request the service reads its changed files from GitHub. It checks them
@@ -130,10 +125,9 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           </li>
           <li>Nothing from a repository is run, installed or checked out.</li>
         </ul>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="browser-heading">
-        <h2 id="browser-heading">In your browser</h2>
+      <SplitSection id="browser-heading" title="In your browser">
         <ul className="bullets">
           <li>
             One cookie keeps you signed in, and a second one exists for a few minutes while you sign
@@ -142,10 +136,9 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           <li>Your choice of light or dark theme is kept in this browser only.</li>
           <li>There is no analytics, no advertising and no script from another site.</li>
         </ul>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="parties-heading">
-        <h2 id="parties-heading">Who else is involved</h2>
+      <SplitSection id="parties-heading" title="Who else is involved">
         <ul className="bullets">
           <li>
             GitHub, where the pull requests are and where you sign in. PR Buddy keeps no GitHub
@@ -159,16 +152,15 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           <li>An AI provider, only as described above.</li>
           <li>Whoever hosts this deployment for its operator.</li>
         </ul>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="choices-heading">
-        <h2 id="choices-heading">What you can do</h2>
+      <SplitSection id="choices-heading" title="What you can do">
         <ul className="bullets">
           <li>Uninstall the app on GitHub to delete what this service holds about your account.</li>
           <li>Remove a stored AI key in the settings at any time.</li>
           <li>Write to the operator, if they published a way to reach them.</li>
         </ul>
-      </section>
-    </div>
+      </SplitSection>
+    </>
   );
 }

@@ -1,39 +1,72 @@
 /*
- * Design tokens: Graphite / Signal Lime (docs/ADR/0001-visual-direction.md).
- * This is the only file that holds raw colour values. Components use the semantic names.
+ * Design tokens: Console (docs/ADR/0002-visual-direction-console.md, docs/DESIGN-SYSTEM.md).
+ * This is the only file that holds raw values: colours, sizes, durations, layers. Components use
+ * the semantic names; tests/styles.test.ts fails when they do not.
+ *
+ * Breakpoints. CSS cannot read a custom property in a media or container query, so the values
+ * are written out where they are used. Only these exist:
+ *   desktop  64rem  (viewport)   the navigation becomes a sidebar
+ *   split    44rem  (container)  tables are tables, section titles stand beside their content
+ *   wide     56rem  (container)  the review's facts stand beside its findings
+ *
  * The dark values appear twice because CSS cannot share a block between a media query and an
  * attribute selector: once for "follow the system", once for an explicit choice.
  */
 
 :root {
   color-scheme: light;
-  --color-bg: #f5f7f4;
+
+  /* Colour */
+  --color-bg: #f7f7f9;
   --color-surface: #ffffff;
-  --color-surface-raised: #edf1eb;
-  --color-text: #172019;
-  --color-text-secondary: #5c675f;
-  --color-border: #d9e1d8;
-  --color-accent: #477b1b;
+  --color-surface-raised: #f0f0f4;
+  --color-border: #e3e4ea;
+  --color-border-strong: #cfd2db;
+  --color-border-control: #7f8593;
+  --color-text: #14161b;
+  --color-text-secondary: #5b6270;
+  --color-accent: #5b47e0;
   --color-on-accent: #ffffff;
-  --color-focus: #477b1b;
-  --color-success: #16784b;
-  --color-warning: #956000;
-  --color-danger: #bd3535;
-  --color-info: #245fc4;
+  --color-focus: #5b47e0;
+  --color-success: #1a7f52;
+  --color-warning: #8a5a00;
+  --color-danger: #c0362c;
+  --color-info: #1f5fbf;
+  --color-backdrop: rgb(11 13 18 / 55%);
 
-  --color-severity-high: color-mix(in srgb, var(--color-danger) 55%, var(--color-warning));
-  --color-accent-soft: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface));
+  /* Derived, so that they follow the theme */
+  --color-severity-high: color-mix(in srgb, var(--color-danger) 50%, var(--color-warning));
+  --color-accent-hover: color-mix(in srgb, var(--color-accent) 88%, var(--color-text));
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface));
+  --color-neutral-soft: color-mix(in srgb, var(--color-text-secondary) 12%, var(--color-surface));
+  --color-success-soft: color-mix(in srgb, var(--color-success) 12%, var(--color-surface));
+  --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, var(--color-surface));
+  --color-high-soft: color-mix(in srgb, var(--color-severity-high) 12%, var(--color-surface));
+  --color-danger-soft: color-mix(in srgb, var(--color-danger) 12%, var(--color-surface));
+  --color-info-soft: color-mix(in srgb, var(--color-info) 12%, var(--color-surface));
+  --color-pill-border: transparent;
 
-  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-
-  --text-title: 1.75rem;
-  --text-heading: 1.125rem;
-  --text-list-title: 0.9375rem;
+  /* Type: size, line height, letter spacing, weight */
+  --font-sans: "Geist Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --text-display: clamp(2rem, 1.25rem + 3vw, 3.25rem);
+  --text-title: 1.5rem;
+  --text-heading: 1rem;
   --text-body: 0.875rem;
   --text-support: 0.8125rem;
   --text-code: 0.8125rem;
+  --leading-display: 1.08;
+  --leading-title: 1.25;
+  --leading-heading: 1.4;
+  --leading-support: 1.5;
+  --leading-body: 1.6;
+  --tracking-display: -0.035em;
+  --tracking-title: -0.02em;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
 
+  /* Space, on a 4px base */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -44,57 +77,117 @@
   --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
+  --space-24: 6rem;
 
+  /* Shape */
   --radius-small: 6px;
   --radius: 8px;
   --radius-large: 12px;
+  --radius-pill: 999px;
+  --line: 1px;
+  --line-strong: 2px;
 
-  --control-height: 2.5rem;
-  --row-height: 3rem;
-  --sidebar-width: 15rem;
-  --content-width: 80rem;
-  --content-width-wide: 90rem;
-  --transition: 140ms ease;
+  /* Sizes */
+  --control-height: 2.25rem;
+  --row-height: 2.5rem;
+  --icon-size: 1rem;
+  --dot-size: 0.4375rem;
+  --sidebar-width: 14.5rem;
+  --facts-width: 18rem;
+  --label-width: 9rem;
+  --heading-column: 13rem;
+  --field-width: 28rem;
+  --prose-width: 44rem;
+  --palette-width: 36rem;
+  --palette-list-height: 28rem;
+  --public-width: 68rem;
+  --content-width: 76rem;
+  --content-width-wide: 88rem;
+
+  /* Layers */
+  --layer-sticky: 1;
+  --layer-dialog: 2;
+  --layer-skip-link: 3;
+
+  /* Motion: only transform and opacity move, apart from an opening finding's height */
+  --duration-fast: 100ms;
+  --duration-base: 140ms;
+  --duration-panel: 180ms;
+  --duration-theme: 200ms;
+  --duration-shimmer: 1600ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --press-scale: 0.98;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-bg: #101318;
-    --color-surface: #171c23;
-    --color-surface-raised: #1d242d;
-    --color-text: #f2f5f7;
-    --color-text-secondary: #a5afb8;
-    --color-border: #303944;
-    --color-accent: #b8f36b;
-    --color-on-accent: #18210f;
-    --color-focus: #d4ff9a;
-    --color-success: #68d6a0;
-    --color-warning: #f2c66d;
-    --color-danger: #ff827c;
-    --color-info: #83b8ff;
+    --color-bg: #0b0d12;
+    --color-surface: #11141b;
+    --color-surface-raised: #171b24;
+    --color-border: #1f2430;
+    --color-border-strong: #2b3240;
+    --color-border-control: #667080;
+    --color-text: #e9edf3;
+    --color-text-secondary: #9aa4b2;
+    --color-accent: #8f7dff;
+    --color-on-accent: #0b0d12;
+    --color-focus: #b3a6ff;
+    --color-success: #4cc38a;
+    --color-warning: #f2c14e;
+    --color-danger: #ff6b6b;
+    --color-info: #5aa9ff;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #101318;
-  --color-surface: #171c23;
-  --color-surface-raised: #1d242d;
-  --color-text: #f2f5f7;
-  --color-text-secondary: #a5afb8;
-  --color-border: #303944;
-  --color-accent: #b8f36b;
-  --color-on-accent: #18210f;
-  --color-focus: #d4ff9a;
-  --color-success: #68d6a0;
-  --color-warning: #f2c66d;
-  --color-danger: #ff827c;
-  --color-info: #83b8ff;
+  --color-bg: #0b0d12;
+  --color-surface: #11141b;
+  --color-surface-raised: #171b24;
+  --color-border: #1f2430;
+  --color-border-strong: #2b3240;
+  --color-border-control: #667080;
+  --color-text: #e9edf3;
+  --color-text-secondary: #9aa4b2;
+  --color-accent: #8f7dff;
+  --color-on-accent: #0b0d12;
+  --color-focus: #b3a6ff;
+  --color-success: #4cc38a;
+  --color-warning: #f2c14e;
+  --color-danger: #ff6b6b;
+  --color-info: #5aa9ff;
+}
+
+/* A finger needs a larger target than a pointer: 44px at the least. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem;
+    --row-height: 2.75rem;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root:root {
+    --color-border: var(--color-border-control);
+    --color-border-strong: var(--color-text-secondary);
+    --color-text-secondary: var(--color-text);
+    --color-pill-border: currentcolor;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root:root {
+    --color-backdrop: var(--color-bg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --transition: 0ms;
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-panel: 0ms;
+    --press-scale: 1;
   }
 }

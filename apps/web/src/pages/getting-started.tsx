@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { aiKeys } from "../api/client.js";
+import { ButtonLink } from "../components/button.js";
 import { Icon } from "../components/icon.js";
 import { useResource } from "../use-resource.js";
 
@@ -77,7 +78,7 @@ export function GettingStarted(props: {
 }): ReactNode {
   const isInstalled = props.installationCount > 0;
   return (
-    <section aria-labelledby="getting-started-heading" className="getting-started">
+    <section aria-labelledby="getting-started-heading" className="stack">
       <h2 id="getting-started-heading">Getting started</h2>
       <ol className="start-steps">
         <Step state={isInstalled ? "done" : "next"} title="Install the app">
@@ -91,9 +92,9 @@ export function GettingStarted(props: {
                 sign out and in again: access is read at sign-in.
               </p>
               {props.installUrl === undefined ? null : (
-                <a className="button button-primary" href={props.installUrl}>
+                <ButtonLink variant="primary" href={props.installUrl}>
                   Install on GitHub
-                </a>
+                </ButtonLink>
               )}
             </>
           )}

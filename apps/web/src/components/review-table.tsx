@@ -4,7 +4,9 @@ import { ApiError } from "../api/client.js";
 import type { ReviewListing, ReviewSummary } from "../api/schemas.js";
 import { shortCommit } from "../format.js";
 import { commitUrl, pullRequestUrl } from "../github-links.js";
+import { Button } from "./button.js";
 import { ErrorState, ExternalLink, StatusBadge, Timestamp } from "./common.js";
+import { DataTable, type Column } from "./data-table.js";
 
 const SKIP_REASONS: Readonly<Record<string, string>> = {
   draft: "Draft",
@@ -24,6 +26,55 @@ function describeFindings(review: ReviewSummary): string {
   return `${review.findingCount}${ai}`;
 }
 
+const REPOSITORY_COLUMN: Column<ReviewSummary> = {
+  header: "Repository",
+  cell: ({ repository }) => (
+    <Link className="mono" to={`/repositories/${repository.id}`}>
+      {repository.owner}/{repository.name}
+    </Link>
+  ),
+};
+
+function reviewColumns(showRepository: boolean): readonly Column<ReviewSummary>[] {
+  return [
+    {
+      header: "Reviewed",
+      stacked: "lead",
+      cell: (review) => (
+        <Link to={`/reviews/${review.id}`}>
+          <Timestamp iso={review.startedAt} />
+        </Link>
+      ),
+    },
+    ...(showRepository ? [REPOSITORY_COLUMN] : []),
+    {
+      header: "Pull request",
+      cell: (review) => (
+        <ExternalLink href={pullRequestUrl(review.repository, review.pullRequestNumber)}>
+          <code>#{review.pullRequestNumber}</code>
+        </ExternalLink>
+      ),
+    },
+    {
+      header: "Commit",
+      cell: (review) =>
+        review.headSha === null ? (
+          "—"
+        ) : (
+          <ExternalLink href={commitUrl(review.repository, review.headSha)}>
+            <code>{shortCommit(review.headSha)}</code>
+          </ExternalLink>
+        ),
+    },
+    {
+      header: "Outcome",
+      stacked: "aside",
+      cell: (review) => <StatusBadge status={review.status} />,
+    },
+    { header: "Findings", cell: describeFindings },
+  ];
+}
+
 /** A list of reviews. The repository column is left out on a page about one repository. */
 export function ReviewTable(props: {
   readonly reviews: readonly ReviewSummary[];
@@ -31,57 +82,12 @@ export function ReviewTable(props: {
   readonly caption: string;
 }): ReactNode {
   return (
-    <div className="table-wrap">
-      <table>
-        <caption className="visually-hidden">{props.caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Reviewed</th>
-            {props.showRepository ? <th scope="col">Repository</th> : null}
-            <th scope="col">Pull request</th>
-            <th scope="col">Commit</th>
-            <th scope="col">Outcome</th>
-            <th scope="col">Findings</th>
-          </tr>
-        </thead>
-        <tbody>
-          {props.reviews.map((review) => (
-            <tr key={review.id}>
-              <td>
-                <Link to={`/reviews/${review.id}`}>
-                  <Timestamp iso={review.startedAt} />
-                </Link>
-              </td>
-              {props.showRepository ? (
-                <td>
-                  <Link to={`/repositories/${review.repository.id}`}>
-                    {review.repository.owner}/{review.repository.name}
-                  </Link>
-                </td>
-              ) : null}
-              <td>
-                <ExternalLink href={pullRequestUrl(review.repository, review.pullRequestNumber)}>
-                  #{review.pullRequestNumber}
-                </ExternalLink>
-              </td>
-              <td>
-                {review.headSha === null ? (
-                  "—"
-                ) : (
-                  <ExternalLink href={commitUrl(review.repository, review.headSha)}>
-                    <code>{shortCommit(review.headSha)}</code>
-                  </ExternalLink>
-                )}
-              </td>
-              <td>
-                <StatusBadge status={review.status} />
-              </td>
-              <td>{describeFindings(review)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption={props.caption}
+      columns={reviewColumns(props.showRepository)}
+      rows={props.reviews}
+      rowKey={(review) => review.id}
+    />
   );
 }
 
@@ -121,7 +127,7 @@ export function ReviewList(props: {
     return props.empty;
   }
   return (
-    <>
+    <div className="review-list">
       <ReviewTable
         reviews={reviews}
         showRepository={props.showRepository}
@@ -133,15 +139,15 @@ export function ReviewList(props: {
           {reviews.length === 1 ? "1 review" : `${reviews.length} reviews`}, all shown.
         </p>
       ) : (
-        <button
-          type="button"
-          className="button button-secondary"
-          disabled={isLoading}
+        <Button
+          variant="secondary"
+          isBusy={isLoading}
+          busyLabel="Loading older reviews…"
           onClick={() => void loadMore(cursor)}
         >
-          {isLoading ? "Loading older reviews…" : "Show older reviews"}
-        </button>
+          Show older reviews
+        </Button>
       )}
-    </>
+    </div>
   );
 }

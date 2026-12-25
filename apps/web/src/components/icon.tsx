@@ -7,16 +7,15 @@ const PATHS = {
   repository: "M4 2.5h8.5v11H4a1.5 1.5 0 0 1 0-3h8.5 M4 2.5A1.5 1.5 0 0 0 2.5 4v8",
   history: "M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11z M8 5v3l2 1.5",
   settings: "M2.5 5h7 M12 5h1.5 M2.5 11H4 M6.5 11h7 M10.75 3.5v3 M5.25 9.5v3",
-  critical: "M5.5 2h5L14 5.5v5L10.5 14h-5L2 10.5v-5z M8 5v3.5 M8 10.75v.01",
-  high: "M8 2.5l6 10.5H2z M8 6.5v3 M8 11.25v.01",
-  medium: "M8 2l6 6l-6 6l-6-6z",
-  low: "M8 3a5 5 0 1 0 0 10a5 5 0 0 0 0-10z",
+  service: "M1.5 8.5h3l1.75-5 3.5 9 1.75-4h3",
+  privacy: "M8 2l5 2v4c0 3-2 5-5 6c-3-1-5-3-5-6V4z",
+  search: "M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 0 0 0-9z M10.25 10.25l3.25 3.25",
+  theme: "M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11z M8 2.5v11",
+  "sign-out": "M6.5 2.5h-4v11h4 M10.5 5l3 3l-3 3 M13.5 8h-7",
+  chevron: "M6 3.5L10.5 8L6 12.5",
   check: "M3 8.5l3.25 3.25L13 5",
-  cross: "M4 4l8 8 M12 4l-8 8",
-  skip: "M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11z M5.5 8h5",
   external: "M9.5 2.5h4v4 M13.5 2.5l-6 6 M11.5 9.5v4h-9v-9h4",
   copy: "M5.5 5.5h8v8h-8z M10.5 5.5v-3h-8v8h3",
-  service: "M1.5 8.5h3l1.75-5 3.5 9 1.75-4h3",
 } as const;
 
 export type IconName = keyof typeof PATHS;

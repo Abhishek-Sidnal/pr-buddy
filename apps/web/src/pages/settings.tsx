@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { Me } from "../api/schemas.js";
-import { PageHeader, Timestamp } from "../components/common.js";
+import { Button } from "../components/button.js";
+import { PageHeader, SplitSection, Timestamp } from "../components/common.js";
 import { DataHandling } from "../components/data-handling.js";
 import { AiKeySettings } from "./ai-keys.js";
 import { plural } from "../format.js";
 import {
-  readThemePreference,
   saveThemePreference,
   THEME_PREFERENCES,
+  useThemePreference,
   type ThemePreference,
 } from "../theme.js";
 
@@ -19,7 +20,7 @@ const THEME_LABELS: Readonly<Record<ThemePreference, string>> = {
 };
 
 function ThemeSetting(): ReactNode {
-  const [preference, setPreference] = useState(readThemePreference);
+  const preference = useThemePreference();
   return (
     <fieldset className="choice">
       <legend>Theme</legend>
@@ -34,7 +35,6 @@ function ThemeSetting(): ReactNode {
               checked={preference === option}
               onChange={() => {
                 saveThemePreference(option);
-                setPreference(option);
               }}
             />
             {THEME_LABELS[option]}
@@ -58,17 +58,15 @@ export function SettingsPage(props: {
     <>
       <PageHeader title="Settings" description="Your appearance preference and your session." />
 
-      <section aria-labelledby="appearance-heading" className="settings-section">
-        <h2 id="appearance-heading">Appearance</h2>
+      <SplitSection id="appearance-heading" title="Appearance">
         <ThemeSetting />
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="account-heading" className="settings-section">
-        <h2 id="account-heading">GitHub account</h2>
+      <SplitSection id="account-heading" title="GitHub account">
         <dl className="facts">
           <div>
             <dt>Signed in as</dt>
-            <dd>{me.login}</dd>
+            <dd className="mono">{me.login}</dd>
           </div>
           <div>
             <dt>Access</dt>
@@ -87,29 +85,27 @@ export function SettingsPage(props: {
         <p className="hint">
           Access is read from GitHub at sign-in. If your access changed, sign out and in again.
         </p>
-        <button type="button" className="button button-secondary" onClick={props.onSignOut}>
+        <Button variant="secondary" onClick={props.onSignOut}>
           Sign out
-        </button>
-      </section>
+        </Button>
+      </SplitSection>
 
       <AiKeySettings />
 
-      <section aria-labelledby="configuration-heading" className="settings-section">
-        <h2 id="configuration-heading">Review configuration</h2>
+      <SplitSection id="configuration-heading" title="Review configuration">
         <p>
           Rules, thresholds and whether a repository uses AI review are configured per repository in{" "}
           <code>.github/pr-buddy.json</code>, read from the pull request&apos;s base branch. This
           dashboard cannot change them.
         </p>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="data-heading" className="settings-section">
-        <h2 id="data-heading">Data handling</h2>
+      <SplitSection id="data-heading" title="Data handling">
         <DataHandling />
         <p>
           <Link to="/privacy">Privacy and data: the full account, and who runs this service</Link>
         </p>
-      </section>
+      </SplitSection>
     </>
   );
 }

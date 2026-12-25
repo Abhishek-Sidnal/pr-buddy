@@ -4,6 +4,7 @@ import {
   buildDetails,
   buildSummary,
   fakeApi,
+  findSignIn,
   FINDING,
   FIRST_PAGE,
   HEAD_SHA,
@@ -60,8 +61,7 @@ describe("signed out", () => {
 
     renderApp("/reviews/anything");
 
-    expect(await screen.findByRole("link", { name: "Sign in with GitHub" })).toBeDefined();
-    expect(hrefOf("Sign in with GitHub")).toBe("/auth/login");
+    expect(await findSignIn()).toBeDefined();
     expect(screen.queryByRole("navigation")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     // Only what a visitor may know is asked for until someone is signed in.
@@ -109,7 +109,7 @@ describe("signed out", () => {
     api.set("/api/me", 401);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
-    expect(await screen.findByRole("link", { name: "Sign in with GitHub" })).toBeDefined();
+    expect(await findSignIn()).toBeDefined();
   });
 });
 
@@ -230,7 +230,7 @@ describe("signing out", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
     api.set("/api/me", 401);
 
-    expect(await screen.findByRole("link", { name: "Sign in with GitHub" })).toBeDefined();
+    expect(await findSignIn()).toBeDefined();
     expect(api.requests).toContain("POST /auth/logout");
   });
 
@@ -250,7 +250,7 @@ describe("signing out", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(await screen.findByRole("link", { name: "Sign in with GitHub" })).toBeDefined();
+    expect(await findSignIn()).toBeDefined();
     expect(requests.slice(0, 2)).toEqual(["POST /auth/logout", "GET /api/me"]);
   });
 });
@@ -609,6 +609,8 @@ describe("review history", () => {
 });
 
 describe("one review", () => {
+  const findings = (): Promise<HTMLElement> =>
+    screen.findByRole("region", { name: /^Findings from deterministic rules/ });
   const open = (path = `/reviews/${REVIEW_ID}`): ReturnType<typeof renderApp> => renderApp(path);
 
   it("identifies the pull request, the commit and the repository", async () => {
@@ -624,8 +626,12 @@ describe("one review", () => {
     expect(hrefOf(/Open on GitHub/)).toBe("https://github.com/acme/widgets/pull/7");
     expect(hrefOf("9b8c7d6")).toBe(`https://github.com/acme/widgets/commit/${HEAD_SHA}`);
     expect(document.querySelector(".page-description")?.textContent).toMatch(
-      /^Reviewed .*2026.* in 1\.5 s at commit 9b8c7d6\.$/,
+      /^Reviewed .*2026.*\.$/,
     );
+    expect(valueOf("Repository")).toBe("acme/widgets");
+    expect(valueOf("Pull request")).toBe("#7");
+    expect(valueOf("Commit")).toBe("9b8c7d6");
+    expect(valueOf("Time taken")).toBe("1.5 s");
   });
 
   it("summarises the outcome and counts findings by severity", async () => {
@@ -644,7 +650,17 @@ describe("one review", () => {
 
     const summary = await screen.findByRole("region", { name: "Summary" });
     const cells = [...summary.querySelectorAll("dl > div")].map((cell) => cell.textContent);
-    expect(cells).toEqual(["OutcomeCompleted", "Critical1", "High2", "Medium0", "Low1"]);
+    expect(cells).toEqual([
+      "Repositoryacme/widgets",
+      "Pull request#7",
+      "Commit9b8c7d6",
+      "OutcomeCompleted",
+      "Time taken1.5 s",
+      "Critical1",
+      "High2",
+      "Medium0",
+      "Low1",
+    ]);
     expect(
       within(summary).getByText("A summary comment was posted on the pull request."),
     ).toBeDefined();
@@ -683,10 +699,10 @@ describe("one review", () => {
       }),
     });
     open();
-    const list = await screen.findByRole("navigation", { name: "Findings" });
+    const list = await findings();
     expect(
       within(list)
-        .getAllByRole("heading")
+        .getAllByRole("heading", { level: 3 })
         .map((heading) => heading.textContent),
     ).toEqual(["High1", "Low2"]);
     expect(within(list).getByRole("link", { current: true }).textContent).toContain("First.");
@@ -707,6 +723,40 @@ describe("one review", () => {
     expect(within(list).getByRole("link", { current: true }).textContent).toBe(
       "rule-cThird.src/service.ts",
     );
+  });
+
+  it("closes the open finding when it is pressed again, and keeps that in the address", async () => {
+    signedIn();
+    open();
+    const row = within(await findings()).getByRole("link");
+    expect(row.getAttribute("aria-expanded")).toBe("true");
+    const panel = document.getElementById(row.getAttribute("aria-controls") ?? "");
+    expect(within(panel as HTMLElement).getByRole("article")).toBeDefined();
+
+    fireEvent.click(row);
+
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(row.getAttribute("aria-current")).toBeNull();
+    // It is out of reach at once, and gone when it has finished closing.
+    expect(screen.queryByRole("article")).toBeNull();
+    expect(panel?.hasAttribute("inert")).toBe(true);
+    await waitFor(() => {
+      expect(panel?.textContent).toBe("");
+    });
+
+    fireEvent.click(row);
+
+    expect(screen.getByRole("article", { name: "Selected finding" })).toBeDefined();
+  });
+
+  it("opens no finding for an address that says none", async () => {
+    signedIn();
+
+    open(`/reviews/${REVIEW_ID}?finding=none`);
+
+    const row = within(await findings()).getByRole("link");
+    expect(row.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("article")).toBeNull();
   });
 
   it("restores the selected finding from a shared address", async () => {
@@ -758,6 +808,8 @@ describe("one review", () => {
 
     expect(await screen.findByRole("button", { name: "Path copied" })).toBeDefined();
     expect(written).toEqual(["src/service.ts"]);
+    // A moment later it offers to copy again.
+    expect(await screen.findByRole("button", { name: "Copy path" })).toBeDefined();
   });
 
   it("says when a path could not be copied", async () => {
@@ -807,9 +859,7 @@ describe("one review", () => {
     }
     // A severity that is not one of the four is shown as written, under "Other".
     expect(detail.querySelector(".severity-unknown")?.textContent).toBe("<i>urgent</i>");
-    expect(
-      within(screen.getByRole("navigation", { name: "Findings" })).getByRole("heading").textContent,
-    ).toBe("Other1");
+    expect(within(await findings()).getByRole("heading", { level: 3 }).textContent).toBe("Other1");
   });
 
   it("shows a finding with nothing optional", async () => {
@@ -918,8 +968,8 @@ describe("one review", () => {
     const notice = (await screen.findByText("This review did not finish")).closest(".notice");
     expect(notice?.textContent).toContain("Reason recorded: HttpError, HTTP 502.");
     expect(notice?.textContent).toContain("Running it again is safe");
-    expect(document.querySelector(".page-description")?.textContent).toContain(
-      "The commit is not known",
+    expect(valueOf("Commit")).toBe(
+      "Not known: the review failed before the pull request was read.",
     );
     // No counts and no findings section are shown for a review that produced none.
     expect(screen.queryByText("Critical")).toBeNull();
@@ -1131,6 +1181,6 @@ describe("settings", () => {
     fireEvent.click(within(main).getByRole("button", { name: "Sign out" }));
     api.set("/api/me", 401);
 
-    expect(await screen.findByRole("link", { name: "Sign in with GitHub" })).toBeDefined();
+    expect(await findSignIn()).toBeDefined();
   });
 });

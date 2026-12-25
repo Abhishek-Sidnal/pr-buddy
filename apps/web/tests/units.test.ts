@@ -8,6 +8,7 @@ import {
   shortCommit,
 } from "../src/format.js";
 import { commitUrl, pullRequestUrl, repositoryUrl } from "../src/github-links.js";
+import { revealCurrentDestination } from "../src/shell.js";
 import { applyTheme, readThemePreference, saveThemePreference } from "../src/theme.js";
 import { fakeApi, HEAD_SHA, ME, OVERVIEW } from "./helpers.js";
 
@@ -220,6 +221,26 @@ describe("the theme preference", () => {
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
   });
 
+  it("lets the old colours fade into the new ones where the browser can", () => {
+    const fades: string[] = [];
+    vi.stubGlobal(
+      "document",
+      Object.assign(document, {
+        startViewTransition: (change: () => void) => {
+          fades.push("fade");
+          change();
+          return { ready: Promise.reject(new Error("skipped")) };
+        },
+      }),
+    );
+
+    saveThemePreference("dark");
+
+    expect(fades).toEqual(["fade"]);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+
   it("ignores a stored value that is not a theme", () => {
     window.localStorage.setItem("prbuddy.theme", "<script>");
 
@@ -240,5 +261,39 @@ describe("the theme preference", () => {
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(readThemePreference()).toBe("system");
+  });
+});
+
+describe("the row of destinations on a small screen", () => {
+  const box = (left: number, right: number): DOMRect =>
+    ({ left, right, top: 0, bottom: 0, width: right - left, height: 0, x: left, y: 0 }) as DOMRect;
+
+  function row(current: DOMRect | undefined): HTMLElement {
+    const nav = document.createElement("nav");
+    nav.getBoundingClientRect = () => box(0, 300);
+    nav.scrollLeft = 100;
+    if (current !== undefined) {
+      const link = document.createElement("a");
+      link.setAttribute("aria-current", "page");
+      link.getBoundingClientRect = () => current;
+      nav.append(link);
+    }
+    return nav;
+  }
+
+  it.each([
+    ["past its end", box(280, 400), 200],
+    ["before its start", box(-60, 40), 40],
+    ["already inside it", box(20, 120), 100],
+  ])("moves only as far as needed for a current destination %s", (_case, current, expected) => {
+    const nav = row(current);
+    revealCurrentDestination(nav);
+    expect(nav.scrollLeft).toBe(expected);
+  });
+
+  it("stays where it is on a page that is not a destination", () => {
+    const nav = row(undefined);
+    revealCurrentDestination(nav);
+    expect(nav.scrollLeft).toBe(100);
   });
 });

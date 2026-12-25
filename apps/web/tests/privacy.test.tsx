@@ -280,8 +280,13 @@ describe("the privacy page, for a visitor who is not signed in", () => {
 
     renderApp();
 
-    const link = await screen.findByRole("link", { name: /^Privacy and data/ });
-    expect(link.getAttribute("href")).toBe("/privacy");
+    // In the header, beside what is stored, and in the footer.
+    const links = await screen.findAllByRole("link", { name: /^Privacy and data/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/privacy",
+      "/privacy",
+      "/privacy",
+    ]);
   });
 });
 

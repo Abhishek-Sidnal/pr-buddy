@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { api } from "../api/client.js";
-import { ExternalLink, Loaded, PageHeader } from "../components/common.js";
+import { ButtonLink } from "../components/button.js";
+import { Breadcrumb, Loaded, PageHeader } from "../components/common.js";
 import { Icon } from "../components/icon.js";
 import { ReviewList } from "../components/review-table.js";
 import { repositoryUrl } from "../github-links.js";
@@ -16,24 +17,23 @@ export function RepositoryPage(): ReactNode {
   );
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/repositories">Repositories</Link>
-      </nav>
-      <Loaded resource={resource} loadingLabel="Loading reviews…" onRetry={reload}>
+      <Breadcrumb items={[{ to: "/repositories", label: "Repositories" }]} />
+      <Loaded resource={resource} loadingLabel="Loading reviews…" shape="table" onRetry={reload}>
         {(page) => {
           const url = repositoryUrl(page.repository);
           return (
             <>
               <PageHeader
                 title={`${page.repository.owner}/${page.repository.name}`}
+                isIdentifier
                 description="Every review of this repository's pull requests, newest first."
                 {...(url === undefined
                   ? {}
                   : {
                       action: (
-                        <ExternalLink className="button button-secondary" href={url}>
+                        <ButtonLink variant="secondary" href={url} isExternal>
                           Open on GitHub <Icon name="external" />
-                        </ExternalLink>
+                        </ButtonLink>
                       ),
                     })}
               />

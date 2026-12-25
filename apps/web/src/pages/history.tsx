@@ -44,7 +44,7 @@ export function HistoryPage(): ReactNode {
           </Link>
         ))}
       </nav>
-      <Loaded resource={resource} loadingLabel="Loading reviews…" onRetry={reload}>
+      <Loaded resource={resource} loadingLabel="Loading reviews…" shape="table" onRetry={reload}>
         {(page) => (
           <ReviewList
             key={status ?? "all"}

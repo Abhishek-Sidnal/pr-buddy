@@ -33,7 +33,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 - **Milestone 5** has started: an installation can store its own AI provider and key, encrypted,
   managed by its owners on the settings page. It needs `SECRETS_ENCRYPTION_KEY`.
 - The **dashboard** is built: sign-in with GitHub, a read-only API limited to the installations
-  a person can access, and a React app (`apps/web`) in the Graphite / Signal Lime design. It is
+  a person can access, and a React app (`apps/web`) in the Console design (ADR 0002). It is
   off unless the database and three settings are present. Sign-in was verified against real
   GitHub on 2026-10-10, on a local run.
 - Live status: [TRACKER.md](TRACKER.md).
