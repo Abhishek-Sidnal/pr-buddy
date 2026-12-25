@@ -93,7 +93,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 - **The dashboard and the front page have a new design, Console:** dark first with a light theme, a
   sidebar with the account in it, and new fonts (Geist, bundled). Findings open in place, with the
-  facts about the review beside them. Tables become labelled blocks on a phone. It respects reduced
+  facts about the review beside them. Lists, figures and findings stand on panels, and the scrollbar is drawn in the dashboard's own colours. Tables become
+  compact labelled blocks where there is no room for columns. It respects reduced
   motion, reduced transparency and increased contrast. What is stored, and what the pages say about
   it, did not change. Nothing has to be configured.
 - The example workflow has a checkout step, at the head commit and without stored credentials.
