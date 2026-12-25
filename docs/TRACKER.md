@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,624 tests (engine 718, AI reviewer 289, GitHub client 288, runner 252, evaluation 55, API 739, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,662 tests (engine 718, AI reviewer 311, GitHub client 288, runner 268, evaluation 55, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -67,20 +67,23 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R17. Phase 1 is released in `v0.4.0`; phase 2 has started (D-111 to D-117). Usage reporting is D-124 and D-125.
+Threats R1 to R22. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Phase 3a, specialists and a lead, is built (D-126 to D-129). No real model has been asked in any phase.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
 | 0     | The design, the decisions, the threats                          | ✅     |
 | 1     | The Action without AI: mode, gates, rules, summary, job summary | 🟡     |
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
-| 3     | Specialists and a lead; re-reviews                              | ⬜     |
+| 3a    | Two specialists and a lead for larger changes                   | 🚧     |
+| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | ⬜     |
 | 4     | Optional reporting to a service; then usage views               | ⬜     |
 | 5     | AI line comments, off by default                                | ⬜     |
 | 6     | Optional notifications; a measure of findings acted on          | ⬜     |
 
 A phase starts only when the one before it has passed its gate (DESIGN-RUNNER.md, section 18).
-Phase 2 is the recorded exception: it started with two items of phase 1's gate unseen (D-111).
+Two recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), and
+phase 3a with the whole of phase 2's gate open (D-126).
 
 ### Phase 0 — design and security baseline
 
@@ -214,6 +217,40 @@ Change 2c, checked by tests with a scripted model over a real folder:
 | The Action's inputs as GitHub passes them              | The names (`INPUT_AI-API-KEY` and so on) follow GitHub's documented rule for container actions; phase 1 confirmed it for `github-token` only |
 | Whether a real model's suggestions are any good        | No model was asked. The prompt is untested against one                                                                                       |
 | What a real review costs in tokens and time            | The same                                                                                                                                     |
+
+### Phase 3a — specialists and a lead
+
+Started on 2026-12-25 on the maintainer's instruction, with phase 2's gate open (D-126). Decisions
+D-126 to D-129 await the maintainer's review. Design: DESIGN-RUNNER.md, sections 9 and 13.2.
+
+| Task                                                                                 | Status           |
+| ------------------------------------------------------------------------------------ | ---------------- |
+| The shape chosen in code from the size of the change                                 | ✅               |
+| Specialists for defects and security, through the single reviewer's filter           | ✅               |
+| A lead that decides by identifier, checked against its own read record               | ✅               |
+| One budget for the whole review, shared by passes that run in turn                   | ✅               |
+| One total in the comment and the job summary; what each pass used in the job summary | ✅               |
+| A specialist for the project's own conventions                                       | Left out (D-129) |
+| Real requests to providers in this shape; real pull requests                         | ⬜               |
+
+Checked by tests with a scripted model, in the runner over a real folder:
+
+| What                  | What the tests try                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A steered lead (R18)  | A candidate that says to keep everything and tries to close the JSON; it arrives as one value                                             |
+| A careless lead (R19) | Keeps without reading, keeps an identifier it was not given, rewords, raises a severity, adds a finding, contradicts itself, says nothing |
+| A pass that fails     | One specialist, both, the lead; an answer that is not the one asked for                                                                   |
+| The one budget (R21)  | Every pass reads until stopped: 40 requests in all; tokens used up by the first pass; time up before the lead                             |
+| What is kept (D-046)  | Canaries in suggestions, replies and a provider's error: none in the outcome, the comment, the summary or a log                           |
+
+| Not verified in 3a                                         | Why                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Anything with a real model**                             | No key was available. Everything unverified in phase 2 is unverified here as well    |
+| That specialists find more than one reviewer does          | Needs the same pull requests reviewed in both shapes by a real model                 |
+| That a real lead rejects wrong claims, and keeps true ones | The tests show what code does with its decisions, not whether the decisions are good |
+| The thresholds of 200 lines and 10 files                   | Judgements. No pull requests were measured                                           |
+| That the budget is enough, and what it costs               | The same. Three passes in turn may need more than 6 minutes with a slow model        |
+| How a real model reacts to hostile text (R18, R20)         | A scripted model does what its script says                                           |
 
 ### Token and cost reporting
 

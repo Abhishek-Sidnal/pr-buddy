@@ -1,11 +1,12 @@
 # Design: runner mode
 
 How PR Buddy can review a pull request with the whole repository in view, without ever holding
-a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117, D-124 and D-125); threats and controls
+a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117 and D-124 to D-129); threats and controls
 in [SECURITY.md](SECURITY.md), section 6G.
 
 **Status on 2026-10-11: phase 1 is released in `v0.4.0`; phase 2 is built and has not passed its
-gate.** All three changes of phase 2 exist and are tested: the tools, the loop with each
+gate.** Phase 3a, specialists and a lead, was built on 2026-12-25 on the maintainer's instruction
+with that gate still open (D-126). All three changes of phase 2 exist and are tested: the tools, the loop with each
 provider's adapter, and the reviewer with its filter, wired into the Action. **No real provider
 has been asked and no real workflow has run it**; that is the gate (section 18). Phase 2 began
 on the maintainer's instruction with two items of phase 1's gate still unverified (D-111). What
@@ -269,20 +270,59 @@ send the pull request ──► reply asks for tools? ──no──► that rep
 The loop never rejects. What it returns is the model's last reply as text, which is untrusted
 input for the filter of section 10, and counts: requests, tool calls, tokens, time.
 
-## 9. Depth follows size (phase 3)
+## 9. Depth follows size
 
-Phase 2 has one reviewer. Phase 3 adds a second shape:
+Built as phase 3a (D-126 to D-129) and tested with a scripted model only. **No real model has
+been asked in either shape.**
 
-| Change                       | Review                                              |
-| ---------------------------- | --------------------------------------------------- |
-| Documentation only, or small | One reviewer                                        |
-| Anything larger              | Specialists for defects, security and the project's |
-|                              | own conventions, then a lead                        |
+| Change                                                              | Review                           |
+| ------------------------------------------------------------------- | -------------------------------- |
+| Fewer than 200 changed code lines, in fewer than 10 files with code | One reviewer, as in phase 2      |
+| Anything larger                                                     | Two specialists, and then a lead |
 
-The lead reads the code each candidate points at and tries to disprove it before keeping it.
-Both shapes return the same structured findings and go through the same filter. Neither a
-specialist's claim, an earlier AI finding, nor an instruction written in the repository can
-bypass a check that code enforces.
+Code decides, in `chooseReviewShape`, from the size alone. Added and removed lines count.
+Documentation, never-sent files, deleted files and files without a diff do not, so a change to
+documentation only always gets one reviewer. No setting and no text has a say.
+
+```
+             ┌─► defects  ──► filter ─┐                                        ┌─► kept
+ diff ───────┤                        ├─► candidates c1, c2 … ──► lead ──► code ├─► rejected (counted)
+             └─► security ──► filter ─┘   (no code with them)   reads  decides └─► unchecked (counted)
+```
+
+- **Specialists.** One looks for defects, one for security weaknesses. Each has its own fixed
+  instructions, the same first message as the single reviewer, the same tools and a read record
+  of its own. Its findings go through the filter of section 10 against that record, by the same
+  function the single reviewer uses.
+- **Candidates.** What passed, and names a file and a line, gets an identifier from code. Exact
+  repeats are dropped.
+- **The lead** is given the candidates, and the names and added line ranges of the changed files,
+  as one JSON document. It is given no code, title or description. It reads what each candidate
+  points at, tries to prove it wrong, and answers "keep" or "drop" for each identifier.
+- **Code** publishes a candidate only if the lead kept it and the lead's own record holds its
+  line. It is published as it left the filter: the lead cannot reword it, change its severity or
+  add another. Of several kept on one line, the most severe stays.
+
+| What the lead does                                    | What happens to the candidate |
+| ----------------------------------------------------- | ----------------------------- |
+| Keeps it, having been given its line                  | Published                     |
+| Drops it, having been given its line                  | Rejected, and counted         |
+| Decides either way without having been given its line | Unchecked, and counted        |
+| Says nothing about it, or something malformed         | Unchecked, and counted        |
+| Says both                                             | "Drop" holds                  |
+| Decides about an identifier that was not given        | Ignored                       |
+| Fails, runs out of time or answers something else     | Every candidate is unchecked  |
+
+An unchecked candidate is **not published** (D-128). The comment and the job summary say how many
+were rejected and how many unchecked, and never what they said.
+
+One specialist that fails does not stop the other or the lead; the comment names the part that is
+missing. The review as a whole counts as failed when every specialist failed, or when there were
+candidates and the lead did not complete.
+
+**The project's own conventions** were to have a specialist too. It is left out: the text that
+states a convention is written by people who do not instruct the model, and may be changed by the
+pull request under review (D-129).
 
 ## 10. Code decides what is published
 
@@ -290,8 +330,9 @@ bypass a check that code enforces.
 2. **Location.** The file must exist in the repository and the line must be a real one.
 3. **Read evidence.** The location must be in the record of what the reviewer read in this run.
    The model saying that it looked is not evidence (D-099).
-4. **Lead's decision,** in the larger shape.
-5. **Duplicates** of a rule finding, or of each other, are dropped.
+4. **Lead's decision,** in the larger shape: kept by the lead, and in the lead's own record too.
+5. **Duplicates** of a rule finding, or of each other, are dropped. In the larger shape a rule's
+   place is dropped before the lead, and a second finding on one line after it.
 6. **Limits** on findings and on line comments; the rest are counted.
 7. **Safe rendering.** Text from a model is published as text, escaped like any text a
    contributor can choose.
@@ -327,7 +368,7 @@ people to assess.
   findings that passed every check of section 10, on a line of the diff, up to a limit. A
   stable fingerprint per finding keeps a re-run from notifying twice. Only line comments the
   runner's own identity created are reconciled.
-- **On a re-review (phase 3),** earlier AI findings are classified as fixed, still open or
+- **On a re-review (phase 3b),** earlier AI findings are classified as fixed, still open or
   withdrawn. A finding that is still open is not posted again.
 - **Suggested code changes** are not published. They need their own design for formatting,
   validation against the diff, and idempotent publication (D-108).
@@ -367,6 +408,7 @@ in the phase that builds it.
 | Steps of one review                    | 20, plus one  | The model is asked for its answer (D-116)      |
 | Tool requests served from one reply    | 8             | The rest are refused                           |
 | Tokens of one review, as reported      | 400,000       | The model is asked for its answer              |
+| All passes of the larger review        | section 13.2  | As above, for each pass's share                |
 | Output tokens per request              | 4,000         | The provider cuts the reply                    |
 | Wall-clock time of one review          | 4 minutes     | No AI answer; the rules stand                  |
 | Findings, and AI line comments         | phases 2c, 5  | The rest are counted, not published            |
@@ -383,13 +425,40 @@ numbers (D-124):
 - A review that stopped early, timed out or failed still reports what was counted until then.
 - A request with no count, such as one that failed, is counted as a request and named as missing
   from the total. With no count at all the line says that none was reported, never zero.
-- `addUsage` adds two parts of a review together, so several passes (phase 3) give one line.
+- `addUsage` adds two parts of a review together, so the passes of the larger review give one line.
 
 A cost appears only when the workflow gives both `ai-input-price` and `ai-output-price`: plain
 decimal numbers, per million tokens, at most 100,000, with at most six decimals. It is called an
 estimate, names no currency, and prices cached input like any other. If either is missing or
 invalid, no cost is shown, the comment says so and the job summary names the input. It never
 decides whether a model is asked (D-109).
+
+### 13.2 The budget of the larger review
+
+One budget for all passes together (D-127). The constants are in `packages/ai-reviewer/src/limits.ts`,
+except the one for tool output, which is the runner's.
+
+| Limit                           | One reviewer | Specialists and lead, together |
+| ------------------------------- | ------------ | ------------------------------ |
+| Requests, closing ones included | 21           | 40                             |
+| Tokens, as reported             | 400,000      | 800,000                        |
+| Wall-clock time                 | 4 minutes    | 6 minutes                      |
+| Characters returned by tools    | 400,000      | 400,000                        |
+
+- The passes run **one after another**: defects, security, lead. Together they would meet a
+  provider's rate limit together, and what one used is only known when it has ended.
+- A pass may use an **equal share of what is left**: a third, then half, then all. What a pass
+  does not use is there for the next.
+- A pass that reaches its share of requests, tokens or text is asked for its answer, as in section
+  8.4. One that reaches its share of time has no answer.
+- With no tokens left, a specialist is not begun; the lead still gets one step of reading and its
+  answer, because without it nothing found so far could be published. With no time left, nothing
+  is begun.
+- Tokens are known only after a reply. A pass can overrun its share by one step and its closing
+  request; that comes out of the later passes, and at the end can pass the total.
+
+The comment gives one total (`addUsage`). The job summary adds, for each pass, how it ended, its
+tool calls, its time and what it used.
 
 ## 14. Providers
 
@@ -411,17 +480,19 @@ last column is filled in only by a real request.
 
 ## 15. When things go wrong
 
-| Failure                                         | Result                                                          |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| The mode cannot be established                  | No rules, no AI, nothing published; the job fails and says why  |
-| The base commit does not say `runner`           | Nothing published; the job passes and says it did nothing       |
-| A gate applies                                  | Nothing more is done; the job passes and names the gate         |
-| No key, or a fork                               | Rules only                                                      |
-| The provider fails, times out or is unsupported | Rules are published; the comment says AI could not complete     |
-| The model returns something malformed           | That output is dropped; the rest of the review stands           |
-| A limit is reached                              | Verified findings so far are published, marked as stopped early |
-| The comment cannot be written                   | The job fails; the job summary still holds the result           |
-| A rule fails                                    | As in hosted mode: the others run and the failure is counted    |
+| Failure                                         | Result                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------- |
+| The mode cannot be established                  | No rules, no AI, nothing published; the job fails and says why          |
+| The base commit does not say `runner`           | Nothing published; the job passes and says it did nothing               |
+| A gate applies                                  | Nothing more is done; the job passes and names the gate                 |
+| No key, or a fork                               | Rules only                                                              |
+| The provider fails, times out or is unsupported | Rules are published; the comment says AI could not complete             |
+| The model returns something malformed           | That output is dropped; the rest of the review stands                   |
+| One specialist fails                            | The others' work stands; the comment names the missing part             |
+| The lead fails or answers something else        | No AI suggestion is published; the comment says how many went unchecked |
+| A limit is reached                              | Verified findings so far are published, marked as stopped early         |
+| The comment cannot be written                   | The job fails; the job summary still holds the result                   |
+| A rule fails                                    | As in hosted mode: the others run and the failure is counted            |
 
 An AI problem never fails a review whose rules ran, as in hosted mode (D-048).
 
@@ -458,10 +529,15 @@ own, with its tests, and with the tracker updated in the same change.
 | 0     | This design, the decisions, the threats                                 | The maintainer has reviewed it                                                                                                                                                                                      |
 | 1     | The Action without AI: mode, gates, rules, summary comment, job summary | Tests and security checks pass; tried on a real repository with a clean pull request, one with findings, a draft, a closed one, a repeated commit and a re-push; hosted mode seen not to review a runner repository |
 | 2     | The three tools, read evidence, the tool loop, one reviewer, the filter | Unit and adversarial tests pass; real requests to providers with test credentials; every provider not tried is recorded as such                                                                                     |
-| 3     | Specialists and a lead; re-reviews                                      | Both shapes and re-reviews seen on real pull requests; finding quality, duplicate rate and added cost measured                                                                                                      |
+| 3a    | Specialists and a lead (section 9)                                      | Tests pass, and phase 2's gate is met for both shapes; both seen on real pull requests; finding quality, duplicate rate, what the lead rejects and added cost measured                                              |
+| 3b    | Re-reviews: earlier AI findings classified as fixed, open or withdrawn  | Re-reviews seen on real pull requests; no finding posted twice                                                                                                                                                      |
 | 4     | Optional reporting to a service; then usage views                       | The endpoint tested for forged, replayed and cross-tenant reports                                                                                                                                                   |
 | 5     | AI line comments, off by default                                        | No duplicate notification across re-runs on a real pull request                                                                                                                                                     |
 | 6     | Optional notifications; a measure of findings acted on                  | To be defined when it is designed                                                                                                                                                                                   |
+
+Two starts are recorded exceptions to the rule above: phase 2 (D-111) and phase 3a (D-126). Phase
+3a is built and tested with a scripted model; phase 2's gate, a real request to a provider, is
+still open and now covers both shapes.
 
 Phase 2 is delivered as three changes, so that each can be reviewed on its own. Only the last
 one changes what a run does.

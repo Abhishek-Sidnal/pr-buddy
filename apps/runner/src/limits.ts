@@ -60,3 +60,13 @@ export const MAX_LIST_ENTRIES = 200;
 
 /** `.git/HEAD` holds one commit ID or one reference; anything longer is not that file. */
 export const MAX_HEAD_FILE_BYTES = 200;
+
+/*
+ * Which shape the AI review takes (docs/DESIGN-RUNNER.md, section 9). A change that reaches
+ * either number gets specialists and a lead; a smaller one gets the single reviewer.
+ */
+
+/** Changed lines of code a model can be shown, added and removed. */
+export const MIN_SPECIALIST_CODE_LINES = 200;
+/** Changed files that hold such lines. */
+export const MIN_SPECIALIST_CODE_FILES = 10;

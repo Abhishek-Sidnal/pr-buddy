@@ -37,6 +37,14 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   of the test run and compared with a recorded baseline: today the rules find 3 of 27 problems. A
   second command scores the AI reviewer and counts its tokens; it has **not been run against a real
   model**. See `docs/EVALUATION.md`.
+- **Runner mode, phase 3a: specialists and a lead for larger changes.** Built, and not yet tried with
+  a real model. A change with 200 or more changed lines of code, or 10 or more files with code, is
+  reviewed by one AI specialist for defects and one for security. A lead then reads the line each
+  suggestion names and tries to prove it wrong; only what it kept, and was really given, is
+  published. The comment says how many suggestions were rejected or not checked, and the job summary
+  what each part used. Smaller changes keep the single reviewer. Such a review has one budget of 40
+  requests, 800,000 tokens and 6 minutes, about twice that of the single reviewer. See
+  `docs/RUNNER.md`, section 9.
 
 ### Changed
 

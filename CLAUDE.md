@@ -94,7 +94,8 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   `fetch` with no vendor SDK (D-060); an error reply becomes `ProviderHttp<status>` and its body
   is never read (D-062). The operator picks one with `AI_PROVIDER`; `AI_MODEL` has no default.
   For runner mode only, each adapter also has `converse` and `tool-loop.ts` holds a bounded
-  conversation with tools it is given (D-097, D-116); the hosted reviewer never offers a tool.
+  conversation with tools it is given (D-097, D-116); `deep-reviewer.ts` runs specialists and a
+  lead over it for larger changes (D-126). The hosted reviewer never offers a tool.
 - **`apps/web`** is the dashboard: React, React Router and plain CSS driven by the tokens in
   `src/styles/tokens.css`. Shared components are in `src/components/`; reuse them. The rules are
   in `docs/DESIGN-SYSTEM.md`. It is tested with Testing Library against a fake `fetch`.
@@ -124,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-125; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 and 2 are built; phase 2 has not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-129; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1, 2 and 3a are built; phases 2 and 3a have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -183,6 +184,10 @@ relevant entry before changing one.
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing
   under `.git`, nothing `isNeverSentPath` names (D-113, D-115). A line is recorded as read only
   when it was returned. Code that reads files for a model stays out of the packages (D-114).
+- In a review by specialists and a lead, each pass has its own read record, and all share one
+  budget (D-127). The lead only keeps or drops by an identifier code assigned; a finding is
+  published only if the lead's own record holds its line. Unchecked findings are counted, never
+  published (D-128). Instructions to a model are fixed text (D-129).
 - Every queued review carries its installation. The queue is shared fairly between
   installations and one installation's waiting reviews are capped (D-089).
 - Backups and alerts are scripts in `deploy/`, not part of the API. A backup never contains

@@ -17,13 +17,15 @@ export interface ReadRecord {
 /**
  * Creates an empty record. Paths are relative to the checkout's root, with forward slashes, as
  * GitHub names files. The record grows only by what the tools return, and that is bounded by
- * the limit on their total output.
+ * the limit on their total output. With `total`, every line is recorded there as well: a pass
+ * then has a record of its own, and the review one of everything.
  */
-export function createReadRecord(): ReadRecord {
+export function createReadRecord(total?: Pick<ReadRecord, "addLine">): ReadRecord {
   const linesByPath = new Map<string, Set<number>>();
   let lineCount = 0;
 
   const addLine = (path: string, line: number): void => {
+    total?.addLine(path, line);
     let lines = linesByPath.get(path);
     if (lines === undefined) {
       lines = new Set();

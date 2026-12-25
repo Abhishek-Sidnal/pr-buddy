@@ -1,7 +1,10 @@
 import {
   createProvider,
+  reviewWithSpecialists,
   reviewWithTools,
   type AiToolProvider,
+  type DeepReview,
+  type DeepReviewLimits,
   type ProviderSettings,
   type ToolLoopLimits,
   type ToolReview,
@@ -9,8 +12,10 @@ import {
 import type { ReportThresholds, ReviewContext, ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiInputs, AiPriceInputs } from "./environment.js";
 import type { RepushSize } from "./gates.js";
+import { chooseReviewShape } from "./review-shape.js";
 import { createCheckoutTools } from "./tools/checkout-tools.js";
 import { openCheckout } from "./tools/checkout.js";
+import { createPassToolbox } from "./tools/pass-tools.js";
 import { createReadRecord } from "./tools/read-record.js";
 import { createOutputBudget } from "./tools/tool-context.js";
 
@@ -42,8 +47,9 @@ export type AiOutcome =
       readonly kind: "asked";
       /** The service and the model, for the comment and the job summary. */
       readonly model: string;
-      readonly review: ToolReview;
-      /** Files and lines the tools returned, the diff's own lines included. */
+      /** With `passes` when the change was large enough for specialists and a lead. */
+      readonly review: ToolReview | DeepReview;
+      /** Distinct files and lines the tools returned, the diff's own lines included. */
       readonly readFileCount: number;
       readonly readLineCount: number;
       /** What the workflow said tokens cost, for an estimate. */
@@ -59,7 +65,10 @@ export interface AiDependencies {
   readonly workspacePath: string | undefined;
   /** Replaces the real providers; used by tests. */
   readonly createProvider?: (settings: ProviderSettings) => AiToolProvider;
+  /** For the single reviewer. */
   readonly limits?: Partial<ToolLoopLimits>;
+  /** For specialists and a lead, over all of them together. */
+  readonly deepLimits?: Partial<DeepReviewLimits>;
 }
 
 export interface AiStepInput {
@@ -110,24 +119,36 @@ export async function runAiStep(input: AiStepInput): Promise<AiOutcome> {
   }
 
   const provider = (ai.createProvider ?? createProvider)(ai.inputs.settings);
+  const asked = {
+    kind: "asked" as const,
+    model: `${provider.name}/${provider.model}`,
+    prices: ai.prices ?? { kind: "none" as const },
+  };
+  const shared = {
+    provider,
+    context: input.context,
+    thresholds: input.thresholds,
+    ruleFindings: input.ruleFindings,
+  };
+
+  if (chooseReviewShape(input.context.files) === "specialists") {
+    const { openPass, total } = createPassToolbox(opened.checkout);
+    const review = await reviewWithSpecialists({
+      ...shared,
+      openPass,
+      ...(ai.deepLimits === undefined ? {} : { limits: ai.deepLimits }),
+    });
+    return { ...asked, review, readFileCount: total.fileCount, readLineCount: total.lineCount };
+  }
+
   const record = createReadRecord();
   const budget = createOutputBudget();
   const review = await reviewWithTools({
-    provider,
-    context: input.context,
+    ...shared,
     tools: createCheckoutTools({ checkout: opened.checkout, record, budget }),
     evidence: record,
-    thresholds: input.thresholds,
-    ruleFindings: input.ruleFindings,
     shouldStop: () => budget.isExhausted,
     ...(ai.limits === undefined ? {} : { limits: ai.limits }),
   });
-  return {
-    kind: "asked",
-    model: `${provider.name}/${provider.model}`,
-    review,
-    readFileCount: record.fileCount,
-    readLineCount: record.lineCount,
-    prices: ai.prices ?? { kind: "none" },
-  };
+  return { ...asked, review, readFileCount: record.fileCount, readLineCount: record.lineCount };
 }

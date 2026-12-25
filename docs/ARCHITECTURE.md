@@ -129,10 +129,13 @@ packages/ai-reviewer/src/
 ├── provider.ts           AiProvider interface; checks on a provider's name and answer
 ├── settings.ts           The `ai` section of a repository's configuration
 ├── ai-reviewer.ts        Orchestration: select, ask once with a time limit, verify, filter
+├── tool-reviewer.ts      Runner mode: one reviewer with tools, and the filter on its answer
+├── deep-reviewer.ts      Runner mode: specialists, then a lead, within one budget
+├── tool-loop.ts          Runner mode: one bounded conversation with tools
 ├── scripted-provider.ts  A provider that answers from a script, for tests
 ├── providers/            Bedrock, Anthropic and Chat Completions adapters; settings; signing
-├── prompt/               File selection and budgets; the prompt
-└── output/               Reply parsing; suggestions → verified findings
+├── prompt/               File selection and budgets; the fixed instructions of every reviewer
+└── output/               Reply parsing; suggestions → verified findings; the lead's decisions
 ```
 
 `AiProvider` is the boundary: the reviewer never knows which service answers. `providers/` holds
@@ -224,6 +227,8 @@ apps/runner/src/
 ├── run.ts           Mode, gates, rules, the AI step, the summary comment
 ├── ai-step.ts       Phase 2: the gates before a model is asked; the review with tools
 ├── gates.ts         Closed, draft, same commit; how much a push changed
+├── review-shape.ts  Phase 3a: one reviewer, or specialists and a lead
+├── deep-review-text.ts  What the comment and the job summary say about specialists and a lead
 ├── markers.ts       The hidden line that names the reviewed commit
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds
@@ -234,7 +239,8 @@ apps/runner/src/
     ├── list-files.ts      `list_files`
     ├── read-record.ts     Which lines were returned to the model
     ├── tool-context.ts    The budget for tool output; what the tools share
-    └── checkout-tools.ts  The three tools as one set
+    ├── checkout-tools.ts  The three tools as one set
+    └── pass-tools.ts      The same tools for each pass, with a record of its own
 action.yml           The Action's definition, at the repository's root
 Dockerfile           Its image, at the root because GitHub builds it with that folder as context
 ```
@@ -248,7 +254,8 @@ it needs no service. Both sides read the repository's configuration through
 that reads a file system on behalf of a model, and they live here and not in a package, so that
 the hosted service cannot reach them (D-114). `ai-reviewer` holds the shape of a tool (`AiTool`)
 and the one policy for what never reaches a model (`isNeverSentPath`, D-115). It also holds the
-conversation itself: `runToolLoop` and each adapter's `converse`, which know no file system and
+conversation itself, `runToolLoop` and each adapter's `converse`, and the review by specialists and
+a lead, `reviewWithSpecialists`. They know no file system and
 are given their tools by the caller. The hosted reviewer calls neither.
 
 ## 11. Evaluation

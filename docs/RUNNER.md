@@ -3,7 +3,7 @@
 How to review a repository's pull requests with PR Buddy inside the repository's own CI, with no
 PR Buddy service involved. Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md).
 
-> **Status: phase 1 is released; the AI review of phase 2 is built and has not yet been tried
+> **Status: phase 1 is released; the AI review of phases 2 and 3a is built and has not yet been tried
 > with a real model.** The Action runs PR Buddy's deterministic rules and posts one summary
 > comment. From the next release it can also ask an AI model that reads the repository
 > (section 9). What has been tried on a real repository, and what has not, is in
@@ -156,6 +156,24 @@ which is missing.
    from the pull request's. PR Buddy verifies the checkout and asks no model if it is at any
    other commit.
 
+### One reviewer, or two specialists and a lead
+
+PR Buddy chooses from the size of the change; there is no setting.
+
+| Change                                                                          | Review                           |
+| ------------------------------------------------------------------------------- | -------------------------------- |
+| Fewer than 200 changed lines of code, in fewer than 10 files, or only documents | One reviewer                     |
+| Anything larger                                                                 | Two specialists, and then a lead |
+
+One specialist looks for defects and one for security weaknesses. The lead then reads the line each
+of their suggestions names and tries to prove it wrong. A suggestion is published only if the lead
+kept it **and** was really given that line. The comment says how many the lead decided against and
+how many it did not check; neither kind is shown. If the lead fails, no AI suggestion is published
+for that push.
+
+Documentation, lockfiles, deleted files and files without a diff do not count towards the size.
+Your project's own conventions are not checked.
+
 ### What the model can do
 
 It gets three tools and nothing else: read lines of a file, find lines that contain an exact
@@ -174,18 +192,22 @@ findings and marked as unverified. They are never line comments.
 
 The model's provider bills the key's owner. PR Buddy bounds each review:
 
-| Limit                           | Value     |
-| ------------------------------- | --------- |
-| Requests to the model           | 20, + 1   |
-| Tokens, as the provider reports | 400,000   |
-| Text returned by tools          | 400,000   |
-| Time                            | 4 minutes |
+| Limit                           | One reviewer | Specialists and lead, together |
+| ------------------------------- | ------------ | ------------------------------ |
+| Requests to the model           | 20, + 1      | 40                             |
+| Tokens, as the provider reports | 400,000      | 800,000                        |
+| Characters returned by tools    | 400,000      | 400,000                        |
+| Time                            | 4 minutes    | 6 minutes                      |
+
+A larger change therefore has about twice the budget of a small one. Tokens are counted
+after each reply, so a review can go past that limit by its last requests.
 
 At a limit on requests, tokens or text, the model is asked for the answer it has, and the
 comment says that it stopped early.
 
 The comment's notes and the job summary say how many requests were made and how many input and
-output tokens the provider reported. The job summary adds tool calls and lines read. A request the
+output tokens the provider reported, for the whole review. The job summary adds tool calls and lines
+read and, for a larger change, what each part used. A request the
 provider gave no count for, such as one that failed, is named as missing from the total. When
 there is nothing to comment on, only the job summary has the numbers.
 

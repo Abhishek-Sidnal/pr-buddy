@@ -23,6 +23,11 @@ const review = await reviewer.review(context, engine.thresholds);
 - `review.usage` counts the requests and the tokens the provider reported. `tokens` is absent when it
   reported none. `addUsage` adds several together and `describeUsage` puts one into words.
 
+In runner mode only, `reviewWithTools` lets one reviewer read through tools it is given, and
+`reviewWithSpecialists` has two specialists and a lead do so within one budget. Both take the tools
+as arguments; this package reads no files. See
+[the runner's design](../../docs/DESIGN-RUNNER.md), section 9.
+
 ## Writing a provider
 
 Implement `AiProvider`: a `name`, a `model` and `complete(request)`, which returns the reply text
