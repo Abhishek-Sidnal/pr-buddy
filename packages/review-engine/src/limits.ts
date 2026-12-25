@@ -20,6 +20,14 @@ export const MAX_GLOB_EXPANSIONS = 64;
 export const MAX_RULE_ID_LENGTH = 64;
 export const MAX_RULE_DESCRIPTION_LENGTH = 500;
 
+/** Characters of one added line that are checked for credentials; the rest is not read. */
+export const MAX_SECRET_SCAN_LINE_LENGTH = 5_000;
+/** A longer quoted value is data, not a credential someone typed. */
+export const MAX_SECRET_VALUE_LENGTH = 200;
+/** One file cannot use up the list of credential findings. */
+export const MAX_SECRET_FINDINGS_PER_FILE = 5;
+export const MAX_SECRET_FINDINGS = 50;
+
 export const MAX_FINDINGS_PER_RULE = 100;
 export const MAX_MESSAGE_LENGTH = 2_000;
 export const MAX_SUGGESTION_LENGTH = 2_000;

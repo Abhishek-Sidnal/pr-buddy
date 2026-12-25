@@ -192,13 +192,14 @@ large or sensitive.
 
 ## 7. Built-in rules
 
-Full reference: [RULES.md](RULES.md).
+Full reference, with every rule: [RULES.md](RULES.md).
 
-| Rule                   | Reports when                                                     | Default severity | Confidence |
-| ---------------------- | ---------------------------------------------------------------- | ---------------- | ---------- |
-| `pr-description`       | The description has fewer meaningful characters than `minLength` | low              | 1          |
-| `max-changed-files`    | Counted files exceed `maxFiles`                                  | medium           | 1          |
-| `missing-test-changes` | Source files changed and no test file changed                    | low              | 0.6        |
+| Rule                   | Reports when                                                     | Default severity               | Confidence |
+| ---------------------- | ---------------------------------------------------------------- | ------------------------------ | ---------- |
+| `pr-description`       | The description has fewer meaningful characters than `minLength` | low                            | 1          |
+| `max-changed-files`    | Counted files exceed `maxFiles`                                  | medium                         | 1          |
+| `missing-test-changes` | Source files changed and no test file changed                    | low                            | 0.6        |
+| `hardcoded-secrets`    | An added line holds text that looks like a credential            | high; medium for an assignment | 0.5 to 0.9 |
 
 `missing-test-changes` is a heuristic. Its message says that no test files changed, states that
 existing tests may already cover the change, and reports a confidence below 1.
@@ -207,20 +208,24 @@ existing tests may already cover the change, and reports a confidence below 1.
 
 Defined in `src/limits.ts`.
 
-| Limit                       | Value                   | Reason                                          |
-| --------------------------- | ----------------------- | ----------------------------------------------- |
-| Files per review            | 3,000                   | GitHub's maximum for a pull request's file list |
-| Path length                 | 1,024                   | Bounds matching cost                            |
-| Patch length per file       | 1,000,000 characters    | Bounds parsing cost                             |
-| Patch length per review     | 10,000,000 characters   | Bounds memory across up to 3,000 files          |
-| PR body length              | 262,144 characters      | Above GitHub's own limit                        |
-| PR title length             | 1,024 characters        | —                                               |
-| Glob patterns per option    | 100                     | Bounds matching cost                            |
-| Glob pattern length         | 256                     | Bounds matching cost                            |
-| Brace combinations per glob | 64                      | `{a,b}{c,d}…` cannot multiply without limit     |
-| Validation issue length     | 300 characters          | Issues can quote field names from the input     |
-| Findings per rule           | 100                     | A rule cannot flood a review                    |
-| Rule time limit             | 5,000 ms (configurable) | A stuck asynchronous rule cannot block a review |
+| Limit                               | Value                   | Reason                                                  |
+| ----------------------------------- | ----------------------- | ------------------------------------------------------- |
+| Files per review                    | 3,000                   | GitHub's maximum for a pull request's file list         |
+| Path length                         | 1,024                   | Bounds matching cost                                    |
+| Patch length per file               | 1,000,000 characters    | Bounds parsing cost                                     |
+| Patch length per review             | 10,000,000 characters   | Bounds memory across up to 3,000 files                  |
+| PR body length                      | 262,144 characters      | Above GitHub's own limit                                |
+| PR title length                     | 1,024 characters        | —                                                       |
+| Glob patterns per option            | 100                     | Bounds matching cost                                    |
+| Glob pattern length                 | 256                     | Bounds matching cost                                    |
+| Brace combinations per glob         | 64                      | `{a,b}{c,d}…` cannot multiply without limit             |
+| Validation issue length             | 300 characters          | Issues can quote field names from the input             |
+| Findings per rule                   | 100                     | A rule cannot flood a review                            |
+| Line length checked for credentials | 5,000 characters        | Bounds matching cost; the rest of the line is not read  |
+| Credential value length             | 200 characters          | A longer quoted value is not a credential someone typed |
+| Credential findings per file        | 5                       | One file cannot use up the list                         |
+| Credential findings listed          | 50                      | Upper bound of the `maxFindings` option                 |
+| Rule time limit                     | 5,000 ms (configurable) | A stuck asynchronous rule cannot block a review         |
 
 ## 9. Determinism
 

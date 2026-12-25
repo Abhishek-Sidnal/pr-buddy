@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Not passed: 2,411 of 2,413 tests (engine 605, AI reviewer 254, GitHub client 287, runner 245, API 737 of 739, web 283). Two tests in `dashboard.test.ts` seed reviews dated 2026-10-10 and ask for the last 30 days, so they fail on any later date |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -33,6 +34,23 @@ accepted and are kept as history.
 | 2026-10-10 | `docker compose run --rm dev npm run check` | Passed: 1,448 tests (engine 474, AI reviewer 186, GitHub client 250, API 418, web 120) |
 | 2026-10-10 | Clean export of commit `6929d67` in a fresh `node:24-alpine` container: `npm ci`, `npm run check`, audit, signatures, pin check | Passed: 1,448 tests; 0 vulnerabilities; 358 signatures verified |
 | 2026-10-10 | `docker compose run --rm dev npm audit --omit=dev` | 0 vulnerabilities |
+
+## Rule `hardcoded-secrets`
+
+Decisions D-118 and D-119. The rule is part of the engine, so the service and the Action both
+run it.
+
+| Task                                                            | Requirement    | Status |
+| --------------------------------------------------------------- | -------------- | ------ |
+| Known formats on added lines, in every file                     | FR-122, NFR-54 | ✅     |
+| Assignments to names such as password, less certain, can be off | FR-122, NFR-51 | ✅     |
+| No part of a value in a finding, tested with a canary           | FR-122, NFR-50 | ✅     |
+| A live run on a pull request                                    |                | ⬜     |
+
+Prefixes come from the vendors' public documentation where it states them, and so does the length
+of an AWS access key ID. Not confirmed there: the other lengths, the prefixes of OpenAI and Google
+keys, the older private key labels, and the marker inside older OpenAI keys. Those rest on
+third-party descriptions.
 
 ## Milestone 7 — runner mode
 
@@ -718,3 +736,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-10-10 | `v0.1.0` released                                                                                                 |
 | 2026-10-10 | Second external review: tracker row corrected; kill during a running review and the retry limit staged live       |
 | 2026-10-10 | Milestone 5 started: an installation can store its own AI key, encrypted, managed by its owners                   |
+| 2026-12-25 | Rule `hardcoded-secrets`: credentials on added lines, by known formats and by assignment                          |

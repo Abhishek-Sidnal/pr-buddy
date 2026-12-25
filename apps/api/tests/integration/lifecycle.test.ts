@@ -424,7 +424,7 @@ describe("retention", () => {
     expect(result.reviewsDeleted).toBe(2);
     expect(await count("reviews")).toBe(2);
     expect(await count("findings")).toBe(4);
-    expect(await count("rule_executions")).toBe(14);
+    expect(await count("rule_executions")).toBe(16);
     expect(await count("ai_reviews")).toBe(2);
     // The repository itself stays.
     expect(await count("repositories")).toBe(1);

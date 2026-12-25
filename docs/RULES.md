@@ -11,9 +11,10 @@ different severity and configured; see [Configuration](#configuration).
 | [`max-changed-lines`](#max-changed-lines)           | More added and removed lines than the configured maximum   | medium           |
 | [`debug-statements`](#debug-statements)             | `console.log`, `debugger` and similar on added lines       | low              |
 | [`credential-files`](#credential-files)             | Files whose names say they usually hold credentials        | high             |
+| [`hardcoded-secrets`](#hardcoded-secrets)           | Text on added lines that looks like a credential           | high             |
 | [`sensitive-file-changes`](#sensitive-file-changes) | Changes to files that control builds, deployment or review | medium           |
 
-`debug-statements` points at the line of each statement and `credential-files` at each file. On
+`debug-statements` and `hardcoded-secrets` point at a line and `credential-files` at each file. On
 GitHub, a finding with a line is also posted as a comment on that line. The other rules describe
 the pull request as a whole.
 
@@ -254,9 +255,59 @@ of `patterns` and none of `allow`. Only the name is checked. Removing such a fil
 
 **Confidence 0.8.** A name suggests what a file holds; it does not prove it.
 
-**Limitations.** This is not a secret scanner. It does not read file contents, so a key pasted
-into source code is not found, and a harmless file with an alarming name is reported. Use a
-dedicated secret scanner alongside it.
+**Limitations.** It does not read file contents, and a harmless file with an alarming name is
+reported. Contents are the subject of [`hardcoded-secrets`](#hardcoded-secrets).
+
+## hardcoded-secrets
+
+Reports text on added lines that looks like a credential, and points at each line.
+
+**The value is never repeated.** The finding names the kind of credential and its location. It
+holds no part of the value, nor the name it was assigned to: findings are stored and published.
+
+**How it decides.** Each added line is checked for these formats, in every file:
+
+| Kind                  | What is looked for                                                                                                                                                 | Confidence |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| AWS access key ID     | `AKIA` or `ASIA` and 16 capital letters or digits                                                                                                                  | 0.9        |
+| GitHub token          | `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` or `github_pat_` and at least 36 characters                                                                                 | 0.9        |
+| GitLab token          | `glpat-`, `gldt-`, `glptt-` or `glrt-` and at least 20 characters                                                                                                  | 0.9        |
+| Slack token           | `xoxb-`, `xoxp-`, `xapp-`, `xwfp-` or `xoxe-` and at least 20 characters                                                                                           | 0.9        |
+| Stripe live key       | `sk_live_`, `rk_live_` or `sk_org_live_` and at least 20 characters                                                                                                | 0.9        |
+| npm access token      | `npm_` and at least 36 characters                                                                                                                                  | 0.9        |
+| Anthropic API key     | `sk-ant-` and at least 40 characters                                                                                                                               | 0.9        |
+| OpenAI API key        | `sk-proj-`, `sk-svcacct-` or `sk-admin-` and at least 40 characters; an older `sk-` key by the marker inside it                                                    | 0.9        |
+| Private key           | The opening line of a PEM, OpenSSH or PGP private key, at the end of a line or followed by an escaped line break and key text; a header alone in quotes is ignored | 0.9        |
+| Google API key        | `AIza` and 35 characters                                                                                                                                           | 0.7        |
+| Credential assignment | A literal value assigned to a name that ends in password, secret, token, API key or similar                                                                        | 0.5        |
+
+An assignment counts when the value is in quotes on the same line, or, in `.env`, YAML,
+properties, INI and similar files, when it is the rest of the line. The value must contain a
+letter and a digit, no spaces, and at least 8 characters for a password or secret, 16 for a token
+or key. Assignments are reported with severity medium unless the rule's severity is configured.
+
+Skipped as placeholders: values with words such as example, changeme, placeholder, dummy or
+`your-`; four x's in a row; one character repeated; counting sequences; and, for assignments,
+template expressions such as `${NAME}` or `<your-key>`, references such as `process.env.NAME`,
+addresses and paths, and values that contain the word password or secret.
+
+| Option              | Type            | Default                                                                     | Meaning                                                |
+| ------------------- | --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `exclude`           | glob patterns   | none                                                                        | Files that are not checked at all                      |
+| `checkAssignments`  | `true`, `false` | `true`                                                                      | Whether assignments are checked; formats always are    |
+| `assignmentExclude` | glob patterns   | tests, fixtures, documentation, lockfiles and templates like `.env.example` | Files in which assignments are not checked             |
+| `maxFindings`       | integer, 1–50   | `10`                                                                        | Findings listed one by one; at most 5 of them per file |
+
+The most certain findings are listed first. The rest are counted in one further finding.
+
+**What to do with a finding.** Remove the credential and replace it with a new one at its
+provider. Deleting the line is not enough: the old value stays in the branch's history.
+
+**Limitations.** This does not replace a dedicated secret scanner. It sees added lines only, one
+at a time and up to 5,000 characters of each; it knows the formats above and no others; it does
+not find passwords inside addresses or values split over lines; and it never checks whether a
+credential works. Firebase documents its Google keys as fine to publish: exclude the file that
+holds them. There is no option to add a pattern, on purpose (D-118).
 
 ## sensitive-file-changes
 

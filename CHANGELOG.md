@@ -21,6 +21,12 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   that it reported none. A failed or shortened review reports what it used too.
 - The Action's optional inputs `ai-input-price` and `ai-output-price`, per million tokens. With both,
   the estimated cost is shown. PR Buddy has no prices of its own.
+- **Rule `hardcoded-secrets`**, on by default: reports text on added lines that looks like a
+  credential. It knows the formats of AWS, GitHub, GitLab, Slack, Stripe, npm, Anthropic, OpenAI
+  and Google keys and of private keys, and makes a less certain check of values assigned to names
+  such as password or token. The finding names the kind and the line, never the value. Options:
+  `exclude`, `checkAssignments`, `assignmentExclude`, `maxFindings`. It does not replace a
+  dedicated secret scanner. See `docs/RULES.md`.
 
 ### Changed
 

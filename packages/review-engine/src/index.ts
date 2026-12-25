@@ -26,6 +26,7 @@ export {
   CREDENTIAL_TEMPLATE_PATTERNS,
   credentialFilesRule,
 } from "./rules/credential-files.rule.js";
+export { hardcodedSecretsRule } from "./rules/hardcoded-secrets.rule.js";
 export { sensitiveFileChangesRule } from "./rules/sensitive-file-changes.rule.js";
 
 export { parseReviewContext } from "./context/parse-context.js";
