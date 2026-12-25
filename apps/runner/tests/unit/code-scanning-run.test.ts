@@ -52,7 +52,7 @@ describe("a run that asks for code scanning alerts", () => {
     expect(renderJobSummary(outcome)).toContain(LINK);
   });
 
-  it("only counts alerts that are not on a line of the diff", async () => {
+  it("says nothing about alerts that are not on a line of the diff, not even how many", async () => {
     repository.codeScanning = {
       tools: TOOLS,
       alerts: [
@@ -68,7 +68,8 @@ describe("a run that asks for code scanning alerts", () => {
 
     expect(outcome).toMatchObject({ comment: "none" });
     const summary = renderJobSummary(outcome);
-    expect(summary).toContain("4 open alerts outside the diff");
+    expect(summary).not.toContain("outside the diff");
+    expect(summary).not.toMatch(/\b4 open alerts\b/);
     expect(summary).not.toContain(LINK);
   });
 

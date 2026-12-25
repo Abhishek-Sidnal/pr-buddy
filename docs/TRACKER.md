@@ -309,7 +309,7 @@ section 11.2. **The gate, no duplicate notification across re-runs on a real pul
 ### "Not a problem" for AI suggestions
 
 Built on 2026-12-25 on the maintainer's instruction. It is in no phase of the design and meets no gate.
-Decisions D-144 to D-147 await the maintainer's review. Threats R40 to R43. Design: DESIGN-RUNNER.md,
+Decisions D-144, D-146 and D-147 await the maintainer's review; D-145 was confirmed on 2026-12-25. Threats R40 to R43. Design: DESIGN-RUNNER.md,
 section 11.3.
 
 | Task                                                                             | Status |
@@ -371,16 +371,15 @@ Rules-only baseline: 3 of 27 problems found (with `hardcoded-secrets` and `workf
 
 ### Dependency advisories
 
-D-130 to D-132, awaiting the maintainer's review. Design: DESIGN-GITHUB.md, section 10A.
+D-130 awaits the maintainer's review; D-131 and D-132 were confirmed on 2026-12-25. Design: DESIGN-GITHUB.md, section 10A.
 
 | Task                                                                         | Status |
 | ---------------------------------------------------------------------------- | ------ |
 | GitHub's dependency comparison read within limits; a section of its own      | ✅     |
 | Runner mode: comment, job summary, `dependencies.enabled` at the base commit | ✅     |
-| **Hosted mode: needs the maintainer's decision**                             | ⬜     |
 
-Hosted mode would need the app to ask for **Contents: read**, which lets it read all code, and
-every installation would have to accept that. Nothing was added (D-132).
+Hosted mode is not built, by the maintainer's decision of 2026-12-25. It would need the app to ask for
+**Contents: read**, which lets it read all code, and every installation would have to accept that (D-132).
 
 | Not verified                                             | Why                                                                                          |
 | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -393,17 +392,17 @@ every installation would have to accept that. Nothing was added (D-132).
 
 ### Code scanning alerts
 
-D-137 to D-139, awaiting the maintainer's review. Design: DESIGN-GITHUB.md, section 10B.
+D-137 awaits the maintainer's review; D-138 was changed and D-139 confirmed on 2026-12-25. Design: DESIGN-GITHUB.md, section 10B.
 
 | Task                                                                                         | Status |
 | -------------------------------------------------------------------------------------------- | ------ |
 | The alerts GitHub has for a pull request, read within limits; a section of its own           | ✅     |
 | Which commit was analysed, and saying so when there is no analysis                           | ✅     |
 | Runner mode: comment, job summary, `codeScanning.enabled` at the base commit, off by default | ✅     |
-| **Hosted mode: needs the maintainer's decision**                                             | ⬜     |
 
-Hosted mode would need the app to ask for **Code scanning alerts: read**, and **Contents: read** to
-recognise a merge commit. Every installation would have to accept that. Nothing was added (D-139).
+Hosted mode is not built, by the maintainer's decision of 2026-12-25. It would need the app to ask for
+**Code scanning alerts: read**, and **Contents: read** to recognise a merge commit (D-139). Alerts
+outside the diff are not mentioned, not even as a number, by the same day's decision (D-138).
 
 | Not verified                                                                            | Why                                                                                                                                                                                     |
 | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

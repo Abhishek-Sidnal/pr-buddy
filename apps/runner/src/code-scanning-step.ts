@@ -23,7 +23,6 @@ const NOTHING_KNOWN: CodeScanningSummary = {
   isIncomplete: false,
   tools: [],
   alerts: [],
-  otherAlertCount: 0,
 };
 
 /** Whether an alert is on an added or context line of the diff, as GitHub's annotations are. */
@@ -61,8 +60,7 @@ export async function runCodeScanningStep(
     const report = await client.listCodeScanningAlerts(pullRequest.number, pullRequest.headSha);
     const isInDiff = createDiffCheck(files);
     const alerts = report.alerts.filter(isInDiff);
-    const otherAlertCount = report.alerts.length - alerts.length;
-    return { kind: "checked", summary: { ...report, isFailed: false, alerts, otherAlertCount } };
+    return { kind: "checked", summary: { ...report, isFailed: false, alerts } };
   } catch (error) {
     return { kind: "failed", failure: describeRequestFailure(error), summary: NOTHING_KNOWN };
   }

@@ -357,7 +357,8 @@ request beside its own review. It runs no scanner itself. **Off by default.** To
 
 For each alert the comment and the job summary show the severity, rule, tool, file, line and a link.
 The alert's message is not copied: follow the link. Only alerts on lines of the pull request's diff
-are listed, at most 20; the others are counted. An alert may be older than the pull request: GitHub
+are listed, at most 20, and further ones on the diff are counted. Alerts anywhere else are not
+mentioned, not even as a number. An alert may be older than the pull request: GitHub
 does not say which ones it introduced.
 
 - **Timing.** PR Buddy does not wait for the scanner. It shows what GitHub has at that moment, says

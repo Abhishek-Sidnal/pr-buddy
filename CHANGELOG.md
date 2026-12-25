@@ -75,7 +75,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   scanning, the summary comment and the job summary can list the open alerts on the lines of a pull
   request's diff, and say which commit was analysed. Off by default: it needs
   `"codeScanning": { "enabled": true }` in `.github/pr-buddy.json` and `security-events: read` in the
-  workflow. PR Buddy does not wait for a scanner. It has not yet been tried with a real alert. See
+  workflow. Alerts anywhere else in the repository are not mentioned, not even as a number. PR Buddy
+  does not wait for a scanner. It has not yet been tried with a real alert. See
   `docs/RUNNER.md`, section 11.
 
 ### Upgrade notes
