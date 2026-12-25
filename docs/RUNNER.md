@@ -52,10 +52,10 @@ select runner mode.
 
 ## 3. Permissions
 
-| Permission             | Why                                                |
-| ---------------------- | -------------------------------------------------- |
-| `contents: read`       | To read `.github/pr-buddy.json` at the base commit |
-| `pull-requests: write` | To read the pull request and write the comment     |
+| Permission             | Why                                                                                |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `contents: read`       | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
+| `pull-requests: write` | To read the pull request and write the comment                                     |
 
 No other permission is needed. Do not use `pull_request_target`: the Action refuses to run on
 it, because that event gives a repository's secrets to a run that handles code from a fork.
@@ -101,6 +101,7 @@ say that nothing is left.
 | Summary comment                 | Yes, as the PR Buddy app | Yes, as GitHub Actions |
 | Line comments for rule findings | Yes                      | No                     |
 | AI review                       | Optional, the diff only  | Optional, with reading |
+| Advisories about dependencies   | No                       | Yes (section 10)       |
 | History and dashboard           | Yes                      | No                     |
 | Runs where                      | The service              | The repository's CI    |
 
@@ -237,3 +238,22 @@ After a small push the comment is rebuilt from the rules alone, so suggestions f
 review are no longer shown. Carrying them over is part of a later phase.
 
 An AI problem never fails the job.
+
+## 10. Advisories about dependencies
+
+Built, and not yet tried against GitHub's real endpoint. On each review PR Buddy asks GitHub which
+dependency versions the pull request adds or changes to have a published security advisory. The
+comment and the job summary then list, for each: severity, package, version, ecosystem, manifest
+and a link to the advisory. It is GitHub's data, labelled as such, and not a rule's finding.
+
+- **No other service is asked,** and no permission is needed beyond section 3.
+- **Where it works:** public repositories, and private ones with GitHub Code Security or Advanced
+  Security, with the dependency graph on. Elsewhere GitHub refuses, and an existing or needed
+  comment carries one note that the check could not be made. The review is otherwise unchanged.
+- **To switch it off,** on the default branch: `"dependencies": { "enabled": false }`.
+- **Upgrade first.** A version of PR Buddy older than this setting calls the file invalid. An older
+  Action then does nothing, and an older hosted service, if its app is installed too, reviews the
+  repository as before. Move both to a version that knows the setting before adding it.
+- At most 20 advisories are listed; the rest are counted.
+- It says that a version is affected, not that your project uses the affected part. No advisory
+  listed does not mean that a version is safe.

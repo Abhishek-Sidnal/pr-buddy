@@ -31,6 +31,7 @@ const reviewed = (overrides: Partial<Reviewed> = {}): Reviewed => ({
   comment: "created",
   repush: { kind: "first-review" },
   ai: { kind: "skipped", reason: "not-enabled" },
+  dependencies: { kind: "checked", advisories: [], isIncomplete: false },
   isFromFork: false,
   skippedFileCount: 0,
   omittedPatchCount: 0,

@@ -108,6 +108,7 @@ pull_request event in the repository's CI
   ├─ 2 gates            no model cost (section 6)
   ├─ 3 collect          the changed files and their diffs
   ├─ 4 rules            the same deterministic rules as the hosted service
+  ├─ 4a dependencies    GitHub's advisories for the versions the change adds (D-130)
   ├─ 5 AI review        from phase 2: read-only tools over the checkout (sections 8, 9)
   ├─ 6 filter           code decides what is published (section 10)
   ├─ 7 publish          one summary comment; line comments if turned on (section 11)
@@ -149,6 +150,7 @@ Never `pull_request_target`.
 | ----- | ---------------------- | ------------------------------------------------------ |
 | 1     | `contents: read`       | Read `.github/pr-buddy.json` at the base commit        |
 | 1     | `pull-requests: write` | Read the pull request and its files; write the comment |
+| 2     | (none added)           | The dependency check uses `contents: read`             |
 | 2     | (none added)           | The checkout uses `contents: read`                     |
 | 4     | `id-token: write`      | Only when reporting to a service is turned on          |
 
@@ -362,6 +364,10 @@ people to assess.
   Buddy's marker **and** was written by the workflow's own identity, and updates it; otherwise
   it creates one. It never edits a person's comment or another automation's, whatever that
   comment contains.
+- **GitHub's advisories** for dependency versions the pull request adds or changes to have a
+  section of their own, apart from rules and AI, in the comment and in the job summary. They
+  alone are enough for a comment to be posted. Limits: [DESIGN-GITHUB.md](DESIGN-GITHUB.md),
+  section 10A.
 - **The marker names the head commit** that was reviewed. That is what the "same commit" gate
   reads, so running twice for one commit publishes once.
 - **Line comments for AI findings (phase 5)** are off unless the repository turns them on. Only
@@ -492,6 +498,7 @@ last column is filled in only by a real request.
 | The lead fails or answers something else        | No AI suggestion is published; the comment says how many went unchecked |
 | A limit is reached                              | Verified findings so far are published, marked as stopped early         |
 | The comment cannot be written                   | The job fails; the job summary still holds the result                   |
+| The dependency check fails                      | The review is published with one fixed note (D-131)                     |
 | A rule fails                                    | As in hosted mode: the others run and the failure is counted            |
 
 An AI problem never fails a review whose rules ran, as in hosted mode (D-048).

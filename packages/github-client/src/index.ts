@@ -28,6 +28,7 @@ export {
   type OctokitClientOptions,
   type WorkflowClientOptions,
 } from "./api/octokit-client.js";
+export type { DependencyAdvisory, DependencyComparison } from "./api/dependency-review.js";
 export {
   DEFAULT_RETRY,
   isRateLimitError,
@@ -47,6 +48,7 @@ export {
   renderReviewSummary,
   SUMMARY_MARKER,
   type AiSummary,
+  type DependencySummary,
   type SummaryNotes,
 } from "./output/render-summary.js";
 export {
@@ -54,6 +56,7 @@ export {
   type PublishAction,
   type PublishOptions,
 } from "./output/publish-summary.js";
+export { renderAdvisorySection } from "./output/render-advisories.js";
 export { escapeMarkdown, inlineCode } from "./output/markdown.js";
 export {
   fingerprintOf,

@@ -46,6 +46,19 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   requests, 800,000 tokens and 6 minutes, about twice that of the single reviewer. See
   `docs/RUNNER.md`, section 9.
 
+- **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
+  dependency versions a pull request adds or changes to for which GitHub has a published security
+  advisory. Only GitHub is asked, and no new permission is needed. On by default;
+  `"dependencies": { "enabled": false }` in `.github/pr-buddy.json` switches it off. It has not yet
+  been tried against GitHub's real endpoint. See `docs/RUNNER.md`, section 10.
+
+### Upgrade notes
+
+- Before adding a `dependencies` section, upgrade everything that reads the file: an older Action
+  or hosted service treats the whole file as invalid.
+- A private repository without GitHub Code Security or Advanced Security gets a note in its
+  comments that dependencies could not be checked, until the check is switched off.
+
 ### Changed
 
 - The example workflow has a checkout step, at the head commit and without stored credentials.

@@ -62,6 +62,15 @@ describe("reviewing a pull request", () => {
     expect(github.ownComments[0]?.body).toContain("` missing-test-changes `");
   });
 
+  it("never asks for dependency data, which the app has no permission for", async () => {
+    github.setConfiguration({ dependencies: { enabled: true } });
+
+    await service.review(TRIGGER);
+
+    expect(github.calls).toContain("listPullRequestFiles");
+    expect(github.calls).not.toContain("compareDependencies");
+  });
+
   it("posts nothing for a pull request with no findings", async () => {
     const outcome = await service.review(TRIGGER);
 

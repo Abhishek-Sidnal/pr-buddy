@@ -111,7 +111,7 @@ validate each finding → verify each location against the diff → deduplicate 
 packages/github-client/src/
 ├── index.ts          Public API
 ├── webhook/          Signature verification; pull request event parsing
-├── api/              RepositoryClient interface; its Octokit implementation; retry
+├── api/              RepositoryClient interface; its Octokit implementation; retry; dependency review
 ├── mapping/          GitHub pull request data → review engine input
 ├── output/           Summary and line comments as safe Markdown; publishing and reconciling
 └── oauth/            Sign-in: code exchange, identity and accessible installations
@@ -225,6 +225,7 @@ apps/runner/src/
 ├── main.ts          Entry point: the environment, the workflow's token, the job summary, exit
 ├── environment.ts   What is taken from the workflow: token, repository, which pull request
 ├── run.ts           Mode, gates, rules, the AI step, the summary comment
+├── dependency-step.ts  Asks GitHub for advisories about new dependency versions; never fails
 ├── ai-step.ts       Phase 2: the gates before a model is asked; the review with tools
 ├── gates.ts         Closed, draft, same commit; how much a push changed
 ├── review-shape.ts  Phase 3a: one reviewer, or specialists and a lead

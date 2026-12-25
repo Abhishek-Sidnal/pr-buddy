@@ -1,4 +1,5 @@
 import type {
+  DependencyComparison,
   FileChange,
   FileLookup,
   PullRequestFile,
@@ -53,6 +54,8 @@ export class FakeRepository {
 
   comments: StoredComment[] = [];
   readonly comparisons = new Map<string, readonly FileChange[]>();
+  /** What GitHub says about the pull request's dependencies. */
+  dependencies: DependencyComparison = { advisories: [], isIncomplete: false };
   /** Every call, in order, as "method" or "method argument". */
   readonly calls: string[] = [];
   /** Makes a method fail: the error is thrown each time it is called. */
@@ -121,6 +124,10 @@ export class FakeRepository {
     compareCommits: (baseSha, headSha) => {
       this.#enter("compareCommits", `${baseSha}...${headSha}`);
       return Promise.resolve(this.comparisons.get(`${baseSha}...${headSha}`));
+    },
+    compareDependencies: (baseSha, headSha) => {
+      this.#enter("compareDependencies", `${baseSha}...${headSha}`);
+      return Promise.resolve(this.dependencies);
     },
     createComment: (_number, body) => {
       this.#enter("createComment");

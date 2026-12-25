@@ -1,5 +1,7 @@
 import { SEVERITIES, type ReviewFinding, type ReviewResult } from "@pr-buddy/review-engine";
+import type { DependencyAdvisory } from "../api/dependency-review.js";
 import { escapeMarkdown, inlineCode } from "./markdown.js";
+import { countAdvisories, renderAdvisorySection } from "./render-advisories.js";
 
 /** Hidden in every summary so PR Buddy can find its own comment again. */
 export const SUMMARY_MARKER = "<!-- pr-buddy:summary -->";
@@ -23,8 +25,19 @@ export interface SummaryNotes {
   readonly configurationPath: string;
   /** Present when an AI model was asked about this pull request. */
   readonly ai?: AiSummary;
+  /** Present when GitHub was asked about the dependencies this pull request adds or changes to. */
+  readonly dependencies?: DependencySummary;
   /** Further notes from the caller. Fixed text only: it is published as it is. */
   readonly extraNotes?: readonly string[];
+}
+
+/** What GitHub's advisory data says. Shown apart from the rules' findings and never counted as one. */
+export interface DependencySummary {
+  /** True when GitHub gave no usable answer. */
+  readonly isFailed: boolean;
+  /** True when not every dependency change could be checked. */
+  readonly isIncomplete: boolean;
+  readonly advisories: readonly DependencyAdvisory[];
 }
 
 /** What an AI model contributed to a review. Its findings are shown apart from the rules'. */
@@ -56,19 +69,24 @@ function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-function renderHeadline(result: ReviewResult): string {
+function renderHeadline(result: ReviewResult, advisoryCount: number): string {
   const commit = inlineCode(result.pullRequest.headSha.slice(0, SHORT_SHA_LENGTH));
   const { total, bySeverity } = result.summary;
+  // Said here too: "No findings" alone above a list of advisories would mislead.
+  const advisories =
+    advisoryCount === 0
+      ? ""
+      : ` GitHub lists ${countAdvisories(advisoryCount)} for its dependencies, below.`;
   if (total === 0) {
     const ran = result.rules.filter((rule) => rule.status === "completed").length;
-    return `**No findings** for commit ${commit}. ${capitalize(plural(ran, "check"))} ran.`;
+    return `**No findings** for commit ${commit}. ${capitalize(plural(ran, "check"))} ran.${advisories}`;
   }
   const breakdown = [...SEVERITIES]
     .reverse()
     .filter((severity) => bySeverity[severity] > 0)
     .map((severity) => `${bySeverity[severity]} ${severity}`)
     .join(", ");
-  return `**${plural(total, "finding")}** for commit ${commit}: ${breakdown}.`;
+  return `**${plural(total, "finding")}** for commit ${commit}: ${breakdown}.${advisories}`;
 }
 
 function renderFinding(finding: ReviewFinding): string {
@@ -139,6 +157,14 @@ function renderNotes(result: ReviewResult, notes: SummaryNotes): string[] {
   if (notes.ai?.usage !== undefined) {
     lines.push(`- AI review usage: ${escapeMarkdown(notes.ai.usage)}`);
   }
+  if (notes.dependencies?.isFailed === true) {
+    // GitHub's reason is not repeated; the usual ones are the same for every pull request.
+    lines.push(
+      "- Dependencies could not be checked against GitHub's advisories. GitHub offers this for public repositories, and for private ones with GitHub Code Security or Advanced Security, when the dependency graph is on.",
+    );
+  } else if (notes.dependencies?.isIncomplete === true) {
+    lines.push("- Not every dependency change could be checked against GitHub's advisories.");
+  }
   for (const note of notes.extraNotes ?? []) {
     lines.push(`- ${note}`);
   }
@@ -181,11 +207,15 @@ function appendFindings(
   return remaining;
 }
 
-function renderFooter(ai: AiSummary | undefined): string {
+function renderFooter(ai: AiSummary | undefined, advisoryCount: number): string {
+  const separate = [
+    ...(advisoryCount > 0 ? ["GitHub's advisories"] : []),
+    ...(ai === undefined || ai.isFailed ? [] : ["suggestions from an AI model"]),
+  ];
   const scope =
-    ai === undefined || ai.isFailed
+    separate.length === 0
       ? "Deterministic checks only."
-      : "Deterministic checks, with suggestions from an AI model shown separately.";
+      : `Deterministic checks, with ${separate.join(" and ")} shown separately.`;
   return `<sub>${scope} PR Buddy does not approve, block or merge pull requests.</sub>`;
 }
 
@@ -195,10 +225,26 @@ function renderFooter(ai: AiSummary | undefined): string {
  * HTML.
  */
 export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): string {
-  const sections = [SUMMARY_MARKER, "## PR Buddy review", renderHeadline(result)];
+  const advisories = notes.dependencies?.advisories ?? [];
+  const sections = [
+    SUMMARY_MARKER,
+    "## PR Buddy review",
+    renderHeadline(result, advisories.length),
+  ];
 
-  // The rules' findings come first and are given the room first: they are the verified part.
-  const remaining = appendFindings(sections, result.findings, MAX_FINDINGS_LENGTH, "finding");
+  // Room for the advisories is set aside first. Their section is short and bounded, and a pull
+  // request must not be able to push it out by causing many findings.
+  const advisorySection = advisories.length === 0 ? undefined : renderAdvisorySection(advisories);
+  // The rules' findings come next, before any suggestion: they are the verified part.
+  const remaining = appendFindings(
+    sections,
+    result.findings,
+    MAX_FINDINGS_LENGTH - (advisorySection?.length ?? 0),
+    "finding",
+  );
+  if (advisorySection !== undefined) {
+    sections.push(advisorySection);
+  }
 
   const { ai } = notes;
   if (ai !== undefined && ai.findings.length > 0) {
@@ -214,6 +260,6 @@ export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): 
     sections.push(["#### Notes", "", ...noteLines].join("\n"));
   }
 
-  sections.push("---", renderFooter(ai));
+  sections.push("---", renderFooter(ai, advisories.length));
   return sections.join("\n\n");
 }

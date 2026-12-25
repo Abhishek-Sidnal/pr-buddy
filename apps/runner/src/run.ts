@@ -17,6 +17,7 @@ import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
 import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
+import { runDependencyStep, type DependencyOutcome } from "./dependency-step.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "./markers.js";
 
@@ -51,6 +52,8 @@ export type RunOutcome =
       readonly repush: RepushSize;
       /** What came of the AI review, or why no model was asked. */
       readonly ai: AiOutcome;
+      /** What GitHub said about the dependencies the pull request adds or changes to. */
+      readonly dependencies: DependencyOutcome;
       readonly isFromFork: boolean;
       /** Files left out because their paths could not be handled safely. */
       readonly skippedFileCount: number;
@@ -164,6 +167,14 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
   const result = await configuration.engine.review(context);
   const unlistedFileCount = Math.max(0, pullRequest.changedFileCount - files.length);
 
+  // GitHub's own data about the pull request's dependencies. Never fails the review.
+  const advisoryCheck = await runDependencyStep(
+    client,
+    configuration.isDependencyCheckEnabled,
+    pullRequest,
+  );
+  const advisories = advisoryCheck.kind === "checked" ? advisoryCheck.advisories : [];
+
   // The rules have run and stand whatever happens next. A model is asked only if every gate
   // on cost allows it, and its failure is a note in the comment, never a failed review.
   const ai = await runAiStep({
@@ -204,6 +215,15 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
           },
         }
       : {}),
+    ...(advisoryCheck.kind === "disabled"
+      ? {}
+      : {
+          dependencies: {
+            isFailed: advisoryCheck.kind === "failed",
+            isIncomplete: advisoryCheck.kind === "checked" && advisoryCheck.isIncomplete,
+            advisories,
+          },
+        }),
     extraNotes: aiCommentNotes(ai),
   });
   // The marker goes last, after anything a pull request could have put into the text above.
@@ -214,7 +234,9 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     comment = await publishReviewSummary(client, pullRequestNumber, body, {
       // A clean pull request stays quiet; an existing comment is still corrected.
       createIfMissing:
-        result.findings.length > 0 || (ai.kind === "asked" && ai.review.findings.length > 0),
+        result.findings.length > 0 ||
+        advisories.length > 0 ||
+        (ai.kind === "asked" && ai.review.findings.length > 0),
     });
   } catch (error) {
     // GitHub gives a fork's pull request a token that cannot write. That is by design, and
@@ -232,6 +254,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     comment,
     repush,
     ai,
+    dependencies: advisoryCheck,
     isFromFork: pullRequest.isFromFork,
     skippedFileCount,
     omittedPatchCount,
