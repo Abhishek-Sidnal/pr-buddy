@@ -6,8 +6,8 @@
  * Breakpoints. CSS cannot read a custom property in a media or container query, so the values
  * are written out where they are used. Only these exist:
  *   desktop  64rem  (viewport)   the navigation becomes a sidebar
- *   split    44rem  (container)  tables are tables, section titles stand beside their content
- *   wide     56rem  (container)  the review's facts stand beside its findings
+ *   split    44rem  (container)  section titles stand beside their content
+ *   wide     56rem  (container)  tables are tables; the review's facts stand beside its findings
  *
  * The dark values appear twice because CSS cannot share a block between a media query and an
  * attribute selector: once for "follow the system", once for an explicit choice.
@@ -33,6 +33,7 @@
   --color-danger: #c0362c;
   --color-info: #1f5fbf;
   --color-backdrop: rgb(11 13 18 / 55%);
+  --color-shadow: rgb(11 13 18 / 22%);
 
   /* Derived, so that they follow the theme */
   --color-severity-high: color-mix(in srgb, var(--color-danger) 50%, var(--color-warning));
@@ -49,12 +50,15 @@
   /* Type: size, line height, letter spacing, weight */
   --font-sans: "Geist Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --text-display: clamp(2rem, 1.25rem + 3vw, 3.25rem);
+  --text-display: clamp(2rem, 1rem + 4.5vw, 4rem);
+  --text-figure: 1.75rem;
   --text-title: 1.5rem;
+  --text-lead: 1.125rem;
   --text-heading: 1rem;
   --text-body: 0.875rem;
   --text-support: 0.8125rem;
   --text-code: 0.8125rem;
+  --text-label: 0.75rem;
   --leading-display: 1.08;
   --leading-title: 1.25;
   --leading-heading: 1.4;
@@ -62,6 +66,7 @@
   --leading-body: 1.6;
   --tracking-display: -0.035em;
   --tracking-title: -0.02em;
+  --tracking-label: 0.05em;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -86,6 +91,7 @@
   --radius-pill: 999px;
   --line: 1px;
   --line-strong: 2px;
+  --shadow-overlay: 0 1.5rem 4rem -1rem var(--color-shadow);
 
   /* Sizes */
   --control-height: 2.25rem;
@@ -105,6 +111,7 @@
   --content-width-wide: 88rem;
 
   /* Layers */
+  --layer-behind: -1;
   --layer-sticky: 1;
   --layer-dialog: 2;
   --layer-skip-link: 3;
@@ -138,6 +145,7 @@
     --color-warning: #f2c14e;
     --color-danger: #ff6b6b;
     --color-info: #5aa9ff;
+    --color-shadow: rgb(0 0 0 / 60%);
   }
 }
 
@@ -158,6 +166,7 @@
   --color-warning: #f2c14e;
   --color-danger: #ff6b6b;
   --color-info: #5aa9ff;
+  --color-shadow: rgb(0 0 0 / 60%);
 }
 
 /* A finger needs a larger target than a pointer: 44px at the least. */

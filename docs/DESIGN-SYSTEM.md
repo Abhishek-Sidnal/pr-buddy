@@ -13,7 +13,9 @@ The rules every screen of the dashboard follows. The visual direction, Console, 
 5. Honest AI: suggestions from a model are labelled, kept apart, and never called verified.
 6. Every empty state says what is missing and what to do next.
 7. Nothing on screen is fake: no sample data, no control that does nothing.
-8. Hairlines separate areas. There are no shadows, glows, gradients or blurs.
+8. Areas are panels: a surface one step above the page inside a hairline. There is one shadow,
+   under the command palette, and one gradient, the light behind the front page's headline
+   (D-153). There are no blurs and no images.
 9. Everything can be done from the keyboard, and with a finger.
 
 ## 2. How the system is enforced
@@ -104,16 +106,20 @@ reload: the old colours fade into the new ones where the browser can do that.
 
 | Use                        | Tokens                                | Size        | Weight | Line height | Tracking |
 | -------------------------- | ------------------------------------- | ----------- | ------ | ----------- | -------- |
-| Front page headline        | `--text-display`, `--leading-display` | 32 to 52 px | 600    | 1.08        | -0.035em |
-| Page title, large figures  | `--text-title`, `--leading-title`     | 24 px       | 600    | 1.25        | -0.02em  |
-| Section heading            | `--text-heading`, `--leading-heading` | 16 px       | 600    | 1.4         | normal   |
+| Front page headline        | `--text-display`, `--leading-display` | 32 to 64 px | 600    | 1.08        | -0.035em |
+| A figure                   | `--text-figure`, `--leading-title`    | 28 px       | 600    | 1.25        | -0.02em  |
+| Page title                 | `--text-title`, `--leading-title`     | 24 px       | 600    | 1.25        | -0.02em  |
+| Front page lead            | `--text-lead`                         | 18 px       | 400    | 1.6         | normal   |
+| Section heading            | `--text-heading`, `--leading-heading` | 16 px       | 600    | 1.4         | -0.02em  |
 | Body                       | `--text-body`, `--leading-body`       | 14 px       | 400    | 1.6         | normal   |
 | Supporting text and labels | `--text-support`, `--leading-support` | 13 px       | 400    | 1.5         | normal   |
 | Code, IDs, paths           | `--font-mono`, `--text-code`          | 13 px       | 400    | inherited   | normal   |
+| Column and fact labels     | `--text-label`, `--tracking-label`    | 12 px       | 500    | inherited   | 0.05em   |
 
 - Geist Sans in 400, 500 and 600, and Geist Mono in 400 and 500; the latin subset, bundled, with
   the system's fonts behind them. Both are under the SIL Open Font License 1.1.
-- There is one page title size and one section heading size. Nothing is smaller than 13 px.
+- There is one page title size and one section heading size. Nothing is smaller than 13 px, except
+  the labels of columns, figures and facts: 12 px, in capitals, medium weight and spaced apart.
 - Numbers use tabular figures, so columns and counters line up.
 - Sizes are in `rem`, so they follow the person's own text size.
 
@@ -121,8 +127,9 @@ reload: the old colours fade into the new ones where the browser can do that.
 
 Spaces are steps of 4 px: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6` 24, `-8` 32,
 `-10` 40, `-12` 48, `-16` 64, `-24` 96. Radii: `--radius-small` 6, `--radius` 8, `--radius-large`
-12 and `--radius-pill`. Lines: `--line` 1 px, `--line-strong` 2 px. Layers: `--layer-sticky`,
-`--layer-dialog`, `--layer-skip-link`; there are no others.
+12 and `--radius-pill`. Lines: `--line` 1 px, `--line-strong` 2 px. Layers: `--layer-behind`
+(the light behind the headline), `--layer-sticky`, `--layer-dialog`, `--layer-skip-link`; there
+are no others. One shadow: `--shadow-overlay`, under the command palette.
 
 | Size                     | Token                                      | Value         |
 | ------------------------ | ------------------------------------------ | ------------- |
@@ -151,7 +158,8 @@ the window is, so the sidebar and page zoom are counted.
 
 Every page is a `PageHeader`, then sections with one distance between them. Settings, privacy and
 the front page use `SplitSection`: the title in a column on the left and the content on the right.
-No page scrolls sideways at any width from 320 px. Only the row of links on a small screen
+The scrollbar is the dashboard's own, on the page and on every area that scrolls: thin, a thumb in
+`--color-border-control` and no track. No page scrolls sideways at any width from 320 px. Only the row of links on a small screen
 scrolls, within itself.
 
 ## 6. Components
@@ -159,28 +167,28 @@ scrolls, within itself.
 In `apps/web/src/components/`, except the shell (`src/shell.tsx`). Reuse them; do not restyle
 one-off copies. One component has one set of classes.
 
-| Component                      | Use                                                                 | On a small screen                                                                                                   |
-| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `Shell`                        | Sidebar: name, commands, navigation, privacy, account               | A bar with the same parts, and a row of links that scrolls until the current page is in it                          |
-| `PublicPage`                   | Header and footer for a visitor who is not signed in                | One line: the name and sign-in; the privacy link is in the footer                                                   |
-| `CommandPalette`               | Section 9                                                           | As wide as the screen, less a margin                                                                                |
-| `PageHeader`                   | Title, one-sentence description, at most one primary action         | The action goes under the title                                                                                     |
-| `SplitSection`                 | A titled section of a long page                                     | The title goes above the content                                                                                    |
-| `Figures`, `Figure`            | Counts in one strip between hairlines                               | Two in a row                                                                                                        |
-| `DataTable`                    | Every table                                                         | Each row is a block: its `lead` and `aside` cells on the first line, then each other value beside its column's name |
-| `ReviewTable`                  | Every list of reviews; a `DataTable`                                | The same                                                                                                            |
-| `Button`, `ButtonLink`         | `primary` (one per page at most), `secondary`, `quiet`              | 44 px tall for a finger                                                                                             |
-| `TextField`, `SelectField`     | A label, a control and its hint                                     | Full width                                                                                                          |
-| `StatusBadge`, `SeverityBadge` | A pill: a coloured dot and a word                                   | The same                                                                                                            |
-| `SourceLabel`                  | "Deterministic rule" or "AI suggestion, not verified"               | The same                                                                                                            |
-| `Notice`                       | Something that needs attention, with a line in its tone at the left | The same                                                                                                            |
-| `Disclosure`                   | Detail few people need                                              | The same                                                                                                            |
-| `EmptyState`                   | What is missing and the next useful action                          | The same                                                                                                            |
-| `ErrorState`                   | Failure, sign-in ended, not found; a retry where it helps           | The same                                                                                                            |
-| `LoadingState`                 | A skeleton in the shape of what is coming, with a label             | The shape follows                                                                                                   |
-| `DataHandling`                 | What is stored beside what is never stored; the only copy           | One under the other                                                                                                 |
-| `ExternalLink`                 | A link to GitHub; plain text when the stored value fails its check  | The same                                                                                                            |
-| `Icon`                         | One stroke style, 16 px, always decorative beside text              | The same                                                                                                            |
+| Component                      | Use                                                                                                 | On a small screen                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Shell`                        | Sidebar: name, commands, navigation, privacy, account                                               | A bar with the same parts, and a row of links that scrolls until the current page is in it                          |
+| `PublicPage`                   | Header and footer for a visitor who is not signed in                                                | One line: the name and sign-in; the privacy link is in the footer                                                   |
+| `CommandPalette`               | Section 9                                                                                           | As wide as the screen, less a margin                                                                                |
+| `PageHeader`                   | Title, one-sentence description, at most one primary action                                         | The action goes under the title                                                                                     |
+| `SplitSection`                 | A titled section of a long page                                                                     | The title goes above the content                                                                                    |
+| `Figures`, `Figure`            | Counts in one panel divided by hairlines; one that leads to a list is a target as large as its cell | Two in a row                                                                                                        |
+| `DataTable`                    | Every table                                                                                         | Each row is a block: its `lead` and `aside` cells on the first line, then each other value beside its column's name |
+| `ReviewTable`                  | Every list of reviews; a `DataTable`                                                                | The same                                                                                                            |
+| `Button`, `ButtonLink`         | `primary` (one per page at most), `secondary`, `quiet`                                              | 44 px tall for a finger                                                                                             |
+| `TextField`, `SelectField`     | A label, a control and its hint                                                                     | Full width                                                                                                          |
+| `StatusBadge`, `SeverityBadge` | A pill: a coloured dot and a word                                                                   | The same                                                                                                            |
+| `SourceLabel`                  | "Deterministic rule" or "AI suggestion, not verified"                                               | The same                                                                                                            |
+| `Notice`                       | Something that needs attention, with a line in its tone at the left                                 | The same                                                                                                            |
+| `Disclosure`                   | Detail few people need                                                                              | The same                                                                                                            |
+| `EmptyState`                   | What is missing and the next useful action                                                          | The same                                                                                                            |
+| `ErrorState`                   | Failure, sign-in ended, not found; a retry where it helps                                           | The same                                                                                                            |
+| `LoadingState`                 | A skeleton in the shape of what is coming, with a label                                             | The shape follows                                                                                                   |
+| `DataHandling`                 | What is stored beside what is never stored; the only copy                                           | One under the other                                                                                                 |
+| `ExternalLink`                 | A link to GitHub; plain text when the stored value fails its check                                  | The same                                                                                                            |
+| `Icon`                         | One stroke style, 16 px, always decorative beside text                                              | The same                                                                                                            |
 
 A table keeps its roles when it is shown as blocks, so a screen reader still finds rows and cells.
 A column says where its cell goes in a block with `stacked`: `lead` for what names the row, `aside`
@@ -232,21 +240,24 @@ Buttons name what they do: "Open on GitHub", "Show older reviews", "Sign out".
 
 Motion answers an action or shows where something came from. Nothing moves to decorate.
 
-| Token                | Value                        | Used for                                                 |
-| -------------------- | ---------------------------- | -------------------------------------------------------- |
-| `--duration-fast`    | 100 ms                       | A press, a row's hover                                   |
-| `--duration-base`    | 140 ms                       | Hover and selection of controls, the navigation's marker |
-| `--duration-panel`   | 180 ms                       | The palette, an opening finding, a chevron               |
-| `--duration-theme`   | 200 ms                       | One theme fading into the other                          |
-| `--duration-shimmer` | 1600 ms                      | The light that passes over a skeleton                    |
-| `--ease-out`         | `cubic-bezier(0.2, 0, 0, 1)` | Everything that arrives or answers                       |
-| `--ease-exit`        | `cubic-bezier(0.4, 0, 1, 1)` | What leaves                                              |
-| `--press-scale`      | 0.98                         | A pressed button                                         |
+| Token                | Value                        | Used for                                                    |
+| -------------------- | ---------------------------- | ----------------------------------------------------------- |
+| `--duration-fast`    | 100 ms                       | A press, a row's hover                                      |
+| `--duration-base`    | 140 ms                       | Hover and selection of controls, the navigation's marker    |
+| `--duration-panel`   | 180 ms                       | The palette, an opening finding, a chevron, a page arriving |
+| `--duration-theme`   | 200 ms                       | One theme fading into the other                             |
+| `--duration-shimmer` | 1600 ms                      | The light that passes over a skeleton                       |
+| `--ease-out`         | `cubic-bezier(0.2, 0, 0, 1)` | Everything that arrives or answers                          |
+| `--ease-exit`        | `cubic-bezier(0.4, 0, 1, 1)` | What leaves                                                 |
+| `--press-scale`      | 0.98                         | A pressed button                                            |
 
 - Only transforms, opacity and colours change. The one exception is the height of an opening
   finding, a grid row from `0fr` to `1fr`.
 - What opens closes the same way. What is closing cannot be reached with the keyboard.
 - "Copy path" becomes "Copied" with a check for 1.5 seconds, and is announced.
+- A page arrives: its blocks fade in and rise 8 px, one shortly after the other. It shows that
+  the content is new; with reduced motion they are simply there.
+- A figure that leads to a list shows an arrow when it is pointed at or has the focus.
 - The highlight in the palette does not animate: it must keep up with a held arrow key.
 
 ## 8. What a person asked their device for
