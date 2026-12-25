@@ -25,7 +25,7 @@ const FORBIDDEN_ENGINE_MODULES = [
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**"],
+    ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".claude/**"],
   },
   js.configs.recommended,
   {

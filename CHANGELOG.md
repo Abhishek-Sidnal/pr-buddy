@@ -23,6 +23,18 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   The rules still need no checkout.
 - The job summary says whether a model was asked, why not if not, and what a review used.
 
+### Security
+
+- Dependencies with published advisories are updated within their declared ranges: `zod`,
+  `react-router`, `body-parser`, `qs` and `ip-address`. `npm audit` reports nothing for
+  production or development dependencies.
+
+### Fixed
+
+- A dashboard test seeded reviews on a fixed date, and the overview counts the last 30 days, so
+  the test suite began to fail a month after that date. The seed is now relative to the day the
+  tests run.
+
 ## [0.4.0] — 2026-10-11
 
 PR Buddy can run as a GitHub Action in a repository's own CI, the people who run a
