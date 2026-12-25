@@ -10,8 +10,9 @@ import { escapeMarkdown, inlineCode, renderAdvisorySection } from "@pr-buddy/git
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
-import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
 import type { DependencyOutcome } from "./dependency-step.js";
+import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
+import { describeEarlier, earlierNotes } from "./earlier/earlier-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
@@ -80,6 +81,7 @@ const PASS_NAMES: Readonly<Record<ReviewPass, string>> = {
   defects: "Specialist: defects",
   security: "Specialist: security",
   lead: "Lead",
+  recheck: "Earlier suggestions",
 };
 
 function describePassResult(report: PassReport): string {
@@ -123,9 +125,15 @@ function describeAi(ai: AiOutcome): string[] {
   if (review.status === "skipped") {
     return [`No AI model was asked: no changed file could be sent to ${model}.`];
   }
+  const { recheck } = ai;
   const shape = isDeepReview(review)
     ? [...deepReviewNotes(review), renderPasses(review.passes)]
-    : ["One AI reviewer looked at this change, because it is small or mostly documentation."];
+    : [
+        "One AI reviewer looked at this change, because it is small or mostly documentation.",
+        ...(recheck === undefined
+          ? []
+          : [...unfinishedPassNotes([recheck.report]), renderPasses([recheck.report])]),
+      ];
   const usage = usageTextOf(ai);
   const effort = `${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s.${usage === undefined ? "" : ` ${usage}`}`;
   const prices =
@@ -299,6 +307,11 @@ export function renderJobSummary(outcome: RunOutcome): string {
       }
       for (const line of describeAi(outcome.ai)) {
         lines.push("", line);
+      }
+      for (const line of [describeEarlier(outcome.earlier), ...earlierNotes(outcome.earlier)]) {
+        if (line !== undefined) {
+          lines.push("", line);
+        }
       }
       if (outcome.ai.kind === "asked" && outcome.ai.review.findings.length > 0) {
         lines.push(

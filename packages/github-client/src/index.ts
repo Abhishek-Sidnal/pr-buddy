@@ -49,6 +49,7 @@ export {
   SUMMARY_MARKER,
   type AiSummary,
   type DependencySummary,
+  type EarlierAiSummary,
   type SummaryNotes,
 } from "./output/render-summary.js";
 export {

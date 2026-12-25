@@ -125,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-132; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1, 2 and 3a are built; phases 2 and 3a have not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-136; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 are built; phases 2 and 3 have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -191,6 +191,11 @@ relevant entry before changing one.
   budget (D-127). The lead only keeps or drops by an identifier code assigned; a finding is
   published only if the lead's own record holds its line. Unchecked findings are counted, never
   published (D-128). Instructions to a model are fixed text (D-129).
+- The runner remembers earlier AI suggestions only in a hidden line of its own comment. That line is
+  untrusted when read back: strict schema, bounds, and any failure means a fresh review (D-133). A
+  suggestion is closed only by a look at its line in this run, or by its file being gone, and "no
+  longer reported" never claims a fix (D-134). `compareCommits` answers only when the head was built
+  on the reviewed commit. Carrying suggestions never causes a model to be asked (D-136).
 - Every queued review carries its installation. The queue is shared fairly between
   installations and one installation's waiting reviews are capped (D-089).
 - Backups and alerts are scripts in `deploy/`, not part of the API. A backup never contains

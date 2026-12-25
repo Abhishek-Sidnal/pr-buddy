@@ -16,8 +16,19 @@ import {
 import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
-import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
 import { runDependencyStep, type DependencyOutcome } from "./dependency-step.js";
+import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
+import { toReviewFinding } from "./earlier/earlier-finding.js";
+import { readEarlierState } from "./earlier/earlier-state.js";
+import { earlierNotes } from "./earlier/earlier-text.js";
+import {
+  needsLook,
+  openEarlierFindings,
+  reconcile,
+  rememberFindings,
+  showOpenFindings,
+  type EarlierOutcome,
+} from "./earlier/reconcile.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "./markers.js";
 
@@ -54,6 +65,8 @@ export type RunOutcome =
       readonly ai: AiOutcome;
       /** What GitHub said about the dependencies the pull request adds or changes to. */
       readonly dependencies: DependencyOutcome;
+      /** What became of the AI suggestions of earlier reviews. */
+      readonly earlier: EarlierOutcome;
       readonly isFromFork: boolean;
       /** Files left out because their paths could not be handled safely. */
       readonly skippedFileCount: number;
@@ -79,7 +92,7 @@ export interface RunDependencies {
  */
 const AI_COMMENT_NOTES: Readonly<Partial<Record<AiSkipReason, string>>> = {
   "small-repush":
-    "The AI review did not run for this push, because it changed little since the last review. Suggestions from an earlier review are not repeated here.",
+    "The AI review did not run for this push, because it changed little since the last review.",
   "too-large":
     "The AI review did not run, because this pull request is too large to load completely.",
   "no-checkout":
@@ -96,7 +109,9 @@ const INVALID_PRICES_NOTE =
 function aiCommentNotes(ai: AiOutcome): readonly string[] {
   if (ai.kind === "asked") {
     return [
-      ...(isDeepReview(ai.review) ? deepReviewNotes(ai.review) : []),
+      ...(isDeepReview(ai.review)
+        ? deepReviewNotes(ai.review)
+        : unfinishedPassNotes(ai.recheck === undefined ? [] : [ai.recheck.report])),
       ...(ai.prices.kind === "invalid" && ai.review.usage.requests > 0
         ? [INVALID_PRICES_NOTE]
         : []),
@@ -155,12 +170,11 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     return { kind: "gated", gate: repeatGate };
   }
 
-  const repush = classifyRepush(
-    reviewedCommit,
+  const changes =
     reviewedCommit === undefined
       ? undefined
-      : await client.compareCommits(reviewedCommit, pullRequest.headSha),
-  );
+      : await client.compareCommits(reviewedCommit, pullRequest.headSha);
+  const repush = classifyRepush(reviewedCommit, changes);
 
   const files = await client.listPullRequestFiles(pullRequestNumber, REVIEW_FILE_LIMITS);
   const { context, skippedFileCount, omittedPatchCount } = toReviewContext(pullRequest, files);
@@ -174,6 +188,16 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     pullRequest,
   );
   const advisories = advisoryCheck.kind === "checked" ? advisoryCheck.advisories : [];
+  // What an earlier review reported is followed to this commit by code alone. Only what the push
+  // may have changed is put to a model, and only if one is asked about this push anyway.
+  const earlierFindings = openEarlierFindings({
+    state: readEarlierState(ownComment?.body),
+    isAiEnabled: configuration.isAiEnabled,
+    changes,
+    ruleFindings: result.findings,
+    thresholds: configuration.engine.thresholds,
+  });
+  const toLookAt = earlierFindings.present.filter(needsLook);
 
   // The rules have run and stand whatever happens next. A model is asked only if every gate
   // on cost allows it, and its failure is a note in the comment, never a failed review.
@@ -186,6 +210,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     thresholds: configuration.engine.thresholds,
     repush,
     isIncomplete: unlistedFileCount > 0 || omittedPatchCount > 0,
+    earlier: toLookAt.map(({ finding }) => toReviewFinding(finding)),
   });
 
   // A push may have arrived while the rules ran. Its own run reviews it; publishing this result
@@ -196,6 +221,13 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
   }
 
   const usage = ai.kind === "asked" ? usageTextOf(ai) : undefined;
+  const verdicts = ai.kind === "asked" ? (ai.recheck?.verdicts ?? []) : [];
+  const earlier = reconcile(
+    earlierFindings,
+    new Map(toLookAt.map((entry, index) => [entry, verdicts[index] ?? "unchecked"])),
+    ai.kind === "asked" ? ai.review.findings : [],
+  );
+  const closingLines = `${rememberFindings(earlier)}\n${renderReviewedMarker(pullRequest.headSha)}`;
   const summary = renderReviewSummary(result, {
     skippedFileCount,
     omittedPatchCount,
@@ -207,7 +239,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
           ai: {
             model: ai.model,
             isFailed: ai.review.status === "failed",
-            findings: ai.review.findings,
+            findings: earlier.newFindings,
             omittedFileCount: ai.review.omittedFileCount,
             source: "checkout" as const,
             isStoppedEarly: ai.review.stop !== undefined && ai.review.stop !== "answered",
@@ -224,10 +256,20 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
             advisories,
           },
         }),
-    extraNotes: aiCommentNotes(ai),
+    ...(earlierFindings.present.length + earlierFindings.gone.length === 0
+      ? {}
+      : {
+          earlierAi: {
+            stillOpen: showOpenFindings(earlier),
+            noLongerReported: earlier.noLongerReported.map((entry) => toReviewFinding(entry)),
+            withdrawn: earlier.withdrawn.map((entry) => toReviewFinding(entry)),
+          },
+        }),
+    reservedLength: closingLines.length,
+    extraNotes: [...aiCommentNotes(ai), ...earlierNotes(earlier)],
   });
-  // The marker goes last, after anything a pull request could have put into the text above.
-  const body = `${summary}\n\n${renderReviewedMarker(pullRequest.headSha)}\n`;
+  // These go last, after anything a pull request could have put into the text above.
+  const body = `${summary}\n\n${closingLines}\n`;
 
   let comment: CommentOutcome;
   try {
@@ -255,6 +297,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     repush,
     ai,
     dependencies: advisoryCheck,
+    earlier,
     isFromFork: pullRequest.isFromFork,
     skippedFileCount,
     omittedPatchCount,

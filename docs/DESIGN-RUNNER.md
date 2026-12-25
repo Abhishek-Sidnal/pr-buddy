@@ -1,12 +1,12 @@
 # Design: runner mode
 
 How PR Buddy can review a pull request with the whole repository in view, without ever holding
-a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117 and D-124 to D-129); threats and controls
+a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117, D-124 to D-129 and D-133 to D-136); threats and controls
 in [SECURITY.md](SECURITY.md), section 6G.
 
 **Status on 2026-10-11: phase 1 is released in `v0.4.0`; phase 2 is built and has not passed its
 gate.** Phase 3a, specialists and a lead, was built on 2026-12-25 on the maintainer's instruction
-with that gate still open (D-126). All three changes of phase 2 exist and are tested: the tools, the loop with each
+with that gate still open (D-126), and so was phase 3b, re-reviews (D-133). All three changes of phase 2 exist and are tested: the tools, the loop with each
 provider's adapter, and the reviewer with its filter, wired into the Action. **No real provider
 has been asked and no real workflow has run it**; that is the gate (section 18). Phase 2 began
 on the maintainer's instruction with two items of phase 1's gate still unverified (D-111). What
@@ -135,8 +135,9 @@ that says why.
 The gates on the pull request's state and on a repeated commit end the run. The gates on size
 and on a small re-push end only the part that costs money: **the rules always run** on a pull
 request that is open, ready and at a new commit. They are free, and a comment that kept a
-finding the push had removed would be wrong (D-109). In phase 1, where no model is asked, a
-small re-push is therefore measured and reported, and changes nothing else.
+finding the push had removed would be wrong (D-109). After a small re-push, AI suggestions of the
+earlier review are carried forward and marked as such (section 11.1). A push whose size cannot be
+measured, as after a rebase, counts as large.
 
 The "same commit" gate reads PR Buddy's own comment. A pull request with no findings has no
 comment, so a second run for the same commit runs the rules again and still publishes nothing.
@@ -335,6 +336,7 @@ pull request under review (D-129).
 4. **Lead's decision,** in the larger shape: kept by the lead, and in the lead's own record too.
 5. **Duplicates** of a rule finding, or of each other, are dropped. In the larger shape a rule's
    place is dropped before the lead, and a second finding on one line after it.
+   A finding at the place of an earlier one is that one (section 11.1).
 6. **Limits** on findings and on line comments; the rest are counted.
 7. **Safe rendering.** Text from a model is published as text, escaped like any text a
    contributor can choose.
@@ -374,13 +376,81 @@ people to assess.
   findings that passed every check of section 10, on a line of the diff, up to a limit. A
   stable fingerprint per finding keeps a re-run from notifying twice. Only line comments the
   runner's own identity created are reconciled.
-- **On a re-review (phase 3b),** earlier AI findings are classified as fixed, still open or
-  withdrawn. A finding that is still open is not posted again.
+- **On a re-review (phase 3b),** what became of earlier AI suggestions is said once, in a section
+  of its own: section 11.1.
 - **Suggested code changes** are not published. They need their own design for formatting,
   validation against the diff, and idempotent publication (D-108).
 
 Comments appear as GitHub Actions (D-102). A PR Buddy identity for runner mode is not part of
 this work.
+
+### 11.1 Re-reviews
+
+Built as phase 3b (D-133 to D-136) and tested with a scripted model only. **No re-review has been
+seen on a real pull request.** Rule findings are not part of it: they are computed anew on every run.
+
+**What is remembered.** The end of the summary comment is always these two hidden lines:
+
+```
+<!-- pr-buddy:runner earlier=<Base64 of a JSON document> -->
+<!-- pr-buddy:runner reviewed=<commit> -->
+```
+
+The document holds, for each open AI suggestion that names a file and a line: a fingerprint, its
+severity, file, line, words, the pushes since a model last looked, whether its code changed since,
+and whether its line is approximate. Nothing else of a review is kept, and nothing is kept elsewhere.
+
+**It is untrusted when it is read back.** Anyone with write access can edit a comment. It is taken
+only from the workflow's own comment and only from that place, its length is checked first, and each
+entry must pass a strict schema or it is dropped. The rule ID, confidence and evidence are set by
+code; `critical` is refused; the words are escaped like any model's. A missing, edited or unreadable
+line means that there was nothing earlier. It never fails the run.
+
+**Where a suggestion is now.** GitHub's comparison of the reviewed commit with the head gives each
+file's diff:
+
+| What the comparison shows                                         | What is known                                           |
+| ----------------------------------------------------------------- | ------------------------------------------------------- |
+| The file is not in it                                             | Same line, same code                                    |
+| The line is outside every hunk                                    | Same code; the line moves by what hunks before it added |
+| The line is inside a hunk, as context                             | The code around it changed; the line is known           |
+| The line was removed                                              | The code changed; the line is where it used to be       |
+| The diff is missing, or does not account for every changed line   | Nothing, so the code counts as changed                  |
+| The file was renamed                                              | As above, under the new name                            |
+| The file was removed                                              | It is gone                                              |
+| The head is not built on the reviewed commit, or the list was cut | Nothing at all: a fresh review                          |
+
+This follows text, not meaning. A fix in another file changes nothing here.
+
+**The states,** and what each may claim:
+
+| State                                       | When                                                                                    |
+| ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Still open                                  | Nothing has shown that it is resolved. One line says what is known; see below           |
+| No longer reported ("fixed" in the outline) | Its place changed and a model given the line dropped it, or its file is gone. Not proof |
+| Withdrawn                                   | Its place did not change, and a model given the line dropped it                         |
+
+An open one says: the place has not changed and was not checked again; it changed and was not
+checked again; a model read it again and still reports it; or this review reported it again.
+
+**Who looks again.** If a model is asked about this push anyway, a pass before the review of the
+change looks at the suggestions whose file was touched, whose place changed in an earlier push, or
+which were carried for 10 pushes. It works like the lead of section 9: the claims as data, no code,
+keep or drop, and only lines in its own read record count. No decision, or no reading, changes
+nothing. A suggestion in an untouched file is still open without a model.
+
+**What a small push does.** No model is asked, and none because of earlier suggestions. They are
+shown again with their status. The rules run as always.
+
+**The same finding.** A suggestion of the new review at the file and line where an earlier one now
+is, is that one: shown once, among the open ones. It keeps the fingerprint of its first report, so
+that line comments (phase 5) can recognise it after its line moved.
+
+**What is not carried,** and is counted in the notes: suggestions that name no line, those that do
+not fit the limits, and those carried for 10 pushes that no model looked at. One at the line of a
+rule's finding, or below the repository's thresholds, is left out. If the commits cannot be compared,
+the comment says that earlier suggestions could not be matched. If AI review is turned off for the
+repository, none are shown.
 
 ## 12. Keys and forks
 
@@ -417,6 +487,9 @@ in the phase that builds it.
 | All passes of the larger review        | section 13.2  | As above, for each pass's share                |
 | Output tokens per request              | 4,000         | The provider cuts the reply                    |
 | Wall-clock time of one review          | 4 minutes     | No AI answer; the rules stand                  |
+| Earlier suggestions carried            | 20            | The least severe are counted, not carried      |
+| Hidden line that remembers them        | 16,000 chars  | The same; a longer one is not read             |
+| Pushes carried without a look          | 10            | Looked at, or no longer shown (D-136)          |
 | Findings, and AI line comments         | phases 2c, 5  | The rest are counted, not published            |
 
 The ceiling is in tokens, which every provider reports, not in money, which depends on a price
@@ -462,6 +535,9 @@ except the one for tool output, which is the runner's.
   is begun.
 - Tokens are known only after a reply. A pass can overrun its share by one step and its closing
   request; that comes out of the later passes, and at the end can pass the total.
+- **On a re-review** with something to look at again, that pass comes first and is one more pass in
+  either shape: half of the single reviewer's budget, or a quarter of the larger one, at most. What
+  it leaves goes to the review. The totals do not change.
 
 The comment gives one total (`addUsage`). The job summary adds, for each pass, how it ended, its
 tool calls, its time and what it used.
@@ -497,6 +573,9 @@ last column is filled in only by a real request.
 | One specialist fails                            | The others' work stands; the comment names the missing part             |
 | The lead fails or answers something else        | No AI suggestion is published; the comment says how many went unchecked |
 | A limit is reached                              | Verified findings so far are published, marked as stopped early         |
+| The remembered suggestions cannot be read       | A review as if there had been none                                      |
+| The reviewed commit cannot be compared          | A fresh review; the comment says so if there were earlier suggestions   |
+| The look at earlier suggestions fails           | They stay open, marked as not checked; the comment says so              |
 | The comment cannot be written                   | The job fails; the job summary still holds the result                   |
 | The dependency check fails                      | The review is published with one fixed note (D-131)                     |
 | A rule fails                                    | As in hosted mode: the others run and the failure is counted            |
@@ -542,9 +621,10 @@ own, with its tests, and with the tracker updated in the same change.
 | 5     | AI line comments, off by default                                        | No duplicate notification across re-runs on a real pull request                                                                                                                                                     |
 | 6     | Optional notifications; a measure of findings acted on                  | To be defined when it is designed                                                                                                                                                                                   |
 
-Two starts are recorded exceptions to the rule above: phase 2 (D-111) and phase 3a (D-126). Phase
-3a is built and tested with a scripted model; phase 2's gate, a real request to a provider, is
-still open and now covers both shapes.
+Three starts are recorded exceptions to the rule above: phase 2 (D-111), phase 3a (D-126) and phase
+3b (D-133). Phase 3 is built and tested with a scripted model; its gate, both shapes and re-reviews
+seen on real pull requests, is open. So is phase 2's: a real request to a provider, which now covers
+both shapes and the look at earlier suggestions.
 
 Phase 2 is delivered as three changes, so that each can be reviewed on its own. Only the last
 one changes what a run does.

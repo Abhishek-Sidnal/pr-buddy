@@ -231,6 +231,12 @@ apps/runner/src/
 ├── review-shape.ts  Phase 3a: one reviewer, or specialists and a lead
 ├── deep-review-text.ts  What the comment and the job summary say about specialists and a lead
 ├── markers.ts       The hidden line that names the reviewed commit
+├── earlier/         Phase 3b: what became of the AI suggestions of an earlier review
+│   ├── earlier-finding.ts  Its schema, strict because the comment can be edited; its fingerprint
+│   ├── earlier-state.ts    The hidden line in the comment: written, and read back as untrusted
+│   ├── track-findings.ts   Where a line is in the head commit, as far as a diff proves it
+│   ├── reconcile.ts        Still open, no longer reported or withdrawn; what to look at again
+│   └── earlier-text.ts     Notes for the comment and the job summary
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds
 └── tools/           Phase 2: what a model may read of the checkout
@@ -256,7 +262,7 @@ that reads a file system on behalf of a model, and they live here and not in a p
 the hosted service cannot reach them (D-114). `ai-reviewer` holds the shape of a tool (`AiTool`)
 and the one policy for what never reaches a model (`isNeverSentPath`, D-115). It also holds the
 conversation itself, `runToolLoop` and each adapter's `converse`, and the review by specialists and
-a lead, `reviewWithSpecialists`. They know no file system and
+a lead, `reviewWithSpecialists`, and the look at earlier findings, `recheckFindings`. They know no file system and
 are given their tools by the caller. The hosted reviewer calls neither.
 
 ## 11. Evaluation

@@ -571,3 +571,53 @@ describe("the summary of a review whose model could read the repository", () => 
     expect(body).toContain("- The AI review did not run for this push.");
   });
 });
+
+describe("the AI suggestions of earlier reviews", () => {
+  const located = (message: string): ReviewFinding =>
+    buildFinding({ ruleId: "ai-review", message, filePath: "src/a.ts", line: 3 });
+  const NONE = { stillOpen: [], noLongerReported: [], withdrawn: [] };
+
+  it("are shown apart, by what became of them, and escaped", () => {
+    const body = renderReviewSummary(buildResult(), {
+      ...NO_NOTES,
+      earlierAi: {
+        stillOpen: [located("Open @team <b>"), located("Open too")],
+        noLongerReported: [located("Closed [x](y) @team")],
+        withdrawn: [buildFinding({ message: "Withdrawn one" })],
+      },
+    });
+
+    expect(body).toContain("2 suggestions still open: nothing has shown that they are resolved.");
+    expect(body.indexOf("Open too")).toBeLessThan(body.indexOf("### No longer reported"));
+    expect(body).toContain("That is not proof that a problem is fixed.");
+    expect(body).toContain("- ` src/a.ts `, line 3: Closed \\[x\\]\\(y\\)");
+    expect(body.indexOf("- Withdrawn one")).toBeGreaterThan(body.indexOf("### Withdrawn"));
+    expect(body).not.toContain("@team");
+    expect(body).not.toContain("<b>");
+    expect(body).toContain("with suggestions from an AI model shown separately");
+  });
+
+  it("are not mentioned when there are none", () => {
+    const body = renderReviewSummary(buildResult(), { ...NO_NOTES, earlierAi: NONE });
+
+    expect(body).not.toContain("earlier reviews");
+    expect(body).toContain("Deterministic checks only.");
+  });
+
+  it("give way to the room the caller needs, and say how many are left out", () => {
+    const long = Array.from({ length: 100 }, (_unused, index) =>
+      located(`${index} ${"word ".repeat(200)}`),
+    );
+    const render = (reservedLength: number): string =>
+      renderReviewSummary(buildResult(), {
+        ...NO_NOTES,
+        reservedLength,
+        earlierAi: { stillOpen: long, noLongerReported: long, withdrawn: long },
+      });
+
+    expect(render(16_000).length).toBeLessThan(65_536 - 16_000);
+    expect(render(16_000).length).toBeLessThan(render(0).length);
+    expect(render(16_000)).toMatch(/\d+ more suggestions not shown/);
+    expect(render(16_000)).toMatch(/\d+ more not shown to keep this comment readable/);
+  });
+});

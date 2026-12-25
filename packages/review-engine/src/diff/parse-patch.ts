@@ -11,6 +11,8 @@ export interface PatchHunk {
   readonly contextLines: readonly number[];
   /** The text of each unchanged line, without its leading space, in the same order. */
   readonly contextLineTexts: readonly string[];
+  /** Old-side line numbers of the same unchanged lines, in the same order. */
+  readonly contextOldLines: readonly number[];
   /**
    * True when the hunk holds exactly the lines its header declares. A hunk that is cut short or
    * has extra lines cannot be trusted, and its line numbers must not be used to verify anything.
@@ -30,6 +32,8 @@ interface HunkCursor {
   readonly addedLineTexts: string[];
   readonly contextLines: number[];
   readonly contextLineTexts: string[];
+  readonly contextOldLines: number[];
+  nextOldLine: number;
   nextNewLine: number;
   remainingOld: number;
   remainingNew: number;
@@ -50,6 +54,8 @@ function openHunk(header: RegExpExecArray): HunkCursor {
     addedLineTexts: [],
     contextLines: [],
     contextLineTexts: [],
+    contextOldLines: [],
+    nextOldLine: Number(header[1]),
     nextNewLine: newStart,
     remainingOld: oldLines,
     remainingNew: newLines,
@@ -67,6 +73,7 @@ function closeHunk(cursor: HunkCursor): PatchHunk {
     addedLineTexts: cursor.addedLineTexts,
     contextLines: cursor.contextLines,
     contextLineTexts: cursor.contextLineTexts,
+    contextOldLines: cursor.contextOldLines,
     isWellFormed: cursor.remainingOld === 0 && cursor.remainingNew === 0 && !cursor.hasExtraLines,
   };
 }
@@ -84,6 +91,7 @@ function consumeLine(cursor: HunkCursor, line: string): void {
     }
   } else if (marker === "-") {
     if (cursor.remainingOld > 0) {
+      cursor.nextOldLine += 1;
       cursor.remainingOld -= 1;
     } else {
       cursor.hasExtraLines = true;
@@ -93,7 +101,9 @@ function consumeLine(cursor: HunkCursor, line: string): void {
     if (cursor.remainingOld > 0 && cursor.remainingNew > 0) {
       cursor.contextLines.push(cursor.nextNewLine);
       cursor.contextLineTexts.push(line.slice(1));
+      cursor.contextOldLines.push(cursor.nextOldLine);
       cursor.nextNewLine += 1;
+      cursor.nextOldLine += 1;
       cursor.remainingOld -= 1;
       cursor.remainingNew -= 1;
     } else {

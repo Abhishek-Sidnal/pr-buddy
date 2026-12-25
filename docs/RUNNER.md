@@ -3,7 +3,7 @@
 How to review a repository's pull requests with PR Buddy inside the repository's own CI, with no
 PR Buddy service involved. Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md).
 
-> **Status: phase 1 is released; the AI review of phases 2 and 3a is built and has not yet been tried
+> **Status: phase 1 is released; the AI review of phases 2 and 3 is built and has not yet been tried
 > with a real model.** The Action runs PR Buddy's deterministic rules and posts one summary
 > comment. From the next release it can also ask an AI model that reads the repository
 > (section 9). What has been tried on a real repository, and what has not, is in
@@ -74,7 +74,7 @@ Each of these ends the run early, with a line in the job summary and a passing j
 
 A push that changes fewer than 50 lines of code since the last review is reported as a small
 re-push. The rules run again anyway: they cost nothing, and the comment must not keep a finding
-the push removed. From the phase that adds AI review, a small re-push will skip the model.
+the push removed. A small re-push asks no AI model; see "After a push" in section 9.
 
 The job **fails** when the configuration at the base commit cannot be read at all, or when
 GitHub refuses a request. It then publishes nothing.
@@ -234,8 +234,26 @@ No model is asked when:
 | There is no checkout, or not of the head commit     | Rules only, and the comment says so     |
 | The provider fails, times out or answers unreadably | The rules' result is published as it is |
 
-After a small push the comment is rebuilt from the rules alone, so suggestions from the earlier
-review are no longer shown. Carrying them over is part of a later phase.
+### After a push
+
+AI suggestions of an earlier review are not lost and not repeated. The comment shows them in a
+section of their own:
+
+| Heading            | What it means                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Still open         | Nothing has shown that it is resolved. Its "Status" says whether the code there changed and whether a model checked again  |
+| No longer reported | The code there changed and a model that read it again did not confirm the problem, or the file is gone. Not proof of a fix |
+| Withdrawn          | The code there did not change, but a model that read it again did not confirm the problem                                  |
+
+- After a small push no model is asked. Suggestions stay, even at a line you just fixed, until a
+  larger push has them checked.
+- A larger push has a model look again at suggestions in files that the push touched, within the same
+  limits. Suggestions in other files stay open, so a fix made elsewhere is not noticed at once.
+- A suggestion is carried for at most 10 pushes without such a look, and at most 20 are carried.
+  Those about a whole file or the whole pull request are not. The notes count what was left out.
+- After a force-push or a rebase the review starts afresh and says so.
+- PR Buddy has no database here: it remembers suggestions in a hidden line at the end of its own
+  comment. If you edit or delete that comment, it forgets them.
 
 An AI problem never fails the job.
 

@@ -5,38 +5,31 @@ import {
   type ReviewContext,
   type ReviewFinding,
 } from "@pr-buddy/review-engine";
-import type { AiFailureReason } from "./ai-reviewer.js";
+import {
+  notRun,
+  runCheckPass,
+  type CheckResult,
+  type PassReport,
+  type PassTools,
+  type ReviewPass,
+} from "./check-pass.js";
 import {
   DEEP_REVIEW_TIMEOUT_MS,
   MAX_DEEP_REVIEW_REQUESTS,
   MAX_DEEP_REVIEW_TOKENS,
   MAX_TOOL_STEP_OUTPUT_TOKENS,
 } from "./limits.js";
-import { parseDecisions } from "./output/parse-decisions.js";
-import type { ReadEvidence } from "./output/to-findings.js";
-import { buildLeadPrompt, type Candidate } from "./prompt/build-lead-prompt.js";
 import {
-  SPECIALIST_SYSTEM_PROMPTS,
-  SPECIALISTS,
-  type Specialist,
-} from "./prompt/build-tool-prompt.js";
+  buildLeadPrompt,
+  type Candidate,
+  type LocatedFinding,
+} from "./prompt/build-lead-prompt.js";
+import { SPECIALIST_SYSTEM_PROMPTS, SPECIALISTS } from "./prompt/build-tool-prompt.js";
 import { selectFiles } from "./prompt/select-files.js";
 import type { AiToolProvider } from "./provider.js";
-import { runToolLoop, type ToolLoopLimits, type ToolLoopStop } from "./tool-loop.js";
+import { ReviewBudget, type DeepReviewLimits } from "./review-budget.js";
 import { runReviewPass, type ToolReview } from "./tool-reviewer.js";
-import type { AiTool } from "./tool.js";
-import { addUsage, NO_USAGE, type AiReviewUsage } from "./usage.js";
-
-/** What bounds a review by several passes. Each is a ceiling for all of them together (D-127). */
-export interface DeepReviewLimits {
-  /** Requests to the model, every closing request included. At least one per pass. */
-  readonly maxRequests: number;
-  /** Input and output tokens, as the provider reports them. */
-  readonly maxTokens: number;
-  readonly maxStepOutputTokens: number;
-  /** Wall-clock time, in milliseconds. */
-  readonly timeoutMs: number;
-}
+import { NO_USAGE } from "./usage.js";
 
 export const DEEP_REVIEW_LIMITS: DeepReviewLimits = {
   maxRequests: MAX_DEEP_REVIEW_REQUESTS,
@@ -44,38 +37,6 @@ export const DEEP_REVIEW_LIMITS: DeepReviewLimits = {
   maxStepOutputTokens: MAX_TOOL_STEP_OUTPUT_TOKENS,
   timeoutMs: DEEP_REVIEW_TIMEOUT_MS,
 };
-
-/** One conversation of the larger review. */
-export type ReviewPass = Specialist | "lead";
-
-/** What one pass reads with. No pass sees another's: each has a record of its own. */
-export interface PassTools {
-  readonly tools: readonly AiTool[];
-  /** Empty at the start. What this pass alone was given. */
-  readonly evidence: ReadEvidence;
-  /** True ends the pass's reading, as when its share of tool output is used up. */
-  readonly shouldStop?: () => boolean;
-}
-
-/**
- * What became of one pass.
- * - "not-needed": the lead had nothing to check.
- * - "no-budget": what the earlier passes used left nothing for this one, so it was not asked.
- */
-export type PassStatus = "completed" | "failed" | "not-needed" | "no-budget";
-
-export interface PassReport {
-  readonly pass: ReviewPass;
-  readonly status: PassStatus;
-  /** Present when failed. */
-  readonly failureReason?: AiFailureReason;
-  readonly errorName?: string;
-  /** Present when completed. */
-  readonly stop?: ToolLoopStop;
-  readonly usage: AiReviewUsage;
-  readonly toolCallCount: number;
-  readonly durationMs: number;
-}
 
 /** What became of the specialists' findings. Counts only: nothing of a dropped one is kept. */
 export interface CandidateCounts {
@@ -110,53 +71,8 @@ export interface DeepReviewOptions {
   readonly now?: () => number;
 }
 
-const PASS_COUNT = SPECIALISTS.length + 1;
-
-/** Shares one review's limits between its passes, which run one after another. */
-class ReviewBudget {
-  readonly #limits: DeepReviewLimits;
-  readonly #now: () => number;
-  readonly #startedAt: number;
-  usage: AiReviewUsage = NO_USAGE;
-
-  constructor(limits: DeepReviewLimits, now: () => number) {
-    this.#limits = limits;
-    this.#now = now;
-    this.#startedAt = now();
-  }
-
-  get elapsedMs(): number {
-    return Math.max(0, Math.round(this.#now() - this.#startedAt));
-  }
-
-  /**
-   * An equal share of what is left for the passes still to run, or `undefined` when time is up.
-   * `maxTokens` can come out at zero: the loop then allows one step and the answer.
-   */
-  shareOf(passesLeft: number): ToolLoopLimits | undefined {
-    const share = (left: number): number => Math.floor(Math.max(0, left) / passesLeft);
-    const { tokens } = this.usage;
-    const usedTokens = tokens === undefined ? 0 : tokens.inputTokens + tokens.outputTokens;
-    const requests = share(this.#limits.maxRequests - this.usage.requests);
-    const timeoutMs = share(this.#limits.timeoutMs - this.elapsedMs);
-    if (requests < 1 || timeoutMs < 1) {
-      return undefined;
-    }
-    return {
-      // The loop's own limit does not count the closing request; this budget does.
-      maxSteps: requests - 1,
-      maxTokens: share(this.#limits.maxTokens - usedTokens),
-      maxStepOutputTokens: this.#limits.maxStepOutputTokens,
-      timeoutMs,
-    };
-  }
-}
-
-function notRun(pass: ReviewPass, status: "not-needed" | "no-budget"): PassReport {
-  return { pass, status, usage: NO_USAGE, toolCallCount: 0, durationMs: 0 };
-}
-
-type LocatedFinding = Candidate["finding"];
+/** Passes of a larger review: the specialists and the lead. */
+export const DEEP_REVIEW_PASS_COUNT = SPECIALISTS.length + 1;
 
 /** The lead can only check a claim about a line, so a finding without one is no candidate. */
 function isLocated(finding: ReviewFinding): finding is LocatedFinding {
@@ -174,70 +90,6 @@ function dedupePlaces(findings: readonly LocatedFinding[]): LocatedFinding[] {
     seen.add(place);
     return true;
   });
-}
-
-/** What the lead's pass came to. `kept` holds candidates as they were, never the lead's text. */
-interface LeadResult {
-  readonly report: PassReport;
-  readonly kept: readonly LocatedFinding[];
-  readonly rejected: number;
-}
-
-async function runLead(
-  provider: AiToolProvider,
-  prompt: ReturnType<typeof buildLeadPrompt>,
-  candidates: readonly Candidate[],
-  { tools, evidence, shouldStop }: PassTools,
-  limits: ToolLoopLimits,
-  now: () => number,
-): Promise<LeadResult> {
-  const loop = await runToolLoop({
-    provider,
-    ...prompt,
-    tools,
-    limits,
-    now,
-    ...(shouldStop === undefined ? {} : { shouldStop }),
-  });
-  const counts = {
-    pass: "lead" as const,
-    usage: loop.usage,
-    toolCallCount: loop.toolCallCount,
-    durationMs: loop.durationMs,
-  };
-  const failed = (failureReason: AiFailureReason, errorName?: string): LeadResult => ({
-    report: {
-      ...counts,
-      status: "failed",
-      failureReason,
-      ...(errorName === undefined ? {} : { errorName }),
-    },
-    kept: [],
-    rejected: 0,
-  });
-  if (loop.status === "failed") {
-    return failed(loop.failureReason, loop.errorName);
-  }
-  const decisions = parseDecisions(loop.text, new Set(candidates.map(({ id }) => id)));
-  if (decisions === undefined) {
-    return failed("invalid-response");
-  }
-
-  const kept: LocatedFinding[] = [];
-  let rejected = 0;
-  for (const { id, finding } of candidates) {
-    // The lead saying that it looked is not evidence: its own record decides (D-099).
-    if (!evidence.hasLine(finding.filePath, finding.line)) {
-      continue;
-    }
-    const decision = decisions.get(id);
-    if (decision === "keep") {
-      kept.push(finding);
-    } else if (decision === "drop") {
-      rejected += 1;
-    }
-  }
-  return { report: { ...counts, status: "completed", stop: loop.stop }, kept, rejected };
 }
 
 /**
@@ -280,7 +132,7 @@ export async function reviewWithSpecialists(options: DeepReviewOptions): Promise
   let filteredCount = 0;
 
   for (const [index, specialist] of SPECIALISTS.entries()) {
-    const passesLeft = PASS_COUNT - index;
+    const passesLeft = DEEP_REVIEW_PASS_COUNT - index;
     const limits = budget.shareOf(passesLeft);
     // A specialist's first message carries the whole diff, so it is not begun on nothing.
     if (limits === undefined || limits.maxTokens === 0) {
@@ -299,7 +151,7 @@ export async function reviewWithSpecialists(options: DeepReviewOptions): Promise
       },
       SPECIALIST_SYSTEM_PROMPTS[specialist],
     );
-    budget.usage = addUsage(budget.usage, review.usage);
+    budget.add(review.usage);
     found.push(...review.findings);
     suppressedFindingCount += review.suppressedFindingCount;
     filteredCount += review.rejectedFindingCount;
@@ -321,24 +173,29 @@ export async function reviewWithSpecialists(options: DeepReviewOptions): Promise
     .filter(isLocated)
     .map((finding, index) => ({ id: `c${index + 1}`, finding }));
 
-  let lead: LeadResult = { report: notRun("lead", "not-needed"), kept: [], rejected: 0 };
+  let lead: CheckResult = { report: notRun("lead", "not-needed"), verdicts: [] };
   if (candidates.length > 0) {
     const limits = budget.shareOf(1);
     lead =
       limits === undefined
-        ? { ...lead, report: notRun("lead", "no-budget") }
-        : await runLead(
+        ? { report: notRun("lead", "no-budget"), verdicts: candidates.map(() => "unchecked") }
+        : await runCheckPass({
+            ...openPass("lead", 1),
+            pass: "lead",
             provider,
-            buildLeadPrompt(selected, candidates),
+            prompt: buildLeadPrompt(selected, candidates),
             candidates,
-            openPass("lead", 1),
             limits,
             now,
-          );
-    budget.usage = addUsage(budget.usage, lead.report.usage);
+          });
+    budget.add(lead.report.usage);
   }
 
-  const findings = dedupePlaces(lead.kept);
+  const kept = candidates
+    .filter((_candidate, index) => lead.verdicts[index] === "kept")
+    .map(({ finding }) => finding);
+  const findings = dedupePlaces(kept);
+  const rejectedByLead = lead.verdicts.filter((verdict) => verdict === "rejected").length;
   const failure = failureOf(passes, lead.report);
   passes.push(lead.report);
   // A limit that cut any pass short may have cost a finding, so it is reported for the whole.
@@ -350,7 +207,7 @@ export async function reviewWithSpecialists(options: DeepReviewOptions): Promise
     suppressedFindingCount,
     // Dropped by the filter, naming no line, or repeating another finding.
     rejectedFindingCount:
-      filteredCount + (found.length - candidates.length) + (lead.kept.length - findings.length),
+      filteredCount + (found.length - candidates.length) + (kept.length - findings.length),
     usage: budget.usage,
     durationMs: budget.elapsedMs,
     requestCount: budget.usage.requests,
@@ -358,8 +215,8 @@ export async function reviewWithSpecialists(options: DeepReviewOptions): Promise
     passes,
     checks: {
       candidates: candidates.length,
-      rejectedByLead: lead.rejected,
-      unchecked: candidates.length - lead.kept.length - lead.rejected,
+      rejectedByLead,
+      unchecked: candidates.length - kept.length - rejectedByLead,
     },
   };
 }

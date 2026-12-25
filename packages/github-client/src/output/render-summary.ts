@@ -27,6 +27,10 @@ export interface SummaryNotes {
   readonly ai?: AiSummary;
   /** Present when GitHub was asked about the dependencies this pull request adds or changes to. */
   readonly dependencies?: DependencySummary;
+  /** Present when an earlier review of this pull request left AI suggestions. */
+  readonly earlierAi?: EarlierAiSummary;
+  /** Characters the caller will add to the comment. Less room is then given to findings. */
+  readonly reservedLength?: number;
   /** Further notes from the caller. Fixed text only: it is published as it is. */
   readonly extraNotes?: readonly string[];
 }
@@ -59,6 +63,20 @@ export interface AiSummary {
   readonly isStoppedEarly?: boolean;
   /** What the review used, in one line of plain text. Absent when no request was made. */
   readonly usage?: string;
+}
+
+/**
+ * What became of AI suggestions of earlier reviews of the same pull request. Used in runner mode
+ * (docs/DESIGN-RUNNER.md, section 11). Their text comes from a model, or from a comment someone
+ * may have edited, and is rendered escaped like any other.
+ */
+export interface EarlierAiSummary {
+  /** Nothing has shown that these are resolved. Shown in full. */
+  readonly stillOpen: readonly ReviewFinding[];
+  /** The code changed, and a fresh look did not find them again, or their file is gone. */
+  readonly noLongerReported: readonly ReviewFinding[];
+  /** The code at their place did not change, and a fresh look did not confirm them. */
+  readonly withdrawn: readonly ReviewFinding[];
 }
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
@@ -142,7 +160,11 @@ function renderNotes(result: ReviewResult, notes: SummaryNotes): string[] {
   }
   if (notes.ai?.isFailed === true) {
     // Why it failed is for operators: a provider's error can echo what it was sent.
-    lines.push("- The AI review could not be completed, so only the checks above ran.");
+    lines.push(
+      notes.earlierAi === undefined
+        ? "- The AI review could not be completed, so only the checks above ran."
+        : "- The AI review could not be completed, so it has no new suggestions.",
+    );
   }
   if (notes.ai !== undefined && !notes.ai.isFailed && notes.ai.omittedFileCount > 0) {
     lines.push(
@@ -207,10 +229,79 @@ function appendFindings(
   return remaining;
 }
 
-function renderFooter(ai: AiSummary | undefined, advisoryCount: number): string {
+/** One line for a suggestion that is not reported any more: where it was, and what it said. */
+function renderClosed(finding: ReviewFinding): string {
+  const line = finding.line === undefined ? "" : `, line ${finding.line}`;
+  const place = finding.filePath === undefined ? "" : `${inlineCode(finding.filePath)}${line}: `;
+  return `- ${place}${escapeMarkdown(finding.message)}`;
+}
+
+/** Adds a list of suggestions that are not reported any more, as far as the budget allows. */
+function appendClosed(
+  sections: string[],
+  title: string,
+  meaning: string,
+  findings: readonly ReviewFinding[],
+  budget: number,
+): number {
+  if (findings.length === 0) {
+    return budget;
+  }
+  let remaining = budget;
+  const lines: string[] = [];
+  for (const line of findings.map(renderClosed)) {
+    if (line.length > remaining) {
+      break;
+    }
+    lines.push(line);
+    remaining -= line.length;
+  }
+  const hidden = findings.length - lines.length;
+  sections.push(
+    `### ${title}`,
+    `_${capitalize(plural(findings.length, "suggestion"))}. ${meaning}_`,
+    ...(lines.length > 0 ? [lines.join("\n")] : []),
+    ...(hidden > 0 ? [`_${hidden} more not shown to keep this comment readable._`] : []),
+  );
+  return remaining;
+}
+
+/** What became of the suggestions of earlier AI reviews. Says nothing when there were none. */
+function appendEarlierAi(sections: string[], earlier: EarlierAiSummary, budget: number): void {
+  const { stillOpen, noLongerReported, withdrawn } = earlier;
+  if (stillOpen.length + noLongerReported.length + withdrawn.length === 0) {
+    return;
+  }
+  sections.push("## AI suggestions from earlier reviews");
+  let remaining = budget;
+  if (stillOpen.length > 0) {
+    sections.push(
+      `_${capitalize(plural(stillOpen.length, "suggestion"))} still open: nothing has shown that ${stillOpen.length === 1 ? "it is" : "they are"} resolved. Written by an AI model and not verified: check each one before acting on it._`,
+    );
+    remaining = appendFindings(sections, stillOpen, remaining, "suggestion");
+  }
+  remaining = appendClosed(
+    sections,
+    "No longer reported",
+    "The code at the place changed and an AI model that read it again did not confirm the problem, or the file is gone. That is not proof that a problem is fixed.",
+    noLongerReported,
+    remaining,
+  );
+  appendClosed(
+    sections,
+    "Withdrawn",
+    "The code at the place did not change, but an AI model that read it again did not confirm the problem.",
+    withdrawn,
+    remaining,
+  );
+}
+
+function renderFooter({ ai, earlierAi }: SummaryNotes, advisoryCount: number): string {
+  const hasAiSuggestions =
+    (ai !== undefined && !ai.isFailed) || (earlierAi?.stillOpen.length ?? 0) > 0;
   const separate = [
     ...(advisoryCount > 0 ? ["GitHub's advisories"] : []),
-    ...(ai === undefined || ai.isFailed ? [] : ["suggestions from an AI model"]),
+    ...(hasAiSuggestions ? ["suggestions from an AI model"] : []),
   ];
   const scope =
     separate.length === 0
@@ -232,16 +323,16 @@ export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): 
     renderHeadline(result, advisories.length),
   ];
 
-  // Room for the advisories is set aside first. Their section is short and bounded, and a pull
-  // request must not be able to push it out by causing many findings.
+  // Room for the advisories, and for what the caller will add, is set aside first. The
+  // advisories' section is short and bounded, and a pull request must not be able to push it
+  // out by causing many findings.
   const advisorySection = advisories.length === 0 ? undefined : renderAdvisorySection(advisories);
-  // The rules' findings come next, before any suggestion: they are the verified part.
-  const remaining = appendFindings(
-    sections,
-    result.findings,
-    MAX_FINDINGS_LENGTH - (advisorySection?.length ?? 0),
-    "finding",
+  const room = Math.max(
+    0,
+    MAX_FINDINGS_LENGTH - (advisorySection?.length ?? 0) - (notes.reservedLength ?? 0),
   );
+  // The rules' findings come next, before any suggestion: they are the verified part.
+  let remaining = appendFindings(sections, result.findings, room, "finding");
   if (advisorySection !== undefined) {
     sections.push(advisorySection);
   }
@@ -252,7 +343,10 @@ export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): 
       "## AI suggestions",
       `_${capitalize(plural(ai.findings.length, "suggestion"))} written by an AI model (${inlineCode(ai.model)}) from ${ai.source === "checkout" ? "this pull request and the files of the repository it read" : "this pull request's diff"}. They are not verified and may be wrong: check each one before acting on it._`,
     );
-    appendFindings(sections, ai.findings, remaining, "suggestion");
+    remaining = appendFindings(sections, ai.findings, remaining, "suggestion");
+  }
+  if (notes.earlierAi !== undefined) {
+    appendEarlierAi(sections, notes.earlierAi, remaining);
   }
 
   const noteLines = renderNotes(result, notes);
@@ -260,6 +354,6 @@ export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): 
     sections.push(["#### Notes", "", ...noteLines].join("\n"));
   }
 
-  sections.push("---", renderFooter(ai, advisories.length));
+  sections.push("---", renderFooter(notes, advisories.length));
   return sections.join("\n\n");
 }
