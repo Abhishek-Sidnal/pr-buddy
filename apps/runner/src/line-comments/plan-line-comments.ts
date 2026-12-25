@@ -12,6 +12,8 @@ export interface LineCommentPlanInput {
   readonly stillOpenIds: ReadonlySet<string>;
   /** Suggestions this run decided about: no longer reported, or withdrawn. */
   readonly closedIds: ReadonlySet<string>;
+  /** Suggestions a person marked as not a problem. Their comments, and the replies, stay. */
+  readonly dismissedIds: ReadonlySet<string>;
   /** Suggestions first reported by this run that may be line comments, most severe first. */
   readonly candidates: readonly EarlierFinding[];
   /** Every suggestion first reported by this run, by fingerprint. */
@@ -32,7 +34,7 @@ export type LineCommentChange =
 export interface LineCommentPlan {
   readonly toPost: readonly NewLineComment[];
   readonly changes: readonly LineCommentChange[];
-  /** Open suggestions whose comment is left exactly as it is. */
+  /** Suggestions, open or marked as not a problem, whose comment is left exactly as it is. */
   readonly keptCount: number;
   /** Candidates that get no comment, because a limit was reached or it would be the second. */
   readonly leftOutCount: number;
@@ -47,12 +49,17 @@ type RunnerComment = OwnLineComment & { readonly findingId: string };
  * suggestion is open. Comments that are not the runner's are not even looked at further.
  */
 export function planLineComments(input: LineCommentPlanInput): LineCommentPlan {
-  const { stillOpenIds, closedIds, candidates, newIds, existing } = input;
+  const { stillOpenIds, closedIds, dismissedIds, candidates, newIds, existing } = input;
   const kept = new Set<string>();
   const leftovers: RunnerComment[] = [];
   for (const comment of existing) {
     const findingId = readLineCommentId(comment);
     if (findingId === undefined) {
+      continue;
+    }
+    // Editing or deleting one would lose the marker or the thread that says so (D-146).
+    if (dismissedIds.has(findingId)) {
+      kept.add(findingId);
       continue;
     }
     if ((stillOpenIds.has(findingId) || newIds.has(findingId)) && !kept.has(findingId)) {

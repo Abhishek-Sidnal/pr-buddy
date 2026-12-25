@@ -8,6 +8,7 @@ import {
 import { toEarlierFinding, type EarlierFinding } from "../earlier/earlier-finding.js";
 import type { EarlierState } from "../earlier/earlier-state.js";
 import type { EarlierOutcome } from "../earlier/reconcile.js";
+import type { Feedback } from "../feedback/read-feedback.js";
 import { hasStatus } from "../http-status.js";
 import { MAX_LINE_COMMENT_CHANGES, MAX_LINE_COMMENT_FAILURES } from "../limits.js";
 import { planLineComments, type LineCommentChange } from "./plan-line-comments.js";
@@ -25,7 +26,7 @@ export type LineCommentOutcome =
   | {
       readonly kind: "done";
       readonly posted: number;
-      /** Left as they were, because their suggestion is still open. */
+      /** Left as they were: their suggestion is still open, or marked as not a problem. */
       readonly kept: number;
       /** Given the words of this review, at the same line. */
       readonly takenOver: number;
@@ -50,6 +51,8 @@ export interface LineCommentInput {
   /** The files of the pull request with their diffs. */
   readonly files: readonly ChangedFile[];
   readonly earlier: EarlierOutcome;
+  /** What people marked as not a problem, as this run read it before the review. */
+  readonly feedback: Feedback;
   /** What the summary comment remembers for the next run. */
   readonly remembered: EarlierState | undefined;
 }
@@ -101,6 +104,12 @@ export async function runLineCommentStep(input: LineCommentInput): Promise<LineC
     return { kind: "not-permitted" };
   }
 
+  // GitHub did not give a complete list a moment ago. Without it, a comment with a reply that counts
+  // could be edited or deleted.
+  if (input.feedback.kind === "unreadable") {
+    return { kind: "unknown" };
+  }
+
   let plan;
   let candidateCount;
   try {
@@ -115,6 +124,7 @@ export async function runLineCommentStep(input: LineCommentInput): Promise<LineC
       stillOpenIds: new Set(earlier.stillOpen.map(({ finding }) => finding.id)),
       closedIds: new Set([...earlier.noLongerReported, ...earlier.withdrawn].map(({ id }) => id)),
       newIds: new Set(newIds.filter((id) => id !== undefined)),
+      dismissedIds: input.feedback.dismissedIds,
       candidates,
       existing: existing.comments,
     });

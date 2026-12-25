@@ -144,6 +144,7 @@ function pullRequestBody(overrides: Record<string, unknown> = {}): Record<string
     state: "open",
     draft: false,
     changed_files: 3,
+    user: { login: "octocat", id: 900 },
     base: { sha: "a".repeat(40), repo: { full_name: "acme/widgets" } },
     head: { sha: "b".repeat(40), repo: { full_name: "acme/widgets" } },
     ...overrides,
@@ -214,8 +215,15 @@ describe("getPullRequest", () => {
       state: "open",
       isDraft: true,
       changedFileCount: 3,
+      authorId: 900,
       isFromFork: false,
     });
+  });
+
+  it("does not know the author of a pull request whose account is gone", async () => {
+    api.on(`GET ${PULL_PATH}`, { body: pullRequestBody({ user: null }) });
+
+    expect(await clientFor().getPullRequest(7)).not.toHaveProperty("authorId");
   });
 
   it("treats a missing draft flag as not a draft", async () => {
@@ -855,8 +863,14 @@ describe("a client that acts with a workflow's token", () => {
           lineComment(3, { user: { login: "octocat" } }),
           lineComment(4, { user: { login: "pr-buddy[bot]" } }),
           lineComment(5, { user: null }),
-          lineComment(6, { user: { login: "octocat" }, in_reply_to_id: 1 }),
+          lineComment(6, {
+            body: "first",
+            user: { login: "octocat", id: 501, type: "User" },
+            author_association: "MEMBER",
+            in_reply_to_id: 1,
+          }),
           lineComment(7, { in_reply_to_id: 3 }),
+          lineComment(8, { body: "second", user: null, in_reply_to_id: 1 }),
         ],
       });
 
@@ -864,6 +878,16 @@ describe("a client that acts with a workflow's token", () => {
         comments: [
           { id: 1, body: "ours", path: "src/a.ts", line: 3, hasReplies: true },
           { id: 2, body: "ours", path: "src/a.ts", hasReplies: false },
+        ],
+        replies: [
+          {
+            inReplyTo: 1,
+            body: "first",
+            authorId: 501,
+            authorType: "User",
+            authorAssociation: "MEMBER",
+          },
+          { inReplyTo: 1, body: "second" },
         ],
         isComplete: true,
       });

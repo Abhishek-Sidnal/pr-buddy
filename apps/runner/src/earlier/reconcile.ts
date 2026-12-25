@@ -39,6 +39,8 @@ export interface EarlierFindings {
   readonly present: readonly TrackedFinding[];
   /** Their file is gone, so code alone can tell that they are not reported any more. */
   readonly gone: readonly EarlierFinding[];
+  /** Marked as not a problem by a person. Their place is followed, and nothing else is done. */
+  readonly dismissed: readonly TrackedFinding[];
   /** Shown before and not followed any further. */
   readonly unkeptCount: number;
   /** An earlier review left suggestions that cannot be placed in this commit. */
@@ -48,6 +50,7 @@ export interface EarlierFindings {
 export const NO_EARLIER_FINDINGS: EarlierFindings = {
   present: [],
   gone: [],
+  dismissed: [],
   unkeptCount: 0,
   isUnmatched: false,
 };
@@ -56,6 +59,8 @@ export interface EarlierInput {
   readonly state: EarlierState | undefined;
   /** `ai.enabled` at the base commit. Turning it off ends the showing of AI suggestions. */
   readonly isAiEnabled: boolean;
+  /** The suggestions a person marked as not a problem, by fingerprint. */
+  readonly dismissedIds: ReadonlySet<string>;
   /** What changed since the reviewed commit; `undefined` when that cannot be told. */
   readonly changes: readonly FileChange[] | undefined;
   readonly ruleFindings: readonly ReviewFinding[];
@@ -68,20 +73,21 @@ export interface EarlierInput {
  * longer let it through.
  */
 export function openEarlierFindings(input: EarlierInput): EarlierFindings {
-  const { state, isAiEnabled, changes, ruleFindings, thresholds } = input;
+  const { state, isAiEnabled, dismissedIds, changes, ruleFindings, thresholds } = input;
   if (state === undefined || !isAiEnabled) {
     return NO_EARLIER_FINDINGS;
   }
+  const isUndecided = ({ id }: EarlierFinding): boolean => !dismissedIds.has(id);
   if (changes === undefined) {
     return {
       ...NO_EARLIER_FINDINGS,
-      isUnmatched: state.findings.length > 0 || state.unkeptCount > 0,
+      isUnmatched: state.findings.some(isUndecided) || state.unkeptCount > 0,
     };
   }
   const tracked = trackFindings(state.findings, changes);
-  const bySeverity = [...tracked.present].sort((a, b) =>
-    compareSeverity(b.finding.severity, a.finding.severity),
-  );
+  const bySeverity = tracked.present
+    .filter(({ finding }) => isUndecided(finding))
+    .sort((a, b) => compareSeverity(b.finding.severity, a.finding.severity));
   const present: TrackedFinding[] = [];
   let unkeptCount = state.unkeptCount;
   for (const entry of bySeverity) {
@@ -100,7 +106,14 @@ export function openEarlierFindings(input: EarlierInput): EarlierFindings {
     }
     present.push(entry);
   }
-  return { present, gone: tracked.gone, unkeptCount, isUnmatched: false };
+  return {
+    present,
+    gone: tracked.gone.filter(isUndecided),
+    // Not compared with rules or thresholds: they are not shown, and may be open again one day.
+    dismissed: tracked.present.filter(({ finding }) => !isUndecided(finding)),
+    unkeptCount,
+    isUnmatched: false,
+  };
 }
 
 /**
@@ -118,11 +131,15 @@ export interface OpenFinding {
 
 /** What became of the findings of earlier reviews, and what the next run is told. */
 export interface EarlierOutcome {
-  /** This review's own suggestions, without those that repeat an earlier one. */
+  /** This review's own suggestions, without those that repeat an earlier or a marked one. */
   readonly newFindings: readonly ReviewFinding[];
+  /** This review's suggestions that repeat one a person marked as not a problem (D-146). */
+  readonly repeatedDismissed: readonly ReviewFinding[];
   readonly stillOpen: readonly OpenFinding[];
   readonly noLongerReported: readonly EarlierFinding[];
   readonly withdrawn: readonly EarlierFinding[];
+  /** Marked by a person, at their place in the head commit. */
+  readonly dismissed: readonly EarlierFinding[];
   /** Carried for as long as allowed without a model looking, and not shown any more. */
   readonly expiredCount: number;
   readonly unkeptCount: number;
@@ -137,6 +154,23 @@ function reportAgain(earlier: EarlierFinding, again: EarlierFinding): EarlierFin
 }
 
 /**
+ * Whether a suggestion of this run says again what a person called not a problem: it has the same
+ * fingerprint, or it is at the same place (D-135) and the code there is still what they judged.
+ * Once that code changed, a report about it in new words may be a new problem, so it is shown.
+ */
+function repeatsDismissed(
+  finding: ReviewFinding,
+  dismissed: readonly TrackedFinding[],
+  dismissedIds: ReadonlySet<string>,
+): boolean {
+  const id = toEarlierFinding(finding)?.id;
+  return (
+    (id !== undefined && dismissedIds.has(id)) ||
+    dismissed.some((other) => !other.finding.isChanged && isSamePlace(finding, other.finding))
+  );
+}
+
+/**
  * Decides what became of each earlier finding (D-134, D-135). `verdicts` holds what a model
  * decided about those it was asked to look at. A verdict that is missing changes nothing: a
  * finding is closed only by a look at its line, or by its file being gone.
@@ -145,7 +179,12 @@ export function reconcile(
   earlier: EarlierFindings,
   verdicts: ReadonlyMap<TrackedFinding, CheckVerdict>,
   aiFindings: readonly ReviewFinding[],
+  dismissedIds: ReadonlySet<string>,
 ): EarlierOutcome {
+  const repeatedDismissed = aiFindings.filter((finding) =>
+    repeatsDismissed(finding, earlier.dismissed, dismissedIds),
+  );
+  const reported = aiFindings.filter((finding) => !repeatedDismissed.includes(finding));
   const stillOpen: OpenFinding[] = [];
   const noLongerReported: EarlierFinding[] = [...earlier.gone];
   const withdrawn: EarlierFinding[] = [];
@@ -153,7 +192,7 @@ export function reconcile(
 
   for (const tracked of earlier.present) {
     const { finding } = tracked;
-    const repeated = aiFindings.find((other) => isSamePlace(other, finding));
+    const repeated = reported.find((other) => isSamePlace(other, finding));
     const again = repeated === undefined ? undefined : toEarlierFinding(repeated);
     const verdict = verdicts.get(tracked);
     if (again !== undefined) {
@@ -176,12 +215,14 @@ export function reconcile(
   }
 
   return {
-    newFindings: aiFindings.filter(
+    newFindings: reported.filter(
       (finding) => !earlier.present.some((other) => isSamePlace(finding, other.finding)),
     ),
+    repeatedDismissed,
     stillOpen,
     noLongerReported,
     withdrawn,
+    dismissed: earlier.dismissed.map(({ finding }) => finding),
     expiredCount,
     unkeptCount: earlier.unkeptCount,
     isUnmatched: earlier.isUnmatched,
@@ -195,11 +236,21 @@ export function showOpenFindings(outcome: EarlierOutcome): readonly ReviewFindin
   );
 }
 
-/** The hidden line for the next run: everything that is open after this one. */
-export function rememberFindings({ newFindings, stillOpen }: EarlierOutcome): string {
+/**
+ * The hidden line for the next run: everything that is open after this one, and then what was
+ * marked as not a problem, so that its place is still followed and it can be open again.
+ */
+export function rememberFindings(
+  { newFindings, stillOpen, dismissed }: EarlierOutcome,
+  dismissedIds: ReadonlySet<string>,
+): string {
   const fresh = newFindings.map(toEarlierFinding).filter((finding) => finding !== undefined);
   const open = [...stillOpen.map(({ finding }) => finding), ...fresh].sort((a, b) =>
     compareSeverity(b.severity, a.severity),
   );
-  return renderEarlierState({ findings: open, unkeptCount: newFindings.length - fresh.length });
+  return renderEarlierState({
+    findings: [...open, ...dismissed],
+    unkeptCount: newFindings.length - fresh.length,
+    dismissedIds: [...dismissedIds],
+  });
 }

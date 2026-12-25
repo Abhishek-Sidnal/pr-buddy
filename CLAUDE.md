@@ -125,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-143; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-147; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -183,6 +183,10 @@ relevant entry before changing one.
   workflow's own identity are changed (D-102).
 - An AI line comment is posted only by the run that first reports its suggestion, after the summary
   comment, and never retried. One read back from the summary is never posted (D-141 to D-143).
+- A person marks an AI suggestion as not a problem by a reply that is exactly the fixed phrase. Whose reply
+  counts is GitHub's `author_association`, never the author of a fork's pull request (D-145). It is derived
+  from GitHub on every run; the copy in the comment counts only when the list cannot be read (D-147). A
+  marked one is counted, never listed or sent to a model, and reply text goes nowhere (D-146).
 - Advisories about dependencies come from GitHub alone, are labelled as GitHub's, and never carry
   an advisory's own text or address (D-130). The check never fails a review (D-131) and runs in
   runner mode only: the app has no permission for it, and must not gain one unasked (D-132).

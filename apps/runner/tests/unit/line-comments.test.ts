@@ -256,6 +256,7 @@ describe("a first review", () => {
     const plan = planLineComments({
       stillOpenIds: new Set(),
       closedIds: new Set(),
+      dismissedIds: new Set(),
       newIds: new Set(candidates.map(({ id }) => id)),
       candidates,
       existing: [],

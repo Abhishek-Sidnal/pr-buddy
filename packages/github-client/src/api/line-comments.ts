@@ -19,8 +19,23 @@ export interface OwnLineComment {
   readonly hasReplies: boolean;
 }
 
+/** A reply to a line comment, whoever wrote it. What it says is untrusted. */
+export interface LineCommentReply {
+  /** The comment that started the thread. GitHub has no replies to replies. */
+  readonly inReplyTo: number;
+  readonly body: string;
+  /** Absent when the account no longer exists. */
+  readonly authorId?: number;
+  /** GitHub's word for the kind of account, such as "User" or "Bot". */
+  readonly authorType?: string;
+  /** GitHub's word for what the author is to the repository now, such as "MEMBER" or "NONE". */
+  readonly authorAssociation?: string;
+}
+
 export interface OwnLineCommentList {
   readonly comments: readonly OwnLineComment[];
+  /** The replies to those comments, the oldest first. */
+  readonly replies: readonly LineCommentReply[];
   /** False when not every comment of the pull request could be read, so one may be missing. */
   readonly isComplete: boolean;
 }
@@ -49,8 +64,24 @@ const commentSchema = z.object({
   path: z.string(),
   line: z.number().int().positive().nullish(),
   in_reply_to_id: z.number().int().nullish(),
-  user: z.object({ login: z.string() }).nullish(),
+  user: z
+    .object({ login: z.string(), id: z.number().int().nullish(), type: z.string().nullish() })
+    .nullish(),
+  author_association: z.string().nullish(),
 });
+
+function toReply(
+  { body, user, author_association: association }: z.infer<typeof commentSchema>,
+  inReplyTo: number,
+): LineCommentReply {
+  return {
+    inReplyTo,
+    body,
+    ...(typeof user?.id === "number" ? { authorId: user.id } : {}),
+    ...(typeof user?.type === "string" ? { authorType: user.type } : {}),
+    ...(typeof association === "string" ? { authorAssociation: association } : {}),
+  };
+}
 
 /** Creates the line comment operations for one repository, for comments written as `login`. */
 export function createLineCommentClient(
@@ -65,7 +96,7 @@ export function createLineCommentClient(
   return {
     async listOwnLineComments(pullRequestNumber) {
       const own: z.infer<typeof commentSchema>[] = [];
-      const repliedTo = new Set<number>();
+      const replies: LineCommentReply[] = [];
       let isComplete = false;
       let isReadable = true;
       for (let page = 1; page <= MAX_LINE_COMMENT_PAGES && !isComplete; page += 1) {
@@ -81,13 +112,15 @@ export function createLineCommentClient(
           if (!parsed.success) {
             isReadable = false;
           } else if (typeof parsed.data.in_reply_to_id === "number") {
-            repliedTo.add(parsed.data.in_reply_to_id);
+            replies.push(toReply(parsed.data, parsed.data.in_reply_to_id));
           } else if (parsed.data.user?.login === login) {
             own.push(parsed.data);
           }
         }
         isComplete = data.length < PAGE_SIZE;
       }
+      const ownIds = new Set(own.map(({ id }) => id));
+      const repliedTo = new Set(replies.map(({ inReplyTo }) => inReplyTo));
       return {
         comments: own.map(({ id, body, path, line }) => ({
           id,
@@ -96,6 +129,7 @@ export function createLineCommentClient(
           ...(typeof line === "number" ? { line } : {}),
           hasReplies: repliedTo.has(id),
         })),
+        replies: replies.filter(({ inReplyTo }) => ownIds.has(inReplyTo)),
         isComplete: isComplete && isReadable,
       };
     },

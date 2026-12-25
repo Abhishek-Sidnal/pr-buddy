@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
@@ -68,8 +69,8 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R22, R28 to R31 and R36 to R39. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
-Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). No real model has been asked in any phase.
+Threats R1 to R22, R28 to R31 and R36 to R43. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). So is "not a problem" for AI suggestions, outside the phases (D-144 to D-147). No real model has been asked in any phase.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -304,6 +305,32 @@ section 11.2. **The gate, no duplicate notification across re-runs on a real pul
 | How a deleted, answered or closed comment looks to people      | Not looked at                                                                   |
 | The limits of 10, 3, 30 and 1,000                              | Judgements                                                                      |
 | How often a real model reports one problem a line apart        | It would then get a second comment (D-135)                                      |
+
+### "Not a problem" for AI suggestions
+
+Built on 2026-12-25 on the maintainer's instruction. It is in no phase of the design and meets no gate.
+Decisions D-144 to D-147 await the maintainer's review. Threats R40 to R43. Design: DESIGN-RUNNER.md,
+section 11.3.
+
+| Task                                                                             | Status |
+| -------------------------------------------------------------------------------- | ------ |
+| A reply of one fixed phrase to the runner's own line comment                     | ✅     |
+| Only owner, member or collaborator; never bots or the author of a fork's change  | ✅     |
+| Not open, not looked at again, not reported again; counted in both summaries     | ✅     |
+| Undone by deleting the reply; what was marked holds when the list cannot be read | ✅     |
+| Nothing of a reply logged, stored, published or sent, tested with canaries       | ✅     |
+| A real pull request: a reply, the next push, undo                                | ⬜     |
+
+| Not verified                                                          | Why                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Any real reply, on a real pull request**                            | No key was available, and no workflow ran it                        |
+| What `author_association` says to a workflow's token                  | From others' reports: private members may appear as contributors    |
+| That every reply in a thread names the runner's comment as its parent | GitHub documents that there are no replies to replies; not observed |
+| That GitHub lists comments oldest first, over all pages               | Documented by GitHub; not observed. Only the limits depend on it    |
+| That replies stay in the list when the line is outdated               | Expected; not observed                                              |
+| How often a real model reports a marked place again, or a line apart  | One line apart is a new suggestion (D-135)                          |
+| Whether people find and understand the phrase                         | Nobody has used it                                                  |
+| The limits of 100 characters, 200 replies and 20 suggestions          | Judgements                                                          |
 
 ### Token and cost reporting
 

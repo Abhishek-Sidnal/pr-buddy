@@ -101,3 +101,15 @@ export const MAX_AI_LINE_COMMENTS_PER_FILE = 3;
 export const MAX_LINE_COMMENT_CHANGES = 30;
 /** After this many refused changes, a run tries no further ones. */
 export const MAX_LINE_COMMENT_FAILURES = 3;
+
+/*
+ * What people say about AI suggestions (docs/DESIGN-RUNNER.md, section 11.3). The replies come
+ * from the list of line comments, whose pages are bounded in `github-client`.
+ */
+
+/** Characters of a reply that can be the fixed phrase, white space around it included. */
+export const MAX_DISMISSAL_REPLY_LENGTH = 100;
+/** Replies judged on one pull request, the oldest first, of those whose author has a say. */
+export const MAX_JUDGED_REPLIES = 200;
+/** Suggestions that can be marked as not a problem on one pull request. */
+export const MAX_DISMISSED_FINDINGS = 20;

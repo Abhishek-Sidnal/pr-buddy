@@ -58,6 +58,12 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   as closed if someone replied. The hosted service accepts the setting and ignores it. Upgrade the
   Action, and any hosted service, before adding the setting: older versions call the file invalid. See
   `docs/RUNNER.md`, section 9.
+- **Runner mode: "not a problem" for AI suggestions.** Built, and not yet tried on a real pull request.
+  Where AI line comments are on, an owner, member or collaborator can reply to one with exactly
+  `pr-buddy: not a problem`. From the next reviewed push the suggestion is no longer listed as open, no
+  model is asked about it again and it is not reported again in that pull request; the summary says how
+  many were marked. Deleting the reply undoes it. The author of a pull request from a fork cannot do it.
+  Rule findings, advisories and alerts are not affected. See `docs/RUNNER.md`, section 9.
 
 - **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
   dependency versions a pull request adds or changes to for which GitHub has a published security

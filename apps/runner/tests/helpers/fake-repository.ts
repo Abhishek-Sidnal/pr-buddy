@@ -5,6 +5,7 @@ import type {
   FileLookup,
   PullRequestFile,
   PullRequestSnapshot,
+  LineCommentReply,
   OwnLineComment,
   WorkflowRepositoryClient,
 } from "@pr-buddy/github-client";
@@ -61,6 +62,8 @@ export class FakeRepository {
 
   comments: StoredComment[] = [];
   lineComments: StoredLineComment[] = [];
+  /** Replies to line comments, the oldest first. */
+  replies: LineCommentReply[] = [];
   /** Set to false for a pull request with more line comments than are read. */
   isLineCommentListComplete = true;
   readonly comparisons = new Map<string, readonly FileChange[]>();
@@ -119,6 +122,18 @@ export class FakeRepository {
       id,
     });
     return id;
+  }
+
+  /** A reply by someone with a role in the repository, unless told otherwise. */
+  reply(inReplyTo: number, body: string, author: Partial<LineCommentReply> = {}): void {
+    this.replies.push({
+      inReplyTo,
+      body,
+      authorId: 501,
+      authorType: "User",
+      authorAssociation: "MEMBER",
+      ...author,
+    });
   }
 
   changeLineComment(id: number, change: Partial<StoredLineComment>): void {
@@ -195,8 +210,14 @@ export class FakeRepository {
     },
     listOwnLineComments: () => {
       this.#enter("listOwnLineComments");
+      const own = this.lineComments.filter(({ isOwn }) => isOwn);
       return Promise.resolve({
-        comments: this.lineComments.filter(({ isOwn }) => isOwn),
+        comments: own.map((comment) => ({
+          ...comment,
+          hasReplies:
+            comment.hasReplies || this.replies.some(({ inReplyTo }) => inReplyTo === comment.id),
+        })),
+        replies: this.replies.filter(({ inReplyTo }) => own.some(({ id }) => id === inReplyTo)),
         isComplete: this.isLineCommentListComplete,
       });
     },

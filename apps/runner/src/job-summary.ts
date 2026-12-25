@@ -20,6 +20,7 @@ import type { CodeScanningOutcome } from "./code-scanning-step.js";
 import type { DependencyOutcome } from "./dependency-step.js";
 import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
 import { describeEarlier, earlierNotes } from "./earlier/earlier-text.js";
+import { feedbackNotes } from "./feedback/feedback-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import { describeLineComments } from "./line-comments/line-comment-text.js";
@@ -341,18 +342,24 @@ export function renderJobSummary(outcome: RunOutcome): string {
       for (const line of [
         describeEarlier(outcome.earlier),
         ...earlierNotes(outcome.earlier),
+        ...feedbackNotes(outcome.feedback, outcome.earlier.repeatedDismissed.length),
         ...describeLineComments(outcome.lineComments),
       ]) {
         if (line !== undefined) {
           lines.push("", line);
         }
       }
-      if (outcome.ai.kind === "asked" && outcome.ai.review.findings.length > 0) {
+      const { repeatedDismissed } = outcome.earlier;
+      const suggestions =
+        outcome.ai.kind === "asked"
+          ? outcome.ai.review.findings.filter((finding) => !repeatedDismissed.includes(finding))
+          : [];
+      if (suggestions.length > 0) {
         lines.push(
           "",
           "| Severity | Where | AI suggestion |",
           "| --- | --- | --- |",
-          ...outcome.ai.review.findings.map(
+          ...suggestions.map(
             (finding) =>
               `| ${finding.severity} | ${renderLocation(finding)} | ${escapeMarkdown(finding.message)} |`,
           ),

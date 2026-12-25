@@ -34,7 +34,12 @@ export type {
   CodeScanningReport,
   CodeScanningTool,
 } from "./api/code-scanning.js";
-export type { LineCommentClient, OwnLineComment, OwnLineCommentList } from "./api/line-comments.js";
+export type {
+  LineCommentClient,
+  LineCommentReply,
+  OwnLineComment,
+  OwnLineCommentList,
+} from "./api/line-comments.js";
 export type { DependencyAdvisory, DependencyComparison } from "./api/dependency-review.js";
 export {
   DEFAULT_RETRY,
