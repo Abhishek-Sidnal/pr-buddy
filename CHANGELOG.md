@@ -45,6 +45,12 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   what each part used. Smaller changes keep the single reviewer. Such a review has one budget of 40
   requests, 800,000 tokens and 6 minutes, about twice that of the single reviewer. See
   `docs/RUNNER.md`, section 9.
+- **Runner mode, phase 3b: re-reviews.** Built, and not yet tried with a real model or on a real pull
+  request. AI suggestions of an earlier review are kept after a push, small ones included, and shown
+  once as still open, no longer reported or withdrawn. When a model is asked about a push anyway, it
+  first looks again at suggestions in the files that changed, within the same limits. They are
+  remembered in a hidden line of PR Buddy's own comment, for at most 10 pushes without such a look.
+  See `docs/RUNNER.md`, section 9.
 
 - **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
   dependency versions a pull request adds or changes to for which GitHub has a published security
@@ -70,6 +76,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 ### Fixed
 
 - A reply from an AI provider is no longer lost when only its token counts are malformed.
+- Runner mode: after a rebase, the size of a push was measured against the wrong commit and could be
+  taken for small. It now counts as unknown, and is reviewed in full.
 
 ### Security
 

@@ -1287,6 +1287,89 @@ already has it. The GitHub App does not: it asks for a single file (D-028), and 
 it read all code of every installation, each of which would have to accept the change.
 **Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
 
+### D-133 — The comment is the memory: a hidden, bounded line that is untrusted when read back
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Phase 3b, re-reviews, is built although phase 2's gate is open, as 3a was (D-126).
+What one run must tell the next is written into PR Buddy's own summary comment: one hidden line
+of Base64 JSON, directly above the marker that names the reviewed commit. For each AI suggestion
+that is open and names a line it holds a fingerprint, severity, file, line, words, the number of
+pushes since a model last looked, and whether its code changed since. At most 20 suggestions and
+16,000 characters; what does not fit is counted. The line is written on every run, even empty.
+Reading takes only the line in that exact place, in a comment written by the workflow's own
+identity (D-102), checks length, shape and version, and then each entry by itself with a strict
+schema. An entry that fails is dropped. Anything else that fails means there was nothing.
+Rule ID, confidence and evidence are not stored: code sets them again. "critical" is not accepted.
+**Why.** Runner mode has no database, and an artifact or cache would be a second place with a
+lifetime of its own. Reading the visible text back would tie the format to the wording and undo
+escaping. Base64 has no character that could end an HTML comment, mention someone or be Markdown.
+Always writing the line means that a file name shown higher up can never stand in for it.
+**Cost.** Anyone who can edit the comment can add, change or remove a suggestion, and PR Buddy
+repeats it for a while. They could already write anything in that comment. It is not signed: the
+runner has no secret that every run shares. The line takes room from the visible findings.
+
+### D-134 — Code decides what it can prove; a look at the line decides the rest
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Earlier suggestions are followed from the reviewed commit to the head with GitHub's
+comparison of the two. A line outside every hunk is unchanged and moves by what the hunks before
+it added and removed. A line inside a hunk, even only as context, counts as changed. A diff that
+is absent or does not account for every changed line proves nothing, so the code counts as changed.
+The comparison is used only when the head was built on the reviewed commit: after a rebase GitHub
+compares with a common ancestor instead, and the list describes something else.
+The states:
+
+- **Still open:** nothing has shown that it is resolved. The comment says which of four things is
+  known: its place is unchanged; its place changed and nobody has checked; a model read it again
+  and kept it; this review reported it again.
+- **No longer reported** (the design's "fixed"): its place changed and a model that was given the
+  line dropped it, or its file is gone. The comment says that this is not proof of a fix.
+- **Withdrawn:** its place did not change, and a model that was given the line dropped it.
+
+A look is a pass of its own, before the review of the change and in either shape. It works like the
+lead (D-128): claims as data, no code, keep or drop, and only lines in its own read record count.
+It gets an equal share of the review's one budget; what it leaves goes to the review. It is given
+suggestions whose file was touched, whose place changed in an earlier push, or which were carried
+for 10 pushes. It never causes a model to be asked: after a small push, or when the pass fails, a
+suggestion stays open with the words that fit.
+**Why.** A cheap, provable answer is better than a model's. Merging the look into the lead was
+rejected: the lead is told to drop one of two similar claims, which would call an old suggestion
+fixed because a new one says it better. First and not last, because it is small.
+**Cost.** A fix made in another file is not noticed until the suggestion is looked at for another
+reason. A rewritten line has only an approximate place, and the comment says so. A model can be
+wrong or steered; what it closed is listed once, so the loss is visible. A small push that is a
+fix still shows the suggestion as open. The first review after a push has less budget.
+
+### D-135 — The same place is the same finding, and its fingerprint outlives a move
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A suggestion at the file and line where an earlier one now is, is that finding. It is
+shown once, among the open ones, and not as new. It takes the newer words unless they are less
+severe. Its fingerprint is that of its first report, made by the function hosted line comments use
+(`fingerprintOf`, D-039): a truncated SHA-256 of rule, file, line and words. It is kept while the
+finding is open. A suggestion at the line of a rule's finding is left to the rule.
+**Why.** A model never words a thing the same way twice, so wording cannot decide. A tolerance of
+some lines would hide a new problem next to an old one. A hash holds no source text (D-035), and
+one that does not change when a line moves is what AI line comments will need to leave a comment
+where it is.
+**Cost.** The same problem reported one line away appears twice. Two different problems on one line
+are shown as one.
+
+### D-136 — A small push carries suggestions forward, for ten pushes at most
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review. It ends the cost named in D-117.**
+**Decision.** Whenever no model is asked, or the AI review fails, open suggestions are shown again
+with their status. A suggestion is carried for at most 10 reviewed pushes without a completed look.
+After that a review that asks a model looks at it, and one that does not stops showing it and says
+how many it stopped showing. Suggestions about a file or the whole pull request, which name no
+line, are not carried; they are counted. Nothing is carried when the reviewed commit cannot be
+compared, when the state cannot be read, or when the repository turned AI review off. After a
+force-push the comment says that earlier suggestions could not be matched.
+**Why.** A push of three lines must not erase a review. But a claim nobody has checked for long
+turns into noise, and an unbounded one could be kept alive by an edited comment.
+**Cost.** The number 10 is a judgement. An open problem can leave the comment without anyone having
+decided about it. A rebase loses the earlier review and, as before, is treated as a large push.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

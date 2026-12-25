@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,713 tests (engine 718, AI reviewer 316, GitHub client 324, runner 277, evaluation 55, API 740, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,808 tests (engine 718, AI reviewer 322, GitHub client 330, runner 360, evaluation 55, API 740, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -67,8 +67,8 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R22. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
-Phase 3a, specialists and a lead, is built (D-126 to D-129). No real model has been asked in any phase.
+Threats R1 to R22 and R28 to R31. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). No real model has been asked in any phase.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -76,7 +76,7 @@ Phase 3a, specialists and a lead, is built (D-126 to D-129). No real model has b
 | 1     | The Action without AI: mode, gates, rules, summary, job summary | 🟡     |
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
 | 3a    | Two specialists and a lead for larger changes                   | 🚧     |
-| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | ⬜     |
+| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
 | 4     | Optional reporting to a service; then usage views               | ⬜     |
 | 5     | AI line comments, off by default                                | ⬜     |
 | 6     | Optional notifications; a measure of findings acted on          | ⬜     |
@@ -251,6 +251,32 @@ Checked by tests with a scripted model, in the runner over a real folder:
 | The thresholds of 200 lines and 10 files                   | Judgements. No pull requests were measured                                           |
 | That the budget is enough, and what it costs               | The same. Three passes in turn may need more than 6 minutes with a slow model        |
 | How a real model reacts to hostile text (R18, R20)         | A scripted model does what its script says                                           |
+
+### Phase 3b — re-reviews
+
+Built on 2026-12-25 with the gates of phases 2 and 3a open. Decisions D-133 to D-136 await the
+maintainer's review. Design: DESIGN-RUNNER.md, section 11.1. **Phase 3's gate, both shapes and
+re-reviews seen on real pull requests, is open.**
+
+| Task                                                                               | Status |
+| ---------------------------------------------------------------------------------- | ------ |
+| Open AI suggestions remembered in the comment, and read back as untrusted input    | ✅     |
+| Lines followed from the reviewed commit to the head by the diff alone              | ✅     |
+| A look at what a push may have changed, in either shape, within the same budget    | ✅     |
+| Still open, no longer reported, withdrawn: defined, and worded in the comment      | ✅     |
+| A small push carries suggestions forward and asks no model                         | ✅     |
+| A suggestion at the same place is shown once; a fingerprint that survives a move   | ✅     |
+| Commits compared only when one was built on the other, as a rebase gave wrong data | ✅     |
+| A re-review on a real pull request, with a real model                              | ⬜     |
+
+| Not verified in 3b                                      | Why                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Anything with a real model or a real pull request**   | No key was available, and no workflow ran it                                                                                   |
+| How GitHub stores and shows the hidden line             | That it comes back unchanged, and that a comment of this size is accepted, follows from GitHub's documented limit only         |
+| GitHub's comparison: `status`, `patch`, renames         | Taken from its documentation and tested against a fake. In particular that no `patch` is cut short; a cut one would be noticed |
+| How often a real model reports one problem a line apart | Only the exact line counts as the same place, so such a repeat is shown twice                                                  |
+| Whether a real model's second look is right             | The tests show what code does with its decisions                                                                               |
+| The limits of 20 suggestions, 10 pushes, 16,000 chars   | Judgements                                                                                                                     |
 
 ### Token and cost reporting
 

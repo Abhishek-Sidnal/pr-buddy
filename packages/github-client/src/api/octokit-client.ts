@@ -1,5 +1,6 @@
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/rest";
+import { MAX_PATCH_LENGTH } from "@pr-buddy/review-engine";
 import { compareDependencies } from "./dependency-review.js";
 import type {
   FileLookup,
@@ -213,14 +214,24 @@ function createRepositoryClient(
         throw error;
       }
       const files = data.files ?? [];
-      // A full list may be a cut-off list. An incomplete answer is no answer.
-      if (files.length >= MAX_COMPARED_FILES) {
+      // GitHub compares with the common ancestor of the two. That is the older commit itself only
+      // when the newer one was built on it; after a rebase the list would describe something else.
+      // And a full list may be a cut-off list. An incomplete answer is no answer.
+      const isDescendant = data.status === "ahead" || data.status === "identical";
+      if (!isDescendant || files.length >= MAX_COMPARED_FILES) {
         return undefined;
       }
       return files.map((file) => ({
         path: file.filename,
+        ...(file.status === "renamed" && file.previous_filename !== undefined
+          ? { previousPath: file.previous_filename }
+          : {}),
+        ...(file.status === "removed" ? { isRemoved: true } : {}),
         additions: file.additions,
         deletions: file.deletions,
+        ...(file.patch !== undefined && file.patch.length <= MAX_PATCH_LENGTH
+          ? { patch: file.patch }
+          : {}),
       }));
     },
 

@@ -1,10 +1,7 @@
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import { describe, expect, it } from "vitest";
-import {
-  reviewWithSpecialists,
-  type DeepReviewOptions,
-  type ReviewPass,
-} from "../../src/deep-reviewer.js";
+import { reviewWithSpecialists, type DeepReviewOptions } from "../../src/deep-reviewer.js";
+import type { ReviewPass } from "../../src/check-pass.js";
 import { MAX_DEEP_REVIEW_REQUESTS, MAX_DEEP_REVIEW_TOKENS } from "../../src/limits.js";
 import type { ReadEvidence } from "../../src/output/to-findings.js";
 import { LEAD_SYSTEM_PROMPT } from "../../src/prompt/build-lead-prompt.js";

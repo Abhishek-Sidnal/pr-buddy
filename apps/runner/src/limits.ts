@@ -70,3 +70,20 @@ export const MAX_HEAD_FILE_BYTES = 200;
 export const MIN_SPECIALIST_CODE_LINES = 200;
 /** Changed files that hold such lines. */
 export const MIN_SPECIALIST_CODE_FILES = 10;
+
+/*
+ * What an earlier review reported (docs/DESIGN-RUNNER.md, section 11). It is kept in PR Buddy's
+ * own comment, so it is bounded both when it is written and when it is read back.
+ */
+
+/** Suggestions remembered for the next run, the most severe first. */
+export const MAX_EARLIER_FINDINGS = 20;
+/**
+ * Pushes a suggestion may be shown for without a model having looked at it again. After that a
+ * review that asks a model looks at it, and one that does not stops showing it.
+ */
+export const MAX_CARRIED_PUSHES = 10;
+/** Characters of the hidden line that remembers them. A longer one is not written or read. */
+export const MAX_EARLIER_STATE_LENGTH = 16_000;
+/** The most that the count of suggestions that could not be remembered may say. */
+export const MAX_UNKEPT_COUNT = 1_000;

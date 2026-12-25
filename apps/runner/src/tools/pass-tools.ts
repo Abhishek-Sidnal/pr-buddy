@@ -1,4 +1,4 @@
-import type { DeepReviewOptions } from "@pr-buddy/ai-reviewer";
+import type { DeepReviewOptions, PassTools } from "@pr-buddy/ai-reviewer";
 import { MAX_TOTAL_TOOL_OUTPUT_LENGTH } from "../limits.js";
 import { createCheckoutTools } from "./checkout-tools.js";
 import type { Checkout } from "./checkout.js";
@@ -7,6 +7,8 @@ import { createOutputBudget, type OutputBudget } from "./tool-context.js";
 
 export interface PassToolbox {
   readonly openPass: DeepReviewOptions["openPass"];
+  /** The same, for a pass that is not one of the larger review. */
+  readonly openShare: (passesLeft: number) => PassTools;
   /** Everything the passes were given, together. For the job summary, never as evidence. */
   readonly total: ReadRecord;
 }
@@ -22,18 +24,16 @@ export function createPassToolbox(
 ): PassToolbox {
   const total = createReadRecord();
   const budgets: OutputBudget[] = [];
-  return {
-    total,
-    openPass(_pass, passesLeft) {
-      const used = budgets.reduce((sum, { usedLength }) => sum + usedLength, 0);
-      const budget = createOutputBudget(Math.floor((outputLimit - used) / passesLeft));
-      budgets.push(budget);
-      const record = createReadRecord(total);
-      return {
-        tools: createCheckoutTools({ checkout, record, budget }),
-        evidence: record,
-        shouldStop: () => budget.isExhausted,
-      };
-    },
+  const openShare = (passesLeft: number): PassTools => {
+    const used = budgets.reduce((sum, { usedLength }) => sum + usedLength, 0);
+    const budget = createOutputBudget(Math.floor((outputLimit - used) / passesLeft));
+    budgets.push(budget);
+    const record = createReadRecord(total);
+    return {
+      tools: createCheckoutTools({ checkout, record, budget }),
+      evidence: record,
+      shouldStop: () => budget.isExhausted,
+    };
   };
+  return { total, openShare, openPass: (_pass, passesLeft) => openShare(passesLeft) };
 }

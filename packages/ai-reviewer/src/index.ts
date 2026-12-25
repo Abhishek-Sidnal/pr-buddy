@@ -43,17 +43,27 @@ export { reviewWithTools, type ToolReview, type ToolReviewOptions } from "./tool
 export type { ReadEvidence } from "./output/to-findings.js";
 export {
   DEEP_REVIEW_LIMITS,
+  DEEP_REVIEW_PASS_COUNT,
   reviewWithSpecialists,
   type CandidateCounts,
   type DeepReview,
-  type DeepReviewLimits,
   type DeepReviewOptions,
-  type PassReport,
-  type PassStatus,
-  type PassTools,
-  type ReviewPass,
 } from "./deep-reviewer.js";
-export { LEAD_SYSTEM_PROMPT } from "./prompt/build-lead-prompt.js";
+export type {
+  CheckResult,
+  CheckVerdict,
+  PassReport,
+  PassStatus,
+  PassTools,
+  ReviewPass,
+} from "./check-pass.js";
+export { ReviewBudget, type DeepReviewLimits } from "./review-budget.js";
+export { recheckFindings, type RecheckOptions } from "./recheck.js";
+export {
+  LEAD_SYSTEM_PROMPT,
+  RECHECK_SYSTEM_PROMPT,
+  type LocatedFinding,
+} from "./prompt/build-lead-prompt.js";
 export {
   SPECIALIST_SYSTEM_PROMPTS,
   SPECIALISTS,
@@ -84,6 +94,8 @@ export { SYSTEM_PROMPT } from "./prompt/build-prompt.js";
 export {
   DEFAULT_AI_TIMEOUT_MS,
   MAX_AI_FINDINGS,
+  MAX_AI_MESSAGE_LENGTH,
+  MAX_AI_SUGGESTION_LENGTH,
   MAX_OUTPUT_TOKENS,
   MAX_PROMPT_CODE_LENGTH,
   MAX_PROMPT_FILES,

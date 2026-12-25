@@ -641,6 +641,7 @@ describe("compareCommits", () => {
   it("lists the files that differ, with their line counts", async () => {
     api.on(`GET ${COMPARE_PATH}`, {
       body: {
+        status: "ahead",
         files: [
           { filename: "src/a.ts", additions: 3, deletions: 1 },
           { filename: "README.md", additions: 10, deletions: 0 },
@@ -654,8 +655,67 @@ describe("compareCommits", () => {
     ]);
   });
 
+  it("describes renamed and removed files, and keeps a diff of reasonable size", async () => {
+    api.on(`GET ${COMPARE_PATH}`, {
+      body: {
+        status: "ahead",
+        files: [
+          {
+            filename: "src/new.ts",
+            previous_filename: "src/old.ts",
+            status: "renamed",
+            additions: 1,
+            deletions: 0,
+            patch: "@@ -1 +1,2 @@\n a\n+b",
+          },
+          {
+            filename: "src/copy.ts",
+            previous_filename: "src/old.ts",
+            status: "copied",
+            additions: 0,
+            deletions: 0,
+          },
+          { filename: "src/gone.ts", status: "removed", additions: 0, deletions: 4 },
+          {
+            filename: "src/huge.ts",
+            status: "modified",
+            additions: 1,
+            deletions: 0,
+            patch: "x".repeat(1_000_001),
+          },
+        ],
+      },
+    });
+
+    await expect(clientFor().compareCommits("a".repeat(40), "b".repeat(40))).resolves.toEqual([
+      {
+        path: "src/new.ts",
+        previousPath: "src/old.ts",
+        additions: 1,
+        deletions: 0,
+        patch: "@@ -1 +1,2 @@\n a\n+b",
+      },
+      { path: "src/copy.ts", additions: 0, deletions: 0 },
+      { path: "src/gone.ts", isRemoved: true, additions: 0, deletions: 4 },
+      { path: "src/huge.ts", additions: 1, deletions: 0 },
+    ]);
+  });
+
+  it.each(["diverged", "behind"])(
+    "is undefined when the newer commit was not built on the older one: %s",
+    async (status) => {
+      api.on(`GET ${COMPARE_PATH}`, {
+        body: { status, files: [{ filename: "src/a.ts", additions: 3, deletions: 1 }] },
+      });
+
+      await expect(
+        clientFor().compareCommits("a".repeat(40), "b".repeat(40)),
+      ).resolves.toBeUndefined();
+    },
+  );
+
   it("is an empty list when nothing differs", async () => {
-    api.on(`GET ${COMPARE_PATH}`, { body: {} });
+    api.on(`GET ${COMPARE_PATH}`, { body: { status: "identical" } });
 
     await expect(clientFor().compareCommits("a".repeat(40), "b".repeat(40))).resolves.toEqual([]);
   });
@@ -671,6 +731,7 @@ describe("compareCommits", () => {
   it("is undefined when the list may have been cut off", async () => {
     api.on(`GET ${COMPARE_PATH}`, {
       body: {
+        status: "ahead",
         files: Array.from({ length: 300 }, (_unused, index) => ({
           filename: `src/file-${index}.ts`,
           additions: 1,
