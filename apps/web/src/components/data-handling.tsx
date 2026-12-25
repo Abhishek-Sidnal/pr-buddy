@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 
 /**
- * What the service stores and what it never stores. One list, shown both to a visitor who has
- * not signed in and on the settings page, so that the two cannot say different things.
+ * What the service stores and what it never stores, the two side by side where there is room.
+ * One list, shown to a visitor who has not signed in, on the settings page and on the privacy
+ * page, so that they cannot say different things.
  */
 export function DataHandling(): ReactNode {
   return (
-    <ul className="bullets">
+    <ul className="data-handling">
       <li>
         Stored: repository names, pull request numbers, commit IDs, findings with file paths, counts
         and timings.

@@ -98,7 +98,8 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   lead over it for larger changes (D-126). The hosted reviewer never offers a tool.
 - **`apps/web`** is the dashboard: React, React Router and plain CSS driven by the tokens in
   `src/styles/tokens.css`. Shared components are in `src/components/`; reuse them. The rules are
-  in `docs/DESIGN-SYSTEM.md`. It is tested with Testing Library against a fake `fetch`.
+  in `docs/DESIGN-SYSTEM.md`, and `tests/styles.test.ts` enforces them (D-151). It is tested with
+  Testing Library against a fake `fetch`.
 - In **`api`**, `modules/auth` holds sign-in and sessions, `modules/history` the read API, and
   `modules/web` serves the built dashboard. All three exist only when the dashboard is configured.
   `modules/ai-keys` stores an installation's own AI key and exists only with a master key.
@@ -125,7 +126,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-147; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-152; D-096 to D-147 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.

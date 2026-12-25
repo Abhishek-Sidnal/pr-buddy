@@ -1,23 +1,10 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { api } from "../api/client.js";
-import { EmptyState, Loaded, PageHeader } from "../components/common.js";
+import { EmptyState, Figure, Figures, Loaded, PageHeader } from "../components/common.js";
 import { ReviewTable } from "../components/review-table.js";
 import { useResource } from "../use-resource.js";
 import { GettingStarted } from "./getting-started.js";
-
-function Metric(props: {
-  readonly label: string;
-  readonly value: number;
-  readonly to?: string;
-}): ReactNode {
-  return (
-    <div className="metric">
-      <dt>{props.label}</dt>
-      <dd>{props.to === undefined ? props.value : <Link to={props.to}>{props.value}</Link>}</dd>
-    </div>
-  );
-}
 
 /** What to do when nothing has been reviewed yet. */
 export function NoReviewsYet(): ReactNode {
@@ -44,25 +31,30 @@ export function OverviewPage(props: {
         title="Overview"
         description="What PR Buddy reviewed in the repositories you can access."
       />
-      <Loaded resource={resource} loadingLabel="Loading the overview…" onRetry={reload}>
+      <Loaded
+        resource={resource}
+        loadingLabel="Loading the overview…"
+        shape="figures"
+        onRetry={reload}
+      >
         {(overview) => (
           <>
-            <section aria-labelledby="totals-heading">
+            <section aria-labelledby="totals-heading" className="stack">
               <h2 id="totals-heading">Last 30 days</h2>
-              <dl className="metrics">
-                <Metric label="Reviews" value={overview.reviewCount} to="/history" />
-                <Metric label="Findings" value={overview.findingCount} />
-                <Metric
+              <Figures>
+                <Figure label="Reviews" value={overview.reviewCount} to="/history" />
+                <Figure label="Findings" value={overview.findingCount} />
+                <Figure
                   label="Skipped reviews"
                   value={overview.skippedCount}
                   to="/history?status=skipped"
                 />
-                <Metric
+                <Figure
                   label="Failed reviews"
                   value={overview.failedCount}
                   to="/history?status=failed"
                 />
-              </dl>
+              </Figures>
             </section>
             {overview.recentReviews.length === 0 ? (
               <GettingStarted
@@ -70,7 +62,7 @@ export function OverviewPage(props: {
                 installUrl={props.installUrl}
               />
             ) : (
-              <section aria-labelledby="recent-heading">
+              <section aria-labelledby="recent-heading" className="stack">
                 <h2 id="recent-heading">Recent reviews</h2>
                 <ReviewTable
                   reviews={overview.recentReviews}

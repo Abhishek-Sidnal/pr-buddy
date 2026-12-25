@@ -1,6 +1,6 @@
-import { render, type RenderResult } from "@testing-library/react";
+import { render, screen, within, type RenderResult } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { vi } from "vitest";
+import { expect, vi } from "vitest";
 import type {
   Finding,
   Me,
@@ -156,4 +156,14 @@ export function renderApp(path = "/"): RenderResult {
       <App />
     </MemoryRouter>,
   );
+}
+
+/**
+ * The sign-in button among the actions of the first page. The header of the page has the same
+ * one; both must lead to the start of the sign-in.
+ */
+export async function findSignIn(): Promise<HTMLElement> {
+  const links = await screen.findAllByRole("link", { name: "Sign in with GitHub" });
+  expect(links.map((link) => link.getAttribute("href"))).toEqual(["/auth/login", "/auth/login"]);
+  return within(screen.getByRole("main")).getByRole("link", { name: "Sign in with GitHub" });
 }

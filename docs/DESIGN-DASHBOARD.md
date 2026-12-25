@@ -111,7 +111,7 @@ dashboard and its API share one origin: no CORS, and the cookie never crosses si
 
 | Page         | Path                 | Shows                                                                                                   |
 | ------------ | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| Sign-in      | any, when signed out | What GitHub will share, and one button                                                                  |
+| Sign-in      | any, when signed out | What PR Buddy does, how to start, what it stores, what GitHub will share                                |
 | Overview     | `/`                  | Reviews, findings and failures in 30 days; recent reviews                                               |
 | Repositories | `/repositories`      | Each visible repository and its latest review                                                           |
 | Repository   | `/repositories/:id`  | That repository's reviews, with paging                                                                  |
@@ -128,9 +128,13 @@ dashboard and its API share one origin: no CORS, and the cookie never crosses si
 - Responses carry a Content-Security-Policy that allows scripts, styles and requests from the
   dashboard's own origin only, forbids framing, and has no inline-script allowance.
 - No component library and no analytics. Runtime dependencies: React, React Router, Zod and the
-  bundled IBM Plex fonts (D-055). Every API answer is parsed with a Zod schema before it is shown.
-- Its look, components and states follow [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md): Graphite / Signal
-  Lime, light and dark themes, a sidebar that becomes a row of links on small screens.
+  bundled Geist fonts (D-055, D-150). Every API answer is parsed with a Zod schema before it is shown.
+- Its look, components and states follow [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md): Console (D-148),
+  dark and light themes, a sidebar that becomes a compact bar and a row of links on small screens.
+- Ctrl+K or Cmd+K opens a command palette with the pages, the themes and "Sign out" (D-149). It uses
+  no route of its own and does not search.
+- On the review page `?finding=<number>` names the finding that is open, and `?finding=none` says that
+  none is.
 - The theme choice is kept in the browser's local storage. Nothing else is stored in the browser.
 
 ## 7. Configuration

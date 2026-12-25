@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../src/api/client.js";
 import type { InstallationList, Overview } from "../src/api/schemas.js";
 import { appInstallUrl } from "../src/github-links.js";
-import { buildSummary, fakeApi, ME, renderApp, type Answer } from "./helpers.js";
+import { buildSummary, fakeApi, findSignIn, ME, renderApp, type Answer } from "./helpers.js";
 
 const INSTALL_URL = "https://github.com/apps/pr-buddy-acme/installations/new";
 const SERVICE = { appSlug: "pr-buddy-acme" };
@@ -50,7 +50,6 @@ function signedIn(extra: Record<string, Answer> = {}): ReturnType<typeof fakeApi
   });
 }
 
-const link = (name: string): HTMLAnchorElement => screen.getByRole("link", { name });
 const steps = async (): Promise<string[]> => {
   const list = within(await screen.findByRole("region", { name: "Getting started" })).getAllByRole(
     "listitem",
@@ -116,8 +115,7 @@ describe("a visitor who is not signed in", () => {
     const install = await screen.findByRole("link", { name: "Install on GitHub" });
     expect(install.getAttribute("href")).toBe(INSTALL_URL);
     expect(install.className).toContain("button-primary");
-    expect(link("Sign in with GitHub").getAttribute("href")).toBe("/auth/login");
-    expect(link("Sign in with GitHub").className).toContain("button-secondary");
+    expect((await findSignIn()).className).toContain("button-secondary");
     expect(screen.getByText(/New here\? Install the app first\./)).toBeDefined();
   });
 
@@ -133,7 +131,7 @@ describe("a visitor who is not signed in", () => {
 
     renderApp();
 
-    const signIn = await screen.findByRole("link", { name: "Sign in with GitHub" });
+    const signIn = await findSignIn();
     await waitFor(() => {
       expect(requests).toContain("GET /auth/service");
     });

@@ -44,7 +44,7 @@ pr-buddy/
 │   ├── api/                  HTTP service: webhooks, reviews, sign-in, read API
 │   ├── runner/               PR Buddy as a GitHub Action
 │   ├── evaluation/           Labelled pull requests and a scorer; for contributors, in no image
-│   └── web/                  The dashboard: a React application the API serves
+│   └── web/                  The dashboard: a React application the API serves (src: app, shell, pages, components)
 ├── packages/
 │   ├── review-engine/        Deterministic review engine
 │   ├── ai-reviewer/          Optional AI review: prompt, provider interface, output checks

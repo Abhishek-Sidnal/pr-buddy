@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 3,018 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 326) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |
@@ -36,6 +37,33 @@ accepted and are kept as history.
 | 2026-10-10 | `docker compose run --rm dev npm run check` | Passed: 1,448 tests (engine 474, AI reviewer 186, GitHub client 250, API 418, web 120) |
 | 2026-10-10 | Clean export of commit `6929d67` in a fresh `node:24-alpine` container: `npm ci`, `npm run check`, audit, signatures, pin check | Passed: 1,448 tests; 0 vulnerabilities; 358 signatures verified |
 | 2026-10-10 | `docker compose run --rm dev npm audit --omit=dev` | 0 vulnerabilities |
+
+## Dashboard redesign: Console
+
+Direction chosen by the maintainer on 2026-12-25 ([ADR 0002](ADR/0002-visual-direction-console.md)).
+Decisions D-148 to D-152; all but the direction itself await the maintainer's review. Rules:
+[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
+
+| Task                                                              | Status |
+| ----------------------------------------------------------------- | ------ |
+| Tokens for every scale, and a test that enforces them             | ✅     |
+| Contrast computed for both themes                                 | ✅     |
+| Shell, front page, and every page and state in the new design     | ✅     |
+| Command palette                                                   | ✅     |
+| Layout for 320 to 1920 px, tables as blocks on a phone            | ✅     |
+| Motion, and the preferences for motion, transparency and contrast | ✅     |
+| Reviewed by the maintainer                                        | ⬜     |
+
+Looked at in one Chromium browser: the built files, behind a stand-in server with invented answers
+and the API's own Content-Security-Policy. Every signed-in page was measured for sideways scroll.
+
+**Not verified:**
+
+- Firefox and Safari, a real phone or tablet, and a real touch screen (it was emulated).
+- A screen reader. Roles, names and focus are tested, not listened to.
+- The three preferences, and Windows' high-contrast mode, in a browser: only their rules are tested.
+- The pages served by the real API, with real reviews.
+- The loading and error states in a browser: only by tests.
 
 ## Rule `hardcoded-secrets`
 
@@ -664,7 +692,8 @@ How a release is made: [RELEASING.md](RELEASING.md). Notes: [CHANGELOG.md](../CH
 ## Milestone 3, part 4 — the dashboard
 
 Design: [DESIGN-DASHBOARD.md](DESIGN-DASHBOARD.md) and [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
-Visual direction: [ADR 0001](ADR/0001-visual-direction.md).
+Visual direction at the time: [ADR 0001](ADR/0001-visual-direction.md), since replaced by
+[ADR 0002](ADR/0002-visual-direction-console.md).
 
 | Task                                                            | Requirement           | Status |
 | --------------------------------------------------------------- | --------------------- | ------ |
@@ -928,3 +957,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-10-10 | Second external review: tracker row corrected; kill during a running review and the retry limit staged live       |
 | 2026-10-10 | Milestone 5 started: an installation can store its own AI key, encrypted, managed by its owners                   |
 | 2026-12-25 | Rule `hardcoded-secrets`: credentials on added lines, by known formats and by assignment                          |
+| 2026-12-25 | Dashboard redesigned as Console: enforced tokens, new shell and front page, command palette, small screens        |

@@ -1,6 +1,7 @@
 # ADR 0001 — Visual direction: Graphite / Signal Lime
 
-- **Status:** Accepted, 2026-10-10
+- **Status:** Superseded on 2026-12-25 by [ADR 0002](0002-visual-direction-console.md); accepted
+  2026-10-10
 - **Decided by:** the maintainer
 - **Source:** the UI/UX blueprint supplied by the maintainer, which offered four palettes
 

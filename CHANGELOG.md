@@ -79,6 +79,9 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   does not wait for a scanner. It has not yet been tried with a real alert. See
   `docs/RUNNER.md`, section 11.
 
+- **A command palette in the dashboard.** Ctrl+K or Cmd+K, or the "Commands" button, opens a list of
+  the pages, the themes and "Sign out". It does not search reviews.
+
 ### Upgrade notes
 
 - Before adding a `dependencies` or `codeScanning` section, upgrade everything that reads the file:
@@ -88,6 +91,11 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ### Changed
 
+- **The dashboard and the front page have a new design, Console:** dark first with a light theme, a
+  sidebar with the account in it, and new fonts (Geist, bundled). Findings open in place, with the
+  facts about the review beside them. Tables become labelled blocks on a phone. It respects reduced
+  motion, reduced transparency and increased contrast. What is stored, and what the pages say about
+  it, did not change. Nothing has to be configured.
 - The example workflow has a checkout step, at the head commit and without stored credentials.
   The rules still need no checkout.
 - The job summary says whether a model was asked, why not if not, and what a review used.

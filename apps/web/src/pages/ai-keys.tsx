@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { aiKeys, SIGN_IN_PATH, type SaveAiKeyResult, type TestAiKeyResult } from "../api/client.js";
 import {
   CUSTOMER_PROVIDERS,
@@ -6,10 +6,13 @@ import {
   type CustomerProvider,
   type Installation,
 } from "../api/schemas.js";
-import { ErrorState, LoadingState, Notice, Timestamp } from "../components/common.js";
+import { Button, ButtonLink } from "../components/button.js";
+import { ErrorState, LoadingState, Notice, SplitSection, Timestamp } from "../components/common.js";
+import { SelectField, TextField } from "../components/field.js";
 import { useResource } from "../use-resource.js";
 
-const PROVIDER_LABELS: Readonly<Record<string, string>> = {
+const PROVIDER_LABELS: Readonly<Record<string, string>> &
+  Readonly<Record<CustomerProvider, string>> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   bedrock: "AWS Bedrock",
@@ -22,6 +25,11 @@ const MODEL_HINTS: Readonly<Record<CustomerProvider, string>> = {
   bedrock: "A model ID or inference profile ID that your account may use in the region.",
   azure: "The name of your deployment, which is not always the name of the model behind it.",
 };
+
+const PROVIDER_OPTIONS = CUSTOMER_PROVIDERS.map((value) => ({
+  value,
+  label: PROVIDER_LABELS[value],
+}));
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
   provider: "provider",
@@ -139,7 +147,6 @@ function KeyForm(props: {
   readonly onChanged: (aiKey: AiKeySummary | null) => void;
 }): ReactNode {
   const { installation } = props;
-  const fieldId = useId();
   const [provider, setProvider] = useState<CustomerProvider>("anthropic");
   const [model, setModel] = useState("");
   const [region, setRegion] = useState("");
@@ -212,125 +219,70 @@ function KeyForm(props: {
 
   return (
     <form className="key-form" onSubmit={(event) => void save(event)}>
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-provider`}>Provider</label>
-        <select
-          id={`${fieldId}-provider`}
-          value={provider}
-          disabled={isBusy}
-          onChange={(event) => {
-            setProvider(event.target.value as CustomerProvider);
-          }}
-        >
-          {CUSTOMER_PROVIDERS.map((option) => (
-            <option key={option} value={option}>
-              {PROVIDER_LABELS[option]}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-model`}>{provider === "azure" ? "Deployment" : "Model"}</label>
-        <input
-          id={`${fieldId}-model`}
-          type="text"
-          required
-          maxLength={200}
-          autoComplete="off"
-          spellCheck={false}
-          value={model}
-          disabled={isBusy}
-          aria-describedby={`${fieldId}-model-hint`}
-          onChange={(event) => {
-            setModel(event.target.value);
-          }}
-        />
-        <p id={`${fieldId}-model-hint`} className="hint">
-          {MODEL_HINTS[provider]}
-        </p>
-      </div>
-
+      <SelectField
+        label="Provider"
+        value={provider}
+        options={PROVIDER_OPTIONS}
+        isDisabled={isBusy}
+        onChange={setProvider}
+      />
+      <TextField
+        label={provider === "azure" ? "Deployment" : "Model"}
+        value={model}
+        maxLength={200}
+        isDisabled={isBusy}
+        hint={MODEL_HINTS[provider]}
+        onChange={setModel}
+      />
       {provider === "bedrock" ? (
-        <div className="form-field">
-          <label htmlFor={`${fieldId}-region`}>Region</label>
-          <input
-            id={`${fieldId}-region`}
-            type="text"
-            required
-            maxLength={40}
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="us-east-1"
-            value={region}
-            disabled={isBusy}
-            onChange={(event) => {
-              setRegion(event.target.value);
-            }}
-          />
-        </div>
-      ) : null}
-
-      {provider === "azure" ? (
-        <div className="form-field">
-          <label htmlFor={`${fieldId}-resource`}>Resource name</label>
-          <input
-            id={`${fieldId}-resource`}
-            type="text"
-            required
-            minLength={2}
-            maxLength={64}
-            autoComplete="off"
-            spellCheck={false}
-            value={resource}
-            disabled={isBusy}
-            aria-describedby={`${fieldId}-resource-hint`}
-            onChange={(event) => {
-              setResource(event.target.value);
-            }}
-          />
-          <p id={`${fieldId}-resource-hint`} className="hint">
-            The name of your Azure AI Foundry or Azure OpenAI resource: the part before{" "}
-            <code>.openai.azure.com</code> in its endpoint. Only the name, not the address.
-          </p>
-        </div>
-      ) : null}
-
-      <div className="form-field">
-        <label htmlFor={`${fieldId}-key`}>API key</label>
-        <input
-          id={`${fieldId}-key`}
-          type="password"
-          required
-          minLength={8}
-          maxLength={4096}
-          autoComplete="off"
-          spellCheck={false}
-          value={apiKey}
-          disabled={isBusy}
-          aria-describedby={`${fieldId}-key-hint`}
-          onChange={(event) => {
-            setApiKey(event.target.value);
-          }}
+        <TextField
+          label="Region"
+          value={region}
+          maxLength={40}
+          placeholder="us-east-1"
+          isDisabled={isBusy}
+          onChange={setRegion}
         />
-        <p id={`${fieldId}-key-hint`} className="hint">
-          Use a key made for PR Buddy alone, with a spending limit. It is checked with the provider,
-          stored encrypted, and never shown again.
-        </p>
-      </div>
+      ) : null}
+      {provider === "azure" ? (
+        <TextField
+          label="Resource name"
+          value={resource}
+          minLength={2}
+          maxLength={64}
+          isDisabled={isBusy}
+          hint={
+            <>
+              The name of your Azure AI Foundry or Azure OpenAI resource: the part before{" "}
+              <code>.openai.azure.com</code> in its endpoint. Only the name, not the address.
+            </>
+          }
+          onChange={setResource}
+        />
+      ) : null}
+      <TextField
+        label="API key"
+        type="password"
+        value={apiKey}
+        minLength={8}
+        maxLength={4096}
+        isDisabled={isBusy}
+        hint="Use a key made for PR Buddy alone, with a spending limit. It is checked with the provider, stored encrypted, and never shown again."
+        onChange={setApiKey}
+      />
 
       {failure === undefined ? null : (
-        <Notice tone="danger" title="The key was not saved" isAlert>
+        <Notice tone="danger" title="The key was not saved" announce="alert">
           <p>{describeFailure(failure)}</p>
           {failure.reason === "unauthenticated" ? (
-            <a className="button button-secondary" href={SIGN_IN_PATH}>
+            <ButtonLink variant="secondary" href={SIGN_IN_PATH}>
               Sign in again
-            </a>
+            </ButtonLink>
           ) : null}
         </Notice>
       )}
       {hasRemovalFailed ? (
-        <Notice tone="danger" title="The key was not removed" isAlert>
+        <Notice tone="danger" title="The key was not removed" announce="alert">
           <p>It is still stored and still in use. Try again in a moment.</p>
         </Notice>
       ) : null}
@@ -338,73 +290,71 @@ function KeyForm(props: {
         <Notice
           tone="danger"
           title={isKeyBroken(tested) ? "The key is not working" : "The key was not tested"}
-          isAlert
+          announce="alert"
         >
           <p>{describeTest(tested)}</p>
           {tested.result === "unauthenticated" ? (
-            <a className="button button-secondary" href={SIGN_IN_PATH}>
+            <ButtonLink variant="secondary" href={SIGN_IN_PATH}>
               Sign in again
-            </a>
+            </ButtonLink>
           ) : null}
         </Notice>
       )}
-      {message === undefined ? null : (
-        <p className="form-message" role="status">
-          {message}
-        </p>
-      )}
+      {message === undefined ? null : <Notice tone="success" title={message} announce="status" />}
 
       <div className="form-actions">
-        <button type="submit" className="button button-primary" disabled={isBusy}>
-          {activity === "saving"
-            ? "Checking and saving…"
-            : installation.aiKey === null
-              ? "Save key"
-              : "Replace key"}
-        </button>
+        <Button
+          type="submit"
+          variant="primary"
+          isDisabled={isBusy}
+          isBusy={activity === "saving"}
+          busyLabel="Checking and saving…"
+        >
+          {installation.aiKey === null ? "Save key" : "Replace key"}
+        </Button>
         {installation.aiKey === null ? null : (
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={isBusy}
+          <Button
+            variant="secondary"
+            isDisabled={isBusy}
+            isBusy={activity === "testing"}
+            busyLabel="Testing…"
             onClick={() => void test()}
           >
-            {activity === "testing" ? "Testing…" : "Test key"}
-          </button>
+            Test key
+          </Button>
         )}
         {installation.aiKey === null ? null : isConfirmingRemoval ? (
           <>
             <span>Remove this key? AI review for this installation will stop using it.</span>
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={isBusy}
+            <Button
+              variant="secondary"
+              isDisabled={isBusy}
+              isBusy={activity === "removing"}
+              busyLabel="Removing…"
               onClick={() => void remove()}
             >
-              {activity === "removing" ? "Removing…" : "Yes, remove key"}
-            </button>
-            <button
-              type="button"
-              className="button button-quiet"
-              disabled={isBusy}
+              Yes, remove key
+            </Button>
+            <Button
+              variant="quiet"
+              isDisabled={isBusy}
               onClick={() => {
                 setIsConfirmingRemoval(false);
               }}
             >
               Keep key
-            </button>
+            </Button>
           </>
         ) : (
-          <button
-            type="button"
-            className="button button-secondary"
-            disabled={isBusy}
+          <Button
+            variant="secondary"
+            isDisabled={isBusy}
             onClick={() => {
               setIsConfirmingRemoval(true);
             }}
           >
             Remove key
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -445,8 +395,7 @@ export function AiKeySettings(): ReactNode {
     return null;
   }
   return (
-    <section aria-labelledby="ai-keys-heading" className="settings-section">
-      <h2 id="ai-keys-heading">AI review key</h2>
+    <SplitSection id="ai-keys-heading" title="AI review key">
       <p>
         An installation can use its own AI provider. Reviews of its repositories then go to that
         provider, on that key, in place of the service&apos;s. A repository must still opt in with{" "}
@@ -455,7 +404,9 @@ export function AiKeySettings(): ReactNode {
         </code>{" "}
         in its <code>.github/pr-buddy.json</code>.
       </p>
-      {resource.status === "loading" ? <LoadingState label="Loading installations…" /> : null}
+      {resource.status === "loading" ? (
+        <LoadingState label="Loading installations…" shape="text" />
+      ) : null}
       {resource.status === "error" ? <ErrorState error={resource.error} onRetry={reload} /> : null}
       {resource.status === "ready" ? (
         resource.data.installations.length === 0 ? (
@@ -466,6 +417,6 @@ export function AiKeySettings(): ReactNode {
           ))
         )
       ) : null}
-    </section>
+    </SplitSection>
   );
 }

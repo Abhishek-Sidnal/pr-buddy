@@ -423,6 +423,7 @@ later caller of the same function.
 API answer) and the two bundled IBM Plex fonts. Styles are plain CSS driven by tokens.
 **Why.** Four read-only pages do not need more, and every dependency in the browser is code that
 runs with the user's session.
+**Amended by D-150:** the fonts are Geist Sans and Geist Mono.
 
 ### D-056 — The dashboard is read-only
 
@@ -434,6 +435,7 @@ cannot live in a repository file because it is a secret.
 
 ### D-057 — Visual direction: Graphite / Signal Lime
 
+**Superseded by D-148.**
 **Decision.** The maintainer chose Palette A of the UI blueprint, with IBM Plex Sans and Mono, in
 a dark and a light theme. Recorded in [ADR 0001](ADR/0001-visual-direction.md); the rules are in
 [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md).
@@ -1581,6 +1583,58 @@ With more than 20 suggestions in all, marked ones are the first whose place is n
 who adds 1,000 line comments stops new marks on that pull request. After a force-push only the exact
 fingerprint is recognised. A phrase posted while a review is running can come too late for that
 run; if that same run closes the suggestion, its comment is marked as closed and the reply has no effect.
+
+### D-148 — Visual direction: Console
+
+**Status: decided by the maintainer on 2026-12-25.** The details below await the maintainer's review.
+**Decision.** The maintainer chose Console out of three directions: dark first, near-black, hairlines,
+one violet accent, monospaced identifiers, made for the keyboard. Light and "follow the system" stay.
+Recorded in [ADR 0002](ADR/0002-visual-direction-console.md); the rules are in
+[DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). It replaces D-057.
+**Details.** A sidebar and no top bar on a wide screen. Findings open in place, and the address says
+which (`?finding=2`, or `none`). Severity and status are a coloured dot and a word, without icons.
+A third border colour was added for the edge of controls: the two that were asked for do not reach
+the 3:1 that a control needs.
+**Kept.** Every sentence about what is stored, shared or sent (D-090), and D-058.
+
+### D-149 — A command palette that lists only what the dashboard can do
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Ctrl+K or Cmd+K, and a visible button, open a list of the destinations, the other themes
+and "Sign out". It takes its destinations from the same list as the navigation. It is written here on
+the browser's own modal `dialog`, with no dependency.
+**Why.** It makes the keyboard enough. A search over reviews would be useful, but the read API has none,
+and a box that looks like a search and finds nothing breaks D-058. So it says what it does.
+**Cost.** On some browsers Ctrl+K is a shortcut of the browser's own; on a signed-in page it is taken.
+
+### D-150 — Geist Sans and Geist Mono
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The two bundled fonts are Geist Sans (400, 500, 600) and Geist Mono (400, 500), latin
+subset, from `@fontsource`. They replace IBM Plex (D-055).
+**Why.** They are drawn as a pair for interfaces and code, and their licence, the SIL Open Font License
+1.1, allows bundling, as the Content-Security-Policy requires.
+
+### D-151 — The design system is enforced by a test
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** `tokens.css` is the only file with raw values. `apps/web/tests/styles.test.ts` reads the
+style sheets and fails for a colour, size, space, layer, duration or easing written anywhere else, for
+an undocumented breakpoint, for a missing rule about reduced motion, transparency or contrast, and for
+a pair of colours without enough contrast. The reader of the style sheets is a few lines in the test.
+**Why.** A written rule about tokens is followed until someone is in a hurry. The maintainer asked for a
+system that must be followed.
+**Limits.** It reads declarations, not pictures: it cannot tell that a page is badly laid out. Sizes such
+as widths and heights are not checked, and neither are the class names a component uses.
+
+### D-152 — Layout follows the room the content has
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Only the sidebar depends on the window's width. Everything else uses container queries. On a
+narrow page a table's rows become blocks of labelled lines; the elements carry explicit table roles,
+because browsers drop them when the display changes.
+**Why.** The same table stands beside a sidebar, under a bar and at 200% zoom. The window's width says
+nothing about its room. Scrolling a table sideways hides the columns that matter.
 
 ## 3. Glossary
 

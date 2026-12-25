@@ -1,8 +1,12 @@
-import { useState, type ReactNode } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useEffect, useId, useState, type MouseEvent, type ReactNode } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api/client.js";
 import type { AiReview, Finding, ReviewDetails, RuleExecution } from "../api/schemas.js";
+import { Button, ButtonLink } from "../components/button.js";
 import {
+  Breadcrumb,
+  Disclosure,
+  EmptyState,
   ExternalLink,
   isKnownSeverity,
   Loaded,
@@ -14,9 +18,11 @@ import {
   StatusBadge,
   Timestamp,
 } from "../components/common.js";
+import { DataTable, type Column } from "../components/data-table.js";
 import { Icon } from "../components/icon.js";
 import { formatDuration, formatPercent, plural, shortCommit } from "../format.js";
 import { commitUrl, pullRequestUrl } from "../github-links.js";
+import { usePresence } from "../use-presence.js";
 import { useResource } from "../use-resource.js";
 
 const SKIP_EXPLANATIONS: Readonly<Record<string, string>> = {
@@ -70,17 +76,53 @@ function countBySeverity(findings: readonly Finding[], severity: string): number
   return findings.filter((finding) => finding.severity === severity).length;
 }
 
-/** The review at a glance. Counts come from the stored findings; nothing here is estimated. */
-function SummaryStrip(props: { readonly review: ReviewDetails }): ReactNode {
+/**
+ * The facts of the review: what was reviewed, how it went, and how much was found. Counts come
+ * from the stored findings; nothing here is estimated.
+ */
+function ReviewFacts(props: { readonly review: ReviewDetails }): ReactNode {
   const { review } = props;
+  const { repository } = review;
   return (
-    <section aria-label="Summary">
-      <dl className="summary">
+    <section aria-label="Summary" className="review-facts">
+      <dl className="fact-grid">
+        <div className="fact-wide">
+          <dt>Repository</dt>
+          <dd className="mono">
+            <Link to={`/repositories/${repository.id}`}>
+              {repository.owner}/{repository.name}
+            </Link>
+          </dd>
+        </div>
+        <div>
+          <dt>Pull request</dt>
+          <dd className="mono">
+            <ExternalLink href={pullRequestUrl(repository, review.pullRequestNumber)}>
+              #{review.pullRequestNumber}
+            </ExternalLink>
+          </dd>
+        </div>
+        <div>
+          <dt>Commit</dt>
+          <dd>
+            {review.headSha === null ? (
+              "Not known: the review failed before the pull request was read."
+            ) : (
+              <ExternalLink href={commitUrl(repository, review.headSha)}>
+                <code>{shortCommit(review.headSha)}</code>
+              </ExternalLink>
+            )}
+          </dd>
+        </div>
         <div>
           <dt>Outcome</dt>
           <dd>
             <StatusBadge status={review.status} />
           </dd>
+        </div>
+        <div>
+          <dt>Time taken</dt>
+          <dd>{formatDuration(review.durationMs)}</dd>
         </div>
         {review.status === "completed"
           ? SEVERITIES.map((severity) => (
@@ -88,14 +130,14 @@ function SummaryStrip(props: { readonly review: ReviewDetails }): ReactNode {
                 <dt>
                   <SeverityBadge severity={severity} />
                 </dt>
-                <dd className="summary-count">{countBySeverity(review.findings, severity)}</dd>
+                <dd className="fact-count">{countBySeverity(review.findings, severity)}</dd>
               </div>
             ))
           : null}
         {review.aiReview === null ? null : (
           <div>
             <dt>AI suggestions</dt>
-            <dd className="summary-count">{review.aiReview.findingCount}</dd>
+            <dd className="fact-count">{review.aiReview.findingCount}</dd>
           </div>
         )}
       </dl>
@@ -134,14 +176,62 @@ function describeLocation(finding: Finding): string | undefined {
   return finding.line === null ? finding.filePath : `${finding.filePath}:${finding.line}`;
 }
 
-/** The findings, most severe first, as links that select one. The address keeps the selection. */
+/** The value of `?finding=` that means that no finding is open. */
+const NONE_OPEN = "none";
+
+/** One finding: a row that opens to its explanation. The address keeps which one is open. */
+function FindingRow(props: {
+  readonly finding: Finding;
+  readonly number: number;
+  readonly isOpen: boolean;
+}): ReactNode {
+  const { finding, number, isOpen } = props;
+  const navigate = useNavigate();
+  const isDrawn = usePresence(isOpen);
+  const panelId = useId();
+
+  const closeInstead = (event: MouseEvent): void => {
+    // The link leads to this finding, so that it can be copied; once open, pressing it closes.
+    if (isOpen && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      event.preventDefault();
+      void navigate(`?finding=${NONE_OPEN}`, { replace: true, preventScrollReset: true });
+    }
+  };
+
+  return (
+    <li>
+      <Link
+        className="finding-row"
+        to={`?finding=${number}`}
+        replace
+        preventScrollReset
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        aria-current={isOpen ? "true" : undefined}
+        onClick={closeInstead}
+      >
+        <Icon name="chevron" />
+        <code>{finding.ruleId}</code>
+        <span className="finding-message">{finding.message}</span>
+        {finding.filePath === null ? null : (
+          <span className="finding-path">{describeLocation(finding)}</span>
+        )}
+      </Link>
+      <div id={panelId} className="finding-panel" aria-hidden={!isOpen} inert={!isOpen}>
+        <div className="finding-clip">{isDrawn ? <FindingDetail finding={finding} /> : null}</div>
+      </div>
+    </li>
+  );
+}
+
+/** The findings, most severe first, grouped by severity. */
 function FindingList(props: {
   readonly findings: readonly Finding[];
-  readonly selected: number;
+  readonly open: number | undefined;
 }): ReactNode {
   const groups = [...SEVERITIES, "other"] as const;
   return (
-    <nav aria-label="Findings" className="finding-list">
+    <div className="finding-list">
       {groups.map((group) => {
         const entries = props.findings
           .map((finding, index) => ({ finding, index }))
@@ -152,33 +242,25 @@ function FindingList(props: {
           return null;
         }
         return (
-          <div key={group}>
+          <div key={group} className="finding-group">
             <h3>
               {group === "other" ? "Other" : <SeverityBadge severity={group} />}
               <span className="count">{entries.length}</span>
             </h3>
             <ul>
               {entries.map(({ finding, index }) => (
-                <li key={index}>
-                  <Link
-                    to={`?finding=${index + 1}`}
-                    replace
-                    preventScrollReset
-                    aria-current={index === props.selected ? "true" : undefined}
-                  >
-                    <code>{finding.ruleId}</code>
-                    <span className="finding-list-message">{finding.message}</span>
-                    {finding.filePath === null ? null : (
-                      <span className="finding-list-path">{describeLocation(finding)}</span>
-                    )}
-                  </Link>
-                </li>
+                <FindingRow
+                  key={index}
+                  finding={finding}
+                  number={index + 1}
+                  isOpen={index === props.open}
+                />
               ))}
             </ul>
           </div>
         );
       })}
-    </nav>
+    </div>
   );
 }
 
@@ -190,8 +272,23 @@ const COPY_LABELS: Readonly<Record<CopyState, string>> = {
   failed: "Could not copy",
 };
 
+/** How long the button says what happened before it offers to copy again. */
+const COPY_STATUS_MS = 1_500;
+
 function CopyPathButton(props: { readonly path: string }): ReactNode {
   const [state, setState] = useState<CopyState>("idle");
+  useEffect(() => {
+    if (state === "idle") {
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setState("idle");
+    }, COPY_STATUS_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [state]);
+
   const copy = (): void => {
     navigator.clipboard.writeText(props.path).then(
       () => {
@@ -203,10 +300,10 @@ function CopyPathButton(props: { readonly path: string }): ReactNode {
     );
   };
   return (
-    <button type="button" className="button button-quiet" onClick={copy}>
-      <Icon name="copy" />
+    <Button variant="quiet" onClick={copy}>
+      <Icon name={state === "copied" ? "check" : "copy"} />
       <span aria-live="polite">{COPY_LABELS[state]}</span>
-    </button>
+    </Button>
   );
 }
 
@@ -214,17 +311,18 @@ function FindingDetail(props: { readonly finding: Finding }): ReactNode {
   const { finding } = props;
   return (
     <article className="finding-detail" aria-label="Selected finding">
+      {/* The open row shows the rule and the message, so here they are for screen readers. */}
       <p className="finding-meta">
         <SeverityBadge severity={finding.severity} />
-        <code>{finding.ruleId}</code>
+        <code className="visually-hidden">{finding.ruleId}</code>
         <SourceLabel source="rule" />
       </p>
-      <h3>{finding.message}</h3>
+      <h4 className="visually-hidden">{finding.message}</h4>
 
       <dl className="facts">
         <div>
           <dt>Location</dt>
-          <dd>
+          <dd className="finding-place">
             {finding.filePath === null ? (
               "The pull request as a whole"
             ) : (
@@ -233,8 +331,7 @@ function FindingDetail(props: { readonly finding: Finding }): ReactNode {
                   <code>{finding.filePath}</code>
                   {finding.line === null ? "" : `, line ${finding.line}`}
                 </span>
-                {/* A new key resets the button when another finding is selected. */}
-                <CopyPathButton key={finding.filePath} path={finding.filePath} />
+                <CopyPathButton path={finding.filePath} />
               </>
             )}
           </dd>
@@ -268,26 +365,23 @@ function FindingDetail(props: { readonly finding: Finding }): ReactNode {
   );
 }
 
-function Findings(props: { readonly review: ReviewDetails }): ReactNode {
-  const { findings } = props.review;
+function Findings(props: { readonly findings: readonly Finding[] }): ReactNode {
+  const { findings } = props;
   const [search] = useSearchParams();
-  // The address counts from 1; anything that is not a finding of this review selects the first.
-  const requested = Number(search.get("finding")) - 1;
-  const selected = Number.isInteger(requested) && findings[requested] !== undefined ? requested : 0;
-  const finding = findings[selected];
+  // The address counts from 1; anything that is not a finding of this review opens the first.
+  const asked = search.get("finding");
+  const requested = Number(asked) - 1;
+  const first = findings[requested] === undefined ? 0 : requested;
 
   return (
-    <section aria-labelledby="findings-heading">
+    <section aria-labelledby="findings-heading" className="stack">
       <h2 id="findings-heading">
         Findings from deterministic rules <span className="count">{findings.length}</span>
       </h2>
-      {finding === undefined ? (
-        <p className="quiet-result">No findings from the enabled checks.</p>
+      {findings.length === 0 ? (
+        <EmptyState title="No findings from the enabled checks." />
       ) : (
-        <div className="review-panels">
-          <FindingList findings={findings} selected={selected} />
-          <FindingDetail finding={finding} />
-        </div>
+        <FindingList findings={findings} open={asked === NONE_OPEN ? undefined : first} />
       )}
     </section>
   );
@@ -349,38 +443,24 @@ function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
   );
 }
 
+const RULE_COLUMNS: readonly Column<RuleExecution>[] = [
+  { header: "Rule", cell: (rule) => <code>{rule.ruleId}</code> },
+  { header: "Version", cell: (rule) => rule.ruleVersion },
+  { header: "Result", cell: (rule) => rule.status },
+  { header: "Findings", isNumber: true, cell: (rule) => rule.findingCount },
+  { header: "Time", isNumber: true, cell: (rule) => formatDuration(rule.durationMs) },
+];
+
 function RuleTable(props: { readonly rules: readonly RuleExecution[] }): ReactNode {
   return (
-    <details className="disclosure">
-      <summary>Rules that ran ({props.rules.length})</summary>
-      <div className="table-wrap">
-        <table>
-          <caption className="visually-hidden">Rules that ran in this review</caption>
-          <thead>
-            <tr>
-              <th scope="col">Rule</th>
-              <th scope="col">Version</th>
-              <th scope="col">Result</th>
-              <th scope="col">Findings</th>
-              <th scope="col">Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {props.rules.map((rule) => (
-              <tr key={rule.ruleId}>
-                <td>
-                  <code>{rule.ruleId}</code>
-                </td>
-                <td>{rule.ruleVersion}</td>
-                <td>{rule.status}</td>
-                <td>{rule.findingCount}</td>
-                <td>{formatDuration(rule.durationMs)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
+    <Disclosure title={`Rules that ran (${props.rules.length})`}>
+      <DataTable
+        caption="Rules that ran in this review"
+        columns={RULE_COLUMNS}
+        rows={props.rules}
+        rowKey={(rule) => rule.ruleId}
+      />
+    </Disclosure>
   );
 }
 
@@ -389,39 +469,30 @@ function ReviewContent(props: { readonly review: ReviewDetails }): ReactNode {
   const { repository } = review;
   const pullRequest = pullRequestUrl(repository, review.pullRequestNumber);
   return (
-    <div className="review">
-      <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link to="/repositories">Repositories</Link>
-        <span aria-hidden="true">/</span>
-        <Link to={`/repositories/${repository.id}`}>
-          {repository.owner}/{repository.name}
-        </Link>
-      </nav>
+    <>
+      <Breadcrumb
+        items={[
+          { to: "/repositories", label: "Repositories" },
+          {
+            to: `/repositories/${repository.id}`,
+            label: `${repository.owner}/${repository.name}`,
+          },
+        ]}
+      />
       <PageHeader
         title={`Pull request #${review.pullRequestNumber}`}
         description={
           <>
-            Reviewed <Timestamp iso={review.startedAt} /> in {formatDuration(review.durationMs)}
-            {review.headSha === null ? (
-              ". The commit is not known: the review failed before the pull request was read."
-            ) : (
-              <>
-                {" at commit "}
-                <ExternalLink href={commitUrl(repository, review.headSha)}>
-                  <code>{shortCommit(review.headSha)}</code>
-                </ExternalLink>
-                .
-              </>
-            )}
+            Reviewed <Timestamp iso={review.startedAt} />.
           </>
         }
         {...(pullRequest === undefined
           ? {}
           : {
               action: (
-                <ExternalLink className="button button-primary" href={pullRequest}>
+                <ButtonLink variant="primary" href={pullRequest} isExternal>
                   Open on GitHub <Icon name="external" />
-                </ExternalLink>
+                </ButtonLink>
               ),
             })}
       />
@@ -435,12 +506,18 @@ function ReviewContent(props: { readonly review: ReviewDetails }): ReactNode {
         </Notice>
       )}
       <OutcomeNotice review={review} />
-      <SummaryStrip review={review} />
 
-      {review.status === "completed" ? <Findings review={review} /> : null}
-      {review.aiReview === null ? null : <AiSection aiReview={review.aiReview} />}
-      {review.rules.length === 0 ? null : <RuleTable rules={review.rules} />}
-    </div>
+      <div className="review-layout">
+        <ReviewFacts review={review} />
+        {review.status === "completed" || review.aiReview !== null || review.rules.length > 0 ? (
+          <div className="review-main">
+            {review.status === "completed" ? <Findings findings={review.findings} /> : null}
+            {review.aiReview === null ? null : <AiSection aiReview={review.aiReview} />}
+            {review.rules.length === 0 ? null : <RuleTable rules={review.rules} />}
+          </div>
+        ) : null}
+      </div>
+    </>
   );
 }
 
@@ -451,7 +528,7 @@ export function ReviewPage(): ReactNode {
     `review:${reviewId}`,
   );
   return (
-    <Loaded resource={resource} loadingLabel="Loading the review…" onRetry={reload}>
+    <Loaded resource={resource} loadingLabel="Loading the review…" shape="review" onRetry={reload}>
       {(review) => <ReviewContent review={review} />}
     </Loaded>
   );

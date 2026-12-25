@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { SIGN_IN_PATH } from "../api/client.js";
-import { Notice } from "../components/common.js";
+import { ButtonLink } from "../components/button.js";
+import { Notice, SplitSection } from "../components/common.js";
 import { DataHandling } from "../components/data-handling.js";
-import { Icon } from "../components/icon.js";
 
 /**
  * What a visitor who is not signed in sees, at every address: what PR Buddy does, how to start,
@@ -18,47 +18,59 @@ export function LandingPage(props: {
   const canInstall = installUrl !== undefined;
 
   return (
-    <main className="landing">
-      <span className="brand">
-        <Icon name="brand" />
-        PR Buddy
-      </span>
-      <h1>Pull request review that shows its evidence</h1>
-      <p className="landing-lead">
-        PR Buddy checks each pull request with fixed rules and keeps one comment on it up to date.
-        It never merges, approves or changes code.
-      </p>
+    <>
+      <div className="hero">
+        <h1>Pull request review that shows its evidence</h1>
+        <p className="hero-lead">
+          PR Buddy checks each pull request with fixed rules and keeps one comment on it up to date.
+          It never merges, approves or changes code.
+        </p>
 
-      {search.get("sign-in") === "failed" ? (
-        <Notice tone="danger" title="Sign-in did not complete" isAlert>
-          <p>
-            GitHub did not confirm the sign-in, or it took longer than ten minutes. Nothing was
-            saved. Start again with the sign-in button below.
-          </p>
-        </Notice>
-      ) : null}
-
-      <div className="landing-actions">
-        {canInstall ? (
-          <a className="button button-primary" href={installUrl}>
-            Install on GitHub
-          </a>
+        {search.get("sign-in") === "failed" ? (
+          <Notice tone="danger" title="Sign-in did not complete" announce="alert">
+            <p>
+              GitHub did not confirm the sign-in, or it took longer than ten minutes. Nothing was
+              saved. Start again with the sign-in button below.
+            </p>
+          </Notice>
         ) : null}
-        <a
-          className={canInstall ? "button button-secondary" : "button button-primary"}
-          href={SIGN_IN_PATH}
-        >
-          Sign in with GitHub
-        </a>
-      </div>
-      <p className="hint">
-        {canInstall
-          ? "New here? Install the app first. Already installed? Sign in to see its reviews."
-          : "Sign in to see the reviews of the repositories where the app is installed."}
-      </p>
 
-      <section aria-labelledby="start-heading">
-        <h2 id="start-heading">How to start</h2>
+        <div className="hero-actions">
+          {canInstall ? (
+            <ButtonLink variant="primary" href={installUrl}>
+              Install on GitHub
+            </ButtonLink>
+          ) : null}
+          <ButtonLink variant={canInstall ? "secondary" : "primary"} href={SIGN_IN_PATH}>
+            Sign in with GitHub
+          </ButtonLink>
+        </div>
+        <p className="hint">
+          {canInstall
+            ? "New here? Install the app first. Already installed? Sign in to see its reviews."
+            : "Sign in to see the reviews of the repositories where the app is installed."}
+        </p>
+      </div>
+
+      <div className="statements">
+        <div>
+          <h2>Fixed rules, with evidence</h2>
+          <p>Each pull request is checked with fixed rules, and the review shows its evidence.</p>
+        </div>
+        <div>
+          <h2>One comment, kept up to date</h2>
+          <p>
+            Open or update a pull request in one of your repositories, and PR Buddy comments on it
+            shortly after.
+          </p>
+        </div>
+        <div>
+          <h2>Never merges, approves or changes code</h2>
+          <p>GitHub shows the exact permissions before you confirm.</p>
+        </div>
+      </div>
+
+      <SplitSection id="start-heading" title="How to start">
         <ol className="steps">
           <li>
             <strong>Install the app</strong> on your account or organisation and choose the
@@ -78,10 +90,9 @@ export function LandingPage(props: {
             findings and marked as not verified.
           </li>
         </ol>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="data-heading">
-        <h2 id="data-heading">What it stores</h2>
+      <SplitSection id="data-heading" title="What it stores">
         <DataHandling />
         <p className="hint">
           Code is sent to an AI provider only for a repository that opted in, and only to the
@@ -90,10 +101,9 @@ export function LandingPage(props: {
         <p>
           <Link to="/privacy">Privacy and data: the full account, and who runs this service</Link>
         </p>
-      </section>
+      </SplitSection>
 
-      <section aria-labelledby="share-heading">
-        <h2 id="share-heading">What GitHub shares when you sign in</h2>
+      <SplitSection id="share-heading" title="What GitHub shares when you sign in">
         <ul className="bullets">
           <li>Your GitHub login and ID, to show who is signed in.</li>
           <li>
@@ -105,7 +115,7 @@ export function LandingPage(props: {
           PR Buddy keeps no GitHub token: it is used once during sign-in and dropped. Sessions end
           after eight hours.
         </p>
-      </section>
-    </main>
+      </SplitSection>
+    </>
   );
 }

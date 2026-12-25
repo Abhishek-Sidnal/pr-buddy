@@ -220,6 +220,26 @@ describe("the theme preference", () => {
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
   });
 
+  it("lets the old colours fade into the new ones where the browser can", () => {
+    const fades: string[] = [];
+    vi.stubGlobal(
+      "document",
+      Object.assign(document, {
+        startViewTransition: (change: () => void) => {
+          fades.push("fade");
+          change();
+          return { ready: Promise.reject(new Error("skipped")) };
+        },
+      }),
+    );
+
+    saveThemePreference("dark");
+
+    expect(fades).toEqual(["fade"]);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    Reflect.deleteProperty(document, "startViewTransition");
+  });
+
   it("ignores a stored value that is not a theme", () => {
     window.localStorage.setItem("prbuddy.theme", "<script>");
 
