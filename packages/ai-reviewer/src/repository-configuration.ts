@@ -26,6 +26,12 @@ export const dependencySettingsSchema = z.strictObject({
   enabled: z.boolean().default(true),
 });
 
+/** The `codeScanning` section of a repository's configuration. Only runner mode acts on it. */
+export const codeScanningSettingsSchema = z.strictObject({
+  /** Whether GitHub is asked for the code scanning alerts of a pull request. */
+  enabled: z.boolean().default(false),
+});
+
 /** A repository's configuration file, as it was found at a commit. */
 export type ConfigurationLookup =
   | { readonly status: "found"; readonly text: string }
@@ -39,6 +45,8 @@ export interface RepositoryConfiguration {
   readonly isAiEnabled: boolean;
   /** Whether to ask GitHub for advisories about new dependency versions. On unless switched off. */
   readonly isDependencyCheckEnabled: boolean;
+  /** Whether to ask GitHub for code scanning alerts. Off unless switched on (D-137). */
+  readonly isCodeScanningEnabled: boolean;
   readonly mode: ReviewMode;
   /** Why the file was not used; empty when it was used, or when there is none. */
   readonly issues: readonly string[];
@@ -52,13 +60,23 @@ function splitConfiguration(config: unknown): {
   ai: unknown;
   review: unknown;
   dependencies: unknown;
+  codeScanning: unknown;
   engineConfig: unknown;
 } {
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
-    return { ai: undefined, review: undefined, dependencies: undefined, engineConfig: config };
+    return {
+      ai: undefined,
+      review: undefined,
+      dependencies: undefined,
+      codeScanning: undefined,
+      engineConfig: config,
+    };
   }
-  const { ai, review, dependencies, ...engineConfig } = config as Record<string, unknown>;
-  return { ai, review, dependencies, engineConfig };
+  const { ai, review, dependencies, codeScanning, ...engineConfig } = config as Record<
+    string,
+    unknown
+  >;
+  return { ai, review, dependencies, codeScanning, engineConfig };
 }
 
 /** What is wrong with one section, each problem naming the setting it is about. */
@@ -88,6 +106,7 @@ export function parseRepositoryConfiguration(
     engine: defaultEngine,
     isAiEnabled: false,
     isDependencyCheckEnabled: true,
+    isCodeScanningEnabled: false,
     mode: "hosted",
     issues,
   });
@@ -106,16 +125,20 @@ export function parseRepositoryConfiguration(
     return useDefaults("The file is not valid JSON.");
   }
 
-  const { ai, review, dependencies, engineConfig } = splitConfiguration(config);
+  const { ai, review, dependencies, codeScanning, engineConfig } = splitConfiguration(config);
   const aiSettings = parseAiSettings(ai);
   const reviewSettings = reviewSettingsSchema.safeParse(review ?? {});
   const dependencySettings = dependencySettingsSchema.safeParse(dependencies ?? {});
+  const codeScanningSettings = codeScanningSettingsSchema.safeParse(codeScanning ?? {});
   const sectionIssues = [
     ...(aiSettings.ok ? [] : aiSettings.issues),
     ...(reviewSettings.success ? [] : describeSectionIssues("review", reviewSettings.error)),
     ...(dependencySettings.success
       ? []
       : describeSectionIssues("dependencies", dependencySettings.error)),
+    ...(codeScanningSettings.success
+      ? []
+      : describeSectionIssues("codeScanning", codeScanningSettings.error)),
   ];
 
   let engine: ReviewEngine;
@@ -127,13 +150,19 @@ export function parseRepositoryConfiguration(
     }
     throw error;
   }
-  if (!aiSettings.ok || !reviewSettings.success || !dependencySettings.success) {
+  if (
+    !aiSettings.ok ||
+    !reviewSettings.success ||
+    !dependencySettings.success ||
+    !codeScanningSettings.success
+  ) {
     return useDefaults(...sectionIssues);
   }
   return {
     engine,
     isAiEnabled: aiSettings.settings.enabled,
     isDependencyCheckEnabled: dependencySettings.data.enabled,
+    isCodeScanningEnabled: codeScanningSettings.data.enabled,
     mode: reviewSettings.data.mode,
     issues: [],
   };

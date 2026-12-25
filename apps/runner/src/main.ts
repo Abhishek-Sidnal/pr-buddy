@@ -25,7 +25,7 @@ function describeOutcome(outcome: RunOutcome): string {
         outcome.ai.kind === "asked"
           ? `AI review ${outcome.ai.review.status}`
           : `no AI review (${outcome.ai.reason})`;
-      return `Reviewed: ${String(outcome.result.findings.length)} finding(s); comment ${outcome.comment}; dependencies ${outcome.dependencies.kind}; ${asked}.`;
+      return `Reviewed: ${String(outcome.result.findings.length)} finding(s); comment ${outcome.comment}; dependencies ${outcome.dependencies.kind}; code scanning ${outcome.codeScanning.kind}; ${asked}.`;
     }
   }
 }

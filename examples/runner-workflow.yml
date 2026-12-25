@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Only to list GitHub code scanning alerts, with "codeScanning": { "enabled": true } in
+  # .github/pr-buddy.json. See docs/RUNNER.md, section 11.
+  # security-events: read
 
 # A newer push replaces an older run of the same pull request.
 concurrency:

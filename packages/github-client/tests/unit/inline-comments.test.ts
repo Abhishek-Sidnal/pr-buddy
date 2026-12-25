@@ -206,6 +206,7 @@ function fakeClient(existing: ReviewComment[]): { client: RepositoryClient; reco
     findOwnComment: unsupported,
     getOwnComment: unsupported,
     compareDependencies: () => Promise.resolve({ advisories: [], isIncomplete: false }),
+    listCodeScanningAlerts: unsupported,
     compareCommits: unsupported,
     createComment: unsupported,
     updateComment: unsupported,

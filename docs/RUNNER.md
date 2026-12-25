@@ -52,10 +52,11 @@ select runner mode.
 
 ## 3. Permissions
 
-| Permission             | Why                                                                                |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `contents: read`       | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
-| `pull-requests: write` | To read the pull request and write the comment                                     |
+| Permission              | Why                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `contents: read`        | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
+| `pull-requests: write`  | To read the pull request and write the comment                                     |
+| `security-events: read` | Only for code scanning alerts, if you switch them on (section 11)                  |
 
 No other permission is needed. Do not use `pull_request_target`: the Action refuses to run on
 it, because that event gives a repository's secrets to a run that handles code from a fork.
@@ -102,6 +103,7 @@ say that nothing is left.
 | Line comments for rule findings | Yes                      | No                     |
 | AI review                       | Optional, the diff only  | Optional, with reading |
 | Advisories about dependencies   | No                       | Yes (section 10)       |
+| Code scanning alerts            | No                       | Optional (section 11)  |
 | History and dashboard           | Yes                      | No                     |
 | Runs where                      | The service              | The repository's CI    |
 
@@ -275,3 +277,31 @@ and a link to the advisory. It is GitHub's data, labelled as such, and not a rul
 - At most 20 advisories are listed; the rest are counted.
 - It says that a version is affected, not that your project uses the affected part. No advisory
   listed does not mean that a version is safe.
+
+## 11. Code scanning alerts
+
+Built, and not yet tried with a real alert. If the repository runs CodeQL, Semgrep or another scanner
+that uploads its results to GitHub code scanning, PR Buddy can list the open alerts for the pull
+request beside its own review. It runs no scanner itself. **Off by default.** To turn it on:
+
+1. In `.github/pr-buddy.json` on the default branch: `"codeScanning": { "enabled": true }`.
+2. In PR Buddy's workflow, under `permissions`: `security-events: read`.
+
+For each alert the comment and the job summary show the severity, rule, tool, file, line and a link.
+The alert's message is not copied: follow the link. Only alerts on lines of the pull request's diff
+are listed, at most 20; the others are counted. An alert may be older than the pull request: GitHub
+does not say which ones it introduced.
+
+- **Timing.** PR Buddy does not wait for the scanner. It shows what GitHub has at that moment, says
+  whether that is about the reviewed commit, and says so if there is no analysis yet. A commit PR
+  Buddy has commented on is not reviewed again, so results that arrive later appear only after the
+  next push. Without a comment, running the job again asks again. To have them in
+  time, put PR Buddy in the scanner's workflow and let its job wait: `needs: <the scanner's job>`,
+  with `if: ${{ !cancelled() }}` so that it also runs when the scanner fails.
+- **Who can see it.** GitHub shows annotations on a pull request to everyone who can read it, and the
+  list of all alerts only to people with write access. A comment is for everyone who can read the pull
+  request: it lists alerts on the diff, and gives only the number of the others.
+- **Where it works:** public repositories, and private ones with GitHub Code Security or Advanced
+  Security. If GitHub refuses, for example because the permission is missing, the comment carries
+  one note and the review is otherwise unchanged.
+- **Upgrade first**, as in section 10: an older version calls a file with this setting invalid.

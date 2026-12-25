@@ -431,6 +431,7 @@ function fakeClient(comments: StoredComment[]): RepositoryClient {
     getOwnComment: unsupported,
     compareCommits: unsupported,
     compareDependencies: unsupported,
+    listCodeScanningAlerts: unsupported,
     listOwnReviewComments: unsupported,
     createReviewWithComments: unsupported,
     deleteReviewComment: unsupported,

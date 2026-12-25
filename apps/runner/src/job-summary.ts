@@ -6,10 +6,17 @@ import {
   type ToolLoopStop,
   type ToolReview,
 } from "@pr-buddy/ai-reviewer";
-import { escapeMarkdown, inlineCode, renderAdvisorySection } from "@pr-buddy/github-client";
+import {
+  describeCodeScanning,
+  escapeMarkdown,
+  inlineCode,
+  renderAdvisorySection,
+  renderCodeScanningSection,
+} from "@pr-buddy/github-client";
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
+import type { CodeScanningOutcome } from "./code-scanning-step.js";
 import type { DependencyOutcome } from "./dependency-step.js";
 import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
 import { describeEarlier, earlierNotes } from "./earlier/earlier-text.js";
@@ -191,6 +198,25 @@ function describeDependencies(outcome: DependencyOutcome): string[] {
   }
 }
 
+/** What GitHub code scanning had, in sections of Markdown. */
+function describeAlerts(outcome: CodeScanningOutcome): string[] {
+  if (outcome.kind === "disabled") {
+    return [
+      `GitHub code scanning was not asked for alerts: ${inlineCode(CONFIGURATION_PATH)} on the base branch does not turn that on (${inlineCode('"codeScanning": { "enabled": true }')}).`,
+    ];
+  }
+  const { alerts } = outcome.summary;
+  return [
+    ...(alerts.length === 0 ? [] : [renderCodeScanningSection(alerts)]),
+    ...describeCodeScanning(outcome.summary),
+    ...(outcome.kind === "failed"
+      ? [
+          `The request ended with ${inlineCode(outcome.failure.errorName)}${outcome.failure.httpStatus === undefined ? "" : `; GitHub answered ${outcome.failure.httpStatus}`}.`,
+        ]
+      : []),
+  ];
+}
+
 function describeRepush(repush: RepushSize): string | undefined {
   switch (repush.kind) {
     case "first-review":
@@ -303,6 +329,9 @@ export function renderJobSummary(outcome: RunOutcome): string {
         }
       }
       for (const section of describeDependencies(outcome.dependencies)) {
+        lines.push("", section);
+      }
+      for (const section of describeAlerts(outcome.codeScanning)) {
         lines.push("", section);
       }
       for (const line of describeAi(outcome.ai)) {

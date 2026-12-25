@@ -1,11 +1,8 @@
 import { createReviewEngine, type ReviewResult } from "@pr-buddy/review-engine";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { DependencyAdvisory } from "../../src/api/dependency-review.js";
-import {
-  MAX_ADVISORY_LIST_LENGTH,
-  MAX_LISTED_ADVISORIES,
-  renderAdvisorySection,
-} from "../../src/output/render-advisories.js";
+import { MAX_LIST_LENGTH, MAX_LISTED_ENTRIES } from "../../src/output/bounded-list.js";
+import { renderAdvisorySection } from "../../src/output/render-advisories.js";
 import {
   renderReviewSummary,
   type DependencySummary,
@@ -51,10 +48,10 @@ describe("the section of advisories", () => {
 
   it("lists a limited number and counts the rest", () => {
     const section = renderAdvisorySection(
-      Array.from({ length: MAX_LISTED_ADVISORIES + 5 }, () => advisory()),
+      Array.from({ length: MAX_LISTED_ENTRIES + 5 }, () => advisory()),
     );
 
-    expect(section.match(/^- /gm)).toHaveLength(MAX_LISTED_ADVISORIES);
+    expect(section.match(/^- /gm)).toHaveLength(MAX_LISTED_ENTRIES);
     expect(section).toContain("_5 more advisories not shown._");
   });
 
@@ -62,7 +59,7 @@ describe("the section of advisories", () => {
     const longest = advisory({ name: "`".repeat(300), manifest: "`".repeat(1_000) });
     const section = renderAdvisorySection(Array.from({ length: 50 }, () => longest));
 
-    expect(section.length).toBeLessThan(MAX_ADVISORY_LIST_LENGTH + 1_000);
+    expect(section.length).toBeLessThan(MAX_LIST_LENGTH + 1_000);
     expect(section).toMatch(/^- /m);
     expect(section).toMatch(/_4\d more advisories not shown\._/);
   });

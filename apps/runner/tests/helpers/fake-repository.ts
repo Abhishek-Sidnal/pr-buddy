@@ -1,4 +1,5 @@
 import type {
+  CodeScanningReport,
   DependencyComparison,
   FileChange,
   FileLookup,
@@ -56,6 +57,8 @@ export class FakeRepository {
   readonly comparisons = new Map<string, readonly FileChange[]>();
   /** What GitHub says about the pull request's dependencies. */
   dependencies: DependencyComparison = { advisories: [], isIncomplete: false };
+  /** What GitHub code scanning has for the pull request. */
+  codeScanning: CodeScanningReport = { tools: [], alerts: [], isIncomplete: false };
   /** Every call, in order, as "method" or "method argument". */
   readonly calls: string[] = [];
   /** Makes a method fail: the error is thrown each time it is called. */
@@ -128,6 +131,10 @@ export class FakeRepository {
     compareDependencies: (baseSha, headSha) => {
       this.#enter("compareDependencies", `${baseSha}...${headSha}`);
       return Promise.resolve(this.dependencies);
+    },
+    listCodeScanningAlerts: (number, headSha) => {
+      this.#enter("listCodeScanningAlerts", `${String(number)} ${headSha}`);
+      return Promise.resolve(this.codeScanning);
     },
     createComment: (_number, body) => {
       this.#enter("createComment");

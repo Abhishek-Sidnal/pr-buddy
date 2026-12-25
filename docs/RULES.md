@@ -108,6 +108,19 @@ check. PR Buddy asks GitHub which dependency versions the pull request adds or c
 published advisory, and lists them in their own section. This is not a rule: `rules` and
 `report` do not apply to it. What it needs and shows: [RUNNER.md](RUNNER.md), section 10.
 
+### Code scanning alerts
+
+```json
+{
+  "codeScanning": { "enabled": true }
+}
+```
+
+Off by default, and **in runner mode only**: the hosted service accepts the setting and does not
+ask. PR Buddy lists the open alerts GitHub code scanning has for the pull request, in their own
+section. These are not rules: `rules` and `report` do not apply to them. The workflow needs one more
+permission: [RUNNER.md](RUNNER.md), section 11.
+
 ### Glob patterns
 
 Options that select files take glob patterns matched against the path from the repository root,

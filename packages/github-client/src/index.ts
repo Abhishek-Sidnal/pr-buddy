@@ -28,6 +28,11 @@ export {
   type OctokitClientOptions,
   type WorkflowClientOptions,
 } from "./api/octokit-client.js";
+export type {
+  CodeScanningAlert,
+  CodeScanningReport,
+  CodeScanningTool,
+} from "./api/code-scanning.js";
 export type { DependencyAdvisory, DependencyComparison } from "./api/dependency-review.js";
 export {
   DEFAULT_RETRY,
@@ -58,6 +63,11 @@ export {
   type PublishOptions,
 } from "./output/publish-summary.js";
 export { renderAdvisorySection } from "./output/render-advisories.js";
+export {
+  describeCodeScanning,
+  renderCodeScanningSection,
+  type CodeScanningSummary,
+} from "./output/render-code-scanning.js";
 export { escapeMarkdown, inlineCode } from "./output/markdown.js";
 export {
   fingerprintOf,

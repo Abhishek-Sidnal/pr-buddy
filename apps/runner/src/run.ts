@@ -16,6 +16,7 @@ import {
 import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
+import { runCodeScanningStep, type CodeScanningOutcome } from "./code-scanning-step.js";
 import { runDependencyStep, type DependencyOutcome } from "./dependency-step.js";
 import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
 import { toReviewFinding } from "./earlier/earlier-finding.js";
@@ -67,6 +68,8 @@ export type RunOutcome =
       readonly dependencies: DependencyOutcome;
       /** What became of the AI suggestions of earlier reviews. */
       readonly earlier: EarlierOutcome;
+      /** What GitHub code scanning had for the pull request at the time of the run. */
+      readonly codeScanning: CodeScanningOutcome;
       readonly isFromFork: boolean;
       /** Files left out because their paths could not be handled safely. */
       readonly skippedFileCount: number;
@@ -213,6 +216,15 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     earlier: toLookAt.map(({ finding }) => toReviewFinding(finding)),
   });
 
+  // Alerts other tools uploaded to GitHub code scanning. Asked for last, because the scanner may
+  // still be running; nothing waits for it, and nothing here fails the review.
+  const codeScanning = await runCodeScanningStep(
+    client,
+    configuration.isCodeScanningEnabled,
+    pullRequest,
+    parseReviewContext(context).files,
+  );
+
   // A push may have arrived while the rules ran. Its own run reviews it; publishing this result
   // would put findings for an old commit under the new one.
   const latest = await client.getPullRequest(pullRequestNumber);
@@ -267,6 +279,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
         }),
     reservedLength: closingLines.length,
     extraNotes: [...aiCommentNotes(ai), ...earlierNotes(earlier)],
+    ...(codeScanning.kind === "disabled" ? {} : { codeScanning: codeScanning.summary }),
   });
   // These go last, after anything a pull request could have put into the text above.
   const body = `${summary}\n\n${closingLines}\n`;
@@ -278,6 +291,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
       createIfMissing:
         result.findings.length > 0 ||
         advisories.length > 0 ||
+        (codeScanning.kind === "checked" && codeScanning.summary.alerts.length > 0) ||
         (ai.kind === "asked" && ai.review.findings.length > 0),
     });
   } catch (error) {
@@ -298,6 +312,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     ai,
     dependencies: advisoryCheck,
     earlier,
+    codeScanning,
     isFromFork: pullRequest.isFromFork,
     skippedFileCount,
     omittedPatchCount,

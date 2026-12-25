@@ -58,10 +58,17 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   `"dependencies": { "enabled": false }` in `.github/pr-buddy.json` switches it off. It has not yet
   been tried against GitHub's real endpoint. See `docs/RUNNER.md`, section 10.
 
+- **Code scanning alerts, in runner mode.** For repositories whose scanners upload to GitHub code
+  scanning, the summary comment and the job summary can list the open alerts on the lines of a pull
+  request's diff, and say which commit was analysed. Off by default: it needs
+  `"codeScanning": { "enabled": true }` in `.github/pr-buddy.json` and `security-events: read` in the
+  workflow. PR Buddy does not wait for a scanner. It has not yet been tried with a real alert. See
+  `docs/RUNNER.md`, section 11.
+
 ### Upgrade notes
 
-- Before adding a `dependencies` section, upgrade everything that reads the file: an older Action
-  or hosted service treats the whole file as invalid.
+- Before adding a `dependencies` or `codeScanning` section, upgrade everything that reads the file:
+  an older Action or hosted service treats the whole file as invalid.
 - A private repository without GitHub Code Security or Advanced Security gets a note in its
   comments that dependencies could not be checked, until the check is switched off.
 

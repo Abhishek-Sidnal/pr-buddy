@@ -1,6 +1,7 @@
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/rest";
 import { MAX_PATCH_LENGTH } from "@pr-buddy/review-engine";
+import { listCodeScanningAlerts } from "./code-scanning.js";
 import { compareDependencies } from "./dependency-review.js";
 import type {
   FileLookup,
@@ -238,6 +239,10 @@ function createRepositoryClient(
     compareDependencies: (baseSha, headSha) =>
       // Not retried: the check is an extra, and waiting for it would hold up the review.
       compareDependencies(octokit, { owner, repo, baseSha, headSha }),
+
+    listCodeScanningAlerts: (pullRequestNumber, headSha) =>
+      // Not retried, for the same reason.
+      listCodeScanningAlerts(octokit, { owner, repo, pullRequestNumber, headSha }),
 
     async createComment(pullRequestNumber, body) {
       await call(() =>
