@@ -1,5 +1,6 @@
 import type { Octokit } from "@octokit/rest";
 import { z } from "zod";
+import { createBoundedGet, UnusableAnswerError } from "./bounded-request.js";
 
 /** Longest wait for all pages of one comparison together. The review goes on without it. */
 export const DEPENDENCY_REVIEW_TIMEOUT_MS = 10_000;
@@ -10,6 +11,8 @@ export const MAX_DEPENDENCY_CHANGES = 3_000;
 /** Pages requested for one comparison. */
 export const MAX_DEPENDENCY_PAGES = 20;
 const PAGE_SIZE = 100;
+/** The start of the name of an error. */
+const SUBJECT = "DependencyReview";
 
 /** Advisories read for one dependency version. */
 const MAX_ADVISORIES_PER_CHANGE = 100;
@@ -65,41 +68,6 @@ export interface DependencyComparison {
   readonly advisories: readonly DependencyAdvisory[];
   /** True when a limit was reached, or a part of the reply could not be used. */
   readonly isIncomplete: boolean;
-}
-
-export type DependencyReviewFailure =
-  "DependencyReviewTimeout" | "DependencyReviewTooLarge" | "DependencyReviewUnreadable";
-
-/** Why GitHub's answer could not be used. It never carries any of that answer. */
-export class DependencyReviewError extends Error {
-  constructor(name: DependencyReviewFailure) {
-    super("GitHub's dependency comparison could not be used.");
-    this.name = name;
-  }
-}
-
-/** Reads a body as JSON, giving up as soon as it is longer than `maxBytes`. */
-async function readJson(
-  body: ReadableStream<Uint8Array>,
-  maxBytes: number,
-): Promise<{ value: unknown; byteLength: number }> {
-  const chunks: Uint8Array[] = [];
-  let byteLength = 0;
-  const reader = body.getReader();
-  for (let part = await reader.read(); !part.done; part = await reader.read()) {
-    byteLength += part.value.byteLength;
-    if (byteLength > maxBytes) {
-      await reader.cancel();
-      throw new DependencyReviewError("DependencyReviewTooLarge");
-    }
-    chunks.push(part.value);
-  }
-  try {
-    return { value: JSON.parse(Buffer.concat(chunks).toString("utf8")), byteLength };
-  } catch {
-    // A JSON error quotes the text it could not parse.
-    throw new DependencyReviewError("DependencyReviewUnreadable");
-  }
 }
 
 /** Collects advisories from pages of changes, within the limits. */
@@ -181,37 +149,25 @@ export async function compareDependencies(
   request: DependencyComparisonRequest,
 ): Promise<DependencyComparison> {
   const { owner, repo, baseSha, headSha } = request;
-  const signal = AbortSignal.timeout(request.timeoutMs ?? DEPENDENCY_REVIEW_TIMEOUT_MS);
+  const get = createBoundedGet(octokit, {
+    subject: SUBJECT,
+    timeoutMs: request.timeoutMs ?? DEPENDENCY_REVIEW_TIMEOUT_MS,
+    maxBytes: MAX_DEPENDENCY_RESPONSE_BYTES,
+  });
   const collector = createCollector();
-  let remainingBytes = MAX_DEPENDENCY_RESPONSE_BYTES;
 
   /** Reads one page. Resolves to whether GitHub says there is another. */
   async function readPage(page: number): Promise<boolean> {
-    const response = await octokit.request(
+    const { value, hasNext } = await get(
       "GET /repos/{owner}/{repo}/dependency-graph/compare/{basehead}",
-      {
-        owner,
-        repo,
-        basehead: `${baseSha}...${headSha}`,
-        per_page: PAGE_SIZE,
-        page,
-        // The body is handed over unread, so that its size can be limited while reading.
-        request: { signal, parseSuccessResponseBody: false },
-      },
+      { owner, repo, basehead: `${baseSha}...${headSha}`, per_page: PAGE_SIZE, page },
     );
-    const body: unknown = response.data;
-    if (!(body instanceof ReadableStream)) {
-      throw new DependencyReviewError("DependencyReviewUnreadable");
-    }
-    const { value, byteLength } = await readJson(body, remainingBytes);
-    remainingBytes -= byteLength;
     const changes = pageSchema.safeParse(value);
     if (!changes.success) {
-      throw new DependencyReviewError("DependencyReviewUnreadable");
+      throw new UnusableAnswerError(SUBJECT, "Unreadable");
     }
     collector.add(changes.data);
-    // Only whether there is a next page is taken from the header, never its address.
-    return response.headers.link?.includes('rel="next"') === true;
+    return hasNext;
   }
 
   for (let page = 1; page <= MAX_DEPENDENCY_PAGES; page += 1) {
@@ -222,7 +178,7 @@ export async function compareDependencies(
       if (page > 1) {
         return collector.finish(true);
       }
-      throw signal.aborted ? new DependencyReviewError("DependencyReviewTimeout") : error;
+      throw error;
     }
     if (!hasNext) {
       return collector.finish(false);

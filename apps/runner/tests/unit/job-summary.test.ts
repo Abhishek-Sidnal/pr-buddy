@@ -41,6 +41,7 @@ const reviewed = (overrides: Partial<Reviewed> = {}): Reviewed => ({
     unkeptCount: 0,
     isUnmatched: false,
   },
+  codeScanning: { kind: "disabled" },
   isFromFork: false,
   skippedFileCount: 0,
   omittedPatchCount: 0,

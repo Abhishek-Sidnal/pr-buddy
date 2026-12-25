@@ -3,13 +3,14 @@ import type {
   PullRequestSnapshot,
   RepositoryClient,
 } from "@pr-buddy/github-client";
+import { describeRequestFailure, type RequestFailure } from "./request-failure.js";
 
 /** What came of asking GitHub about the dependencies a pull request adds or changes to. */
 export type DependencyOutcome =
   /** The configuration at the base commit switches the check off. */
   | { readonly kind: "disabled" }
   /** No answer that could be used. The error is named and never quoted. */
-  | { readonly kind: "failed"; readonly errorName: string; readonly httpStatus?: number }
+  | ({ readonly kind: "failed" } & RequestFailure)
   | {
       readonly kind: "checked";
       readonly advisories: readonly DependencyAdvisory[];
@@ -30,12 +31,6 @@ export async function runDependencyStep(
     const comparison = await client.compareDependencies(pullRequest.baseSha, pullRequest.headSha);
     return { kind: "checked", ...comparison };
   } catch (error) {
-    const status =
-      typeof error === "object" && error !== null && "status" in error ? error.status : undefined;
-    return {
-      kind: "failed",
-      errorName: error instanceof Error ? error.name : "Error",
-      ...(typeof status === "number" ? { httpStatus: status } : {}),
-    };
+    return { kind: "failed", ...describeRequestFailure(error) };
   }
 }

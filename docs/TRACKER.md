@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,808 tests (engine 718, AI reviewer 322, GitHub client 330, runner 360, evaluation 55, API 740, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -336,6 +336,32 @@ every installation would have to accept that. Nothing was added (D-132).
 | How the endpoint pages, and what it counts per page      | Not documented. That it pages is taken from the source of GitHub's own action                |
 | How long it takes for a large lockfile                   | Not documented; ten seconds is a guess                                                       |
 | Right after a push, whether GitHub's graph is up to date | Not looked into. GitHub's action has an option to wait for snapshots; PR Buddy does not wait |
+
+### Code scanning alerts
+
+D-137 to D-139, awaiting the maintainer's review. Design: DESIGN-GITHUB.md, section 10B.
+
+| Task                                                                                         | Status |
+| -------------------------------------------------------------------------------------------- | ------ |
+| The alerts GitHub has for a pull request, read within limits; a section of its own           | ✅     |
+| Which commit was analysed, and saying so when there is no analysis                           | ✅     |
+| Runner mode: comment, job summary, `codeScanning.enabled` at the base commit, off by default | ✅     |
+| **Hosted mode: needs the maintainer's decision**                                             | ⬜     |
+
+Hosted mode would need the app to ask for **Code scanning alerts: read**, and **Contents: read** to
+recognise a merge commit. Every installation would have to accept that. Nothing was added (D-139).
+
+| Not verified                                                                            | Why                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A real alert or analysis**                                                            | None was read. Tests use a fake `fetch` shaped after GitHub's documentation. The one real answer seen is the `404` of a public repository without analyses, asked with a person's token |
+| That a workflow's `security-events: read` is enough                                     | From the documentation; no workflow was run                                                                                                                                             |
+| What GitHub answers when that permission is missing                                     | Expected `403`; any refusal but `404` gives the same note                                                                                                                               |
+| What `404` means in other cases                                                         | The documentation says only "Resource not found". It is always reported as "no analysis"                                                                                                |
+| That `pr` lists the analyses of both `merge` and `head` references                      | Not documented                                                                                                                                                                          |
+| The state of an alert that is closed on the default branch and open on the pull request | Not documented; one that is not open in either place is left out                                                                                                                        |
+| A pull request from a fork                                                              | Not documented for reading; GitHub says a fork's token may read                                                                                                                         |
+| How often line numbers of the merge commit differ from the diff's                       | Not measured                                                                                                                                                                            |
+| How long the requests take on a large repository                                        | Not documented; ten seconds is a guess                                                                                                                                                  |
 
 ## Milestone 6 — running it day to day
 

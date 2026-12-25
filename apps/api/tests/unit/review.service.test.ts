@@ -71,6 +71,15 @@ describe("reviewing a pull request", () => {
     expect(github.calls).not.toContain("compareDependencies");
   });
 
+  it("never asks for code scanning alerts, which the app has no permission for", async () => {
+    github.setConfiguration({ codeScanning: { enabled: true } });
+
+    await service.review(TRIGGER);
+
+    expect(github.calls).toContain("listPullRequestFiles");
+    expect(github.calls).not.toContain("listCodeScanningAlerts");
+  });
+
   it("posts nothing for a pull request with no findings", async () => {
     const outcome = await service.review(TRIGGER);
 

@@ -1370,6 +1370,58 @@ turns into noise, and an unbounded one could be kept alive by an edited comment.
 **Cost.** The number 10 is a judgement. An open problem can leave the comment without anyone having
 decided about it. A rebase loses the earlier review and, as before, is treated as a large push.
 
+### D-137 — Code scanning alerts are GitHub's, and are asked for only when switched on
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** PR Buddy does no static analysis of its own beyond its rules. Where a repository's
+scanners upload results to GitHub code scanning, runner mode can list the alerts GitHub has for the
+pull request. It is **off** until `"codeScanning": { "enabled": true }` is in the configuration at
+the base commit. Alerts have a section of their own, attributed to GitHub code scanning and the
+tool; they are not findings, are not counted as such, are not hidden by `report` thresholds, are
+not sent to a model and are not stored. Published are the tool, the rule's identifier, GitHub's
+severity, the state, the path and line, the alert's number, and a link built from the repository's
+own name and that number. The message, descriptions, help and addresses are dropped at parsing.
+**Why.** An alert's message is third-party text and can quote source (D-035). Unlike the dependency
+check (D-131), this one needs a permission most workflows do not grant, and most repositories
+have no scanner: on by default it would add a note about a failure to every comment.
+**Rejected.** On by default and silent on failure: silence after a failed check reads as "nothing
+found". Reading SARIF files from the checkout or an artifact: a second path to the same data,
+without GitHub's record of what was dismissed.
+
+### D-138 — PR Buddy reports what code scanning has now, and says of which commit
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Code scanning is asked once, as the last step before publishing. PR Buddy never waits
+or polls. It first lists the pull request's analyses. With none, it says that nothing is known, not
+that nothing was found. Otherwise it compares the newest analysis of each configuration with the
+reviewed commit. A workflow normally analyses GitHub's merge of the head into the base, so an
+analysed commit counts as the reviewed one if it is the head, or a commit of two parents of which
+the second is the head. The comment names the tools whose analysis is of the reviewed commit, of a
+different one, or of one that could not be told. Only open alerts on an added or context line of the
+diff are listed; the others are counted.
+**Why.** The scanner is another workflow and is often still running. The API does not say which
+alerts a pull request introduced, so PR Buddy does not say it either. A line of the diff is the
+strongest link that can be checked, and is also what GitHub shows as an annotation to everyone who
+can read the pull request; the list of all alerts needs write access. The section says that an alert
+may be older.
+**Rejected.** Waiting for the scanner: it holds a runner, and may wait for something that never
+comes. Subtracting the base branch's alerts to find the new ones: more requests, and wrong whenever
+the base was analysed at another commit.
+**Cost.** Line numbers of an analysis of the merge commit can differ from those of the diff when the
+base changed the same file since; such an alert is counted, or, rarely, listed for a neighbouring
+line. A commit with a comment is not reviewed again (D-109), so alerts that arrive later are not shown until the
+next push. Running PR Buddy after the scanner in one workflow avoids that; RUNNER.md shows how.
+
+### D-139 — Hosted mode does not ask for code scanning alerts
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The hosted service accepts the `codeScanning` section, so that one file is valid for
+both, and does nothing with it.
+**Why.** GitHub lists both endpoints under the repository permission **Code scanning alerts: read**,
+which the app does not have, and every installation would have to accept it. Telling the merge
+commit apart would also need **Contents: read** (D-132).
+**Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

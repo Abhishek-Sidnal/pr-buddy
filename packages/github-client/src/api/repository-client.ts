@@ -1,3 +1,4 @@
+import type { CodeScanningReport } from "./code-scanning.js";
 import type { DependencyComparison } from "./dependency-review.js";
 
 /** Identifies one repository as seen by one installation of the app. */
@@ -114,6 +115,12 @@ export interface RepositoryClient {
    * runner mode calls it (D-132). Rejects when GitHub gives no usable answer.
    */
   compareDependencies(baseSha: string, headSha: string): Promise<DependencyComparison>;
+  /**
+   * Asks GitHub which code scanning alerts are open on a pull request now, and which commit was
+   * analysed. Needs read access to code scanning alerts, which the GitHub App does not have:
+   * only runner mode calls it (D-139). Rejects when GitHub gives no usable answer.
+   */
+  listCodeScanningAlerts(pullRequestNumber: number, headSha: string): Promise<CodeScanningReport>;
   createComment(pullRequestNumber: number, body: string): Promise<void>;
   updateComment(commentId: number, body: string): Promise<void>;
   /** Lists the comments this app has placed on lines of the pull request. */

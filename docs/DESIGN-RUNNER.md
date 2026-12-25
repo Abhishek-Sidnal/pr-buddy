@@ -110,6 +110,7 @@ pull_request event in the repository's CI
   ├─ 4 rules            the same deterministic rules as the hosted service
   ├─ 4a dependencies    GitHub's advisories for the versions the change adds (D-130)
   ├─ 5 AI review        from phase 2: read-only tools over the checkout (sections 8, 9)
+  ├─ 5a code scanning   if switched on: the alerts GitHub has now, no waiting (D-138)
   ├─ 6 filter           code decides what is published (section 10)
   ├─ 7 publish          one summary comment; line comments if turned on (section 11)
   └─ 8 job summary      what was found, which gates stopped it, what failed, tokens used
@@ -147,13 +148,14 @@ comment, so a second run for the same commit runs the rules again and still publ
 **Events:** `pull_request` with `opened`, `synchronize`, `reopened` and `ready_for_review`.
 Never `pull_request_target`.
 
-| Phase | Workflow permission    | Why                                                    |
-| ----- | ---------------------- | ------------------------------------------------------ |
-| 1     | `contents: read`       | Read `.github/pr-buddy.json` at the base commit        |
-| 1     | `pull-requests: write` | Read the pull request and its files; write the comment |
-| 2     | (none added)           | The dependency check uses `contents: read`             |
-| 2     | (none added)           | The checkout uses `contents: read`                     |
-| 4     | `id-token: write`      | Only when reporting to a service is turned on          |
+| Phase | Workflow permission     | Why                                                    |
+| ----- | ----------------------- | ------------------------------------------------------ |
+| 1     | `contents: read`        | Read `.github/pr-buddy.json` at the base commit        |
+| 1     | `pull-requests: write`  | Read the pull request and its files; write the comment |
+| 2     | (none added)            | The dependency check uses `contents: read`             |
+| 2     | (none added)            | The checkout uses `contents: read`                     |
+| 2     | `security-events: read` | Only when code scanning alerts are switched on (D-137) |
+| 4     | `id-token: write`       | Only when reporting to a service is turned on          |
 
 No other permission is asked for, and none is widened to make a fork's pull request work.
 
@@ -370,6 +372,10 @@ people to assess.
   section of their own, apart from rules and AI, in the comment and in the job summary. They
   alone are enough for a comment to be posted. Limits: [DESIGN-GITHUB.md](DESIGN-GITHUB.md),
   section 10A.
+- **Code scanning alerts**, when switched on, have a section too: open alerts on lines of the diff,
+  attributed to GitHub code scanning and the tool, with notes on which commit was analysed. They
+  alone are enough for a comment; a missing analysis or a failure is not. Limits:
+  [DESIGN-GITHUB.md](DESIGN-GITHUB.md), section 10B.
 - **The marker names the head commit** that was reviewed. That is what the "same commit" gate
   reads, so running twice for one commit publishes once.
 - **Line comments for AI findings (phase 5)** are off unless the repository turns them on. Only
@@ -578,6 +584,8 @@ last column is filled in only by a real request.
 | The look at earlier suggestions fails           | They stay open, marked as not checked; the comment says so              |
 | The comment cannot be written                   | The job fails; the job summary still holds the result                   |
 | The dependency check fails                      | The review is published with one fixed note (D-131)                     |
+| Code scanning cannot be asked                   | The review is published with one fixed note (D-137)                     |
+| Code scanning has no analysis yet               | The comment, if there is one, says nothing is known (D-138)             |
 | A rule fails                                    | As in hosted mode: the others run and the failure is counted            |
 
 An AI problem never fails a review whose rules ran, as in hosted mode (D-048).

@@ -2,6 +2,12 @@ import { SEVERITIES, type ReviewFinding, type ReviewResult } from "@pr-buddy/rev
 import type { DependencyAdvisory } from "../api/dependency-review.js";
 import { escapeMarkdown, inlineCode } from "./markdown.js";
 import { countAdvisories, renderAdvisorySection } from "./render-advisories.js";
+import {
+  countAlerts,
+  describeCodeScanning,
+  renderCodeScanningSection,
+  type CodeScanningSummary,
+} from "./render-code-scanning.js";
 
 /** Hidden in every summary so PR Buddy can find its own comment again. */
 export const SUMMARY_MARKER = "<!-- pr-buddy:summary -->";
@@ -10,6 +16,7 @@ export const SUMMARY_MARKER = "<!-- pr-buddy:summary -->";
 const MAX_FINDINGS_LENGTH = 55_000;
 const SHORT_SHA_LENGTH = 7;
 const PERCENT = 100;
+const LIST_FORMAT = new Intl.ListFormat("en-GB");
 
 /** Facts about the review that are not findings but that a reader should know. */
 export interface SummaryNotes {
@@ -27,6 +34,8 @@ export interface SummaryNotes {
   readonly ai?: AiSummary;
   /** Present when GitHub was asked about the dependencies this pull request adds or changes to. */
   readonly dependencies?: DependencySummary;
+  /** Present when GitHub was asked for the code scanning alerts of this pull request. */
+  readonly codeScanning?: CodeScanningSummary;
   /** Present when an earlier review of this pull request left AI suggestions. */
   readonly earlierAi?: EarlierAiSummary;
   /** Characters the caller will add to the comment. Less room is then given to findings. */
@@ -87,24 +96,28 @@ function capitalize(word: string): string {
   return word.charAt(0).toUpperCase() + word.slice(1);
 }
 
-function renderHeadline(result: ReviewResult, advisoryCount: number): string {
+function renderHeadline(result: ReviewResult, advisoryCount: number, alertCount: number): string {
   const commit = inlineCode(result.pullRequest.headSha.slice(0, SHORT_SHA_LENGTH));
   const { total, bySeverity } = result.summary;
-  // Said here too: "No findings" alone above a list of advisories would mislead.
+  // Said here too: "No findings" alone above a list of advisories or alerts would mislead.
   const advisories =
     advisoryCount === 0
       ? ""
       : ` GitHub lists ${countAdvisories(advisoryCount)} for its dependencies, below.`;
+  const alerts =
+    alertCount === 0
+      ? ""
+      : ` GitHub code scanning has ${countAlerts(alertCount)} on lines of the diff, below.`;
   if (total === 0) {
     const ran = result.rules.filter((rule) => rule.status === "completed").length;
-    return `**No findings** for commit ${commit}. ${capitalize(plural(ran, "check"))} ran.${advisories}`;
+    return `**No findings** for commit ${commit}. ${capitalize(plural(ran, "check"))} ran.${advisories}${alerts}`;
   }
   const breakdown = [...SEVERITIES]
     .reverse()
     .filter((severity) => bySeverity[severity] > 0)
     .map((severity) => `${bySeverity[severity]} ${severity}`)
     .join(", ");
-  return `**${plural(total, "finding")}** for commit ${commit}: ${breakdown}.${advisories}`;
+  return `**${plural(total, "finding")}** for commit ${commit}: ${breakdown}.${advisories}${alerts}`;
 }
 
 function renderFinding(finding: ReviewFinding): string {
@@ -186,6 +199,9 @@ function renderNotes(result: ReviewResult, notes: SummaryNotes): string[] {
     );
   } else if (notes.dependencies?.isIncomplete === true) {
     lines.push("- Not every dependency change could be checked against GitHub's advisories.");
+  }
+  if (notes.codeScanning !== undefined) {
+    lines.push(...describeCodeScanning(notes.codeScanning).map((note) => `- ${note}`));
   }
   for (const note of notes.extraNotes ?? []) {
     lines.push(`- ${note}`);
@@ -296,17 +312,22 @@ function appendEarlierAi(sections: string[], earlier: EarlierAiSummary, budget: 
   );
 }
 
-function renderFooter({ ai, earlierAi }: SummaryNotes, advisoryCount: number): string {
+function renderFooter(
+  { ai, earlierAi }: SummaryNotes,
+  advisoryCount: number,
+  alertCount: number,
+): string {
   const hasAiSuggestions =
     (ai !== undefined && !ai.isFailed) || (earlierAi?.stillOpen.length ?? 0) > 0;
   const separate = [
     ...(advisoryCount > 0 ? ["GitHub's advisories"] : []),
+    ...(alertCount > 0 ? ["GitHub's code scanning alerts"] : []),
     ...(hasAiSuggestions ? ["suggestions from an AI model"] : []),
   ];
   const scope =
     separate.length === 0
       ? "Deterministic checks only."
-      : `Deterministic checks, with ${separate.join(" and ")} shown separately.`;
+      : `Deterministic checks, with ${LIST_FORMAT.format(separate)} shown separately.`;
   return `<sub>${scope} PR Buddy does not approve, block or merge pull requests.</sub>`;
 }
 
@@ -317,25 +338,27 @@ function renderFooter({ ai, earlierAi }: SummaryNotes, advisoryCount: number): s
  */
 export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): string {
   const advisories = notes.dependencies?.advisories ?? [];
+  const alerts = notes.codeScanning?.alerts ?? [];
   const sections = [
     SUMMARY_MARKER,
     "## PR Buddy review",
-    renderHeadline(result, advisories.length),
+    renderHeadline(result, advisories.length, alerts.length),
   ];
 
-  // Room for the advisories, and for what the caller will add, is set aside first. The
-  // advisories' section is short and bounded, and a pull request must not be able to push it
-  // out by causing many findings.
-  const advisorySection = advisories.length === 0 ? undefined : renderAdvisorySection(advisories);
+  // Room for what GitHub says, and for what the caller will add, is set aside first. GitHub's
+  // sections are short and bounded, and a pull request must not be able to push them out by
+  // causing many findings.
+  const githubSections = [
+    ...(advisories.length === 0 ? [] : [renderAdvisorySection(advisories)]),
+    ...(alerts.length === 0 ? [] : [renderCodeScanningSection(alerts)]),
+  ];
   const room = Math.max(
     0,
-    MAX_FINDINGS_LENGTH - (advisorySection?.length ?? 0) - (notes.reservedLength ?? 0),
+    MAX_FINDINGS_LENGTH - githubSections.join("").length - (notes.reservedLength ?? 0),
   );
   // The rules' findings come next, before any suggestion: they are the verified part.
   let remaining = appendFindings(sections, result.findings, room, "finding");
-  if (advisorySection !== undefined) {
-    sections.push(advisorySection);
-  }
+  sections.push(...githubSections);
 
   const { ai } = notes;
   if (ai !== undefined && ai.findings.length > 0) {
@@ -354,6 +377,6 @@ export function renderReviewSummary(result: ReviewResult, notes: SummaryNotes): 
     sections.push(["#### Notes", "", ...noteLines].join("\n"));
   }
 
-  sections.push("---", renderFooter(notes, advisories.length));
+  sections.push("---", renderFooter(notes, advisories.length, alerts.length));
   return sections.join("\n\n");
 }

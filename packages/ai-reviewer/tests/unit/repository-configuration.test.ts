@@ -53,6 +53,18 @@ describe("a repository's configuration", () => {
     });
   });
 
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, false],
+    ["an empty section", { codeScanning: {} }, false],
+    ["off, said out loud", { codeScanning: { enabled: false } }, false],
+    ["on", { codeScanning: { enabled: true } }, true],
+  ])("asks for code scanning alerts only when told to: %s", (_name, config, expected) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isCodeScanningEnabled: expected,
+      issues: [],
+    });
+  });
+
   it("uses the engine the file configures", async () => {
     const configuration = parseRepositoryConfiguration(
       found({ review: { mode: "runner" }, rules: { "pr-description": { enabled: false } } }),
@@ -97,6 +109,11 @@ describe("a configuration that is wrong in any part", () => {
       /^dependencies\.enabled: /,
     ],
     [
+      "is valid about the mode and wrong about code scanning",
+      found({ review: { mode: "runner" }, codeScanning: { enabled: true, tool: "x" } }),
+      /^codeScanning: /,
+    ],
+    [
       "is valid about the mode and wrong about a rule",
       found({ review: { mode: "runner" }, rules: { "no-such-rule": {} } }),
       /no-such-rule/,
@@ -112,6 +129,7 @@ describe("a configuration that is wrong in any part", () => {
     expect(configuration.mode).toBe("hosted");
     expect(configuration.isAiEnabled).toBe(false);
     expect(configuration.isDependencyCheckEnabled).toBe(true);
+    expect(configuration.isCodeScanningEnabled).toBe(false);
     expect(configuration.issues.length).toBeGreaterThan(0);
     expect(configuration.issues.some((text) => issue.test(text))).toBe(true);
   });
