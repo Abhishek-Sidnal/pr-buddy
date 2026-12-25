@@ -16,6 +16,7 @@ import {
 import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
+import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "./markers.js";
 
@@ -91,9 +92,12 @@ const INVALID_PRICES_NOTE =
 
 function aiCommentNotes(ai: AiOutcome): readonly string[] {
   if (ai.kind === "asked") {
-    return ai.prices.kind === "invalid" && ai.review.usage.requests > 0
-      ? [INVALID_PRICES_NOTE]
-      : [];
+    return [
+      ...(isDeepReview(ai.review) ? deepReviewNotes(ai.review) : []),
+      ...(ai.prices.kind === "invalid" && ai.review.usage.requests > 0
+        ? [INVALID_PRICES_NOTE]
+        : []),
+    ];
   }
   const note = AI_COMMENT_NOTES[ai.reason];
   return note === undefined ? [] : [note];
@@ -109,8 +113,8 @@ function hasStatus(error: unknown, status: number): boolean {
 
 /**
  * Reviews one pull request with PR Buddy's deterministic rules, inside the repository's own CI,
- * and publishes the result as one summary comment. No model is asked and nothing from the pull
- * request is executed. See docs/DESIGN-RUNNER.md.
+ * and with an AI model if every gate allows one, and publishes the result as one summary
+ * comment. Nothing from the pull request is executed. See docs/DESIGN-RUNNER.md.
  *
  * @throws {ModeUnknownError} if the configuration at the base commit cannot be read.
  */

@@ -7,7 +7,7 @@ import {
 import type { AiReview } from "./ai-reviewer.js";
 import { parseResponse } from "./output/parse-response.js";
 import { toReadFindings, type ReadEvidence } from "./output/to-findings.js";
-import { buildToolPrompt } from "./prompt/build-tool-prompt.js";
+import { buildToolPrompt, TOOL_SYSTEM_PROMPT } from "./prompt/build-tool-prompt.js";
 import { selectFiles } from "./prompt/select-files.js";
 import type { AiToolProvider } from "./provider.js";
 import { runToolLoop, type ToolLoopLimits, type ToolLoopStop } from "./tool-loop.js";
@@ -66,7 +66,19 @@ function repeatsARule(finding: ReviewFinding, ruleFindings: readonly ReviewFindi
  * As with `createAiReviewer`, the model never sets a rule ID, a confidence or evidence, cannot
  * report `critical`, and never rejects because of the provider or its reply.
  */
-export async function reviewWithTools(options: ToolReviewOptions): Promise<ToolReview> {
+export function reviewWithTools(options: ToolReviewOptions): Promise<ToolReview> {
+  return runReviewPass(options, TOOL_SYSTEM_PROMPT);
+}
+
+/**
+ * One reviewer's whole pass: the conversation, then the filter. The single reviewer and every
+ * specialist go through it, so nothing a specialist says meets a weaker check. `system` must be
+ * fixed text; it is not an option of the public function for that reason.
+ */
+export async function runReviewPass(
+  options: ToolReviewOptions,
+  system: string,
+): Promise<ToolReview> {
   const { provider, context, evidence, thresholds } = options;
   const { selected, omittedFileCount } = selectFiles(context.files);
   const base = {
@@ -96,7 +108,7 @@ export async function reviewWithTools(options: ToolReviewOptions): Promise<ToolR
 
   const loop = await runToolLoop({
     provider,
-    ...buildToolPrompt(context.pullRequest, selected),
+    ...buildToolPrompt(context.pullRequest, selected, system),
     tools: options.tools,
     ...(options.limits === undefined ? {} : { limits: options.limits }),
     ...(options.shouldStop === undefined ? {} : { shouldStop: options.shouldStop }),

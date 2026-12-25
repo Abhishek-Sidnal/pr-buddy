@@ -41,7 +41,25 @@ export {
 } from "./tool-loop.js";
 export { reviewWithTools, type ToolReview, type ToolReviewOptions } from "./tool-reviewer.js";
 export type { ReadEvidence } from "./output/to-findings.js";
-export { TOOL_SYSTEM_PROMPT } from "./prompt/build-tool-prompt.js";
+export {
+  DEEP_REVIEW_LIMITS,
+  reviewWithSpecialists,
+  type CandidateCounts,
+  type DeepReview,
+  type DeepReviewLimits,
+  type DeepReviewOptions,
+  type PassReport,
+  type PassStatus,
+  type PassTools,
+  type ReviewPass,
+} from "./deep-reviewer.js";
+export { LEAD_SYSTEM_PROMPT } from "./prompt/build-lead-prompt.js";
+export {
+  SPECIALIST_SYSTEM_PROMPTS,
+  SPECIALISTS,
+  TOOL_SYSTEM_PROMPT,
+  type Specialist,
+} from "./prompt/build-tool-prompt.js";
 export {
   createScriptedToolProvider,
   type ScriptedToolProvider,

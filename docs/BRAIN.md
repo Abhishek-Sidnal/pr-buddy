@@ -1164,6 +1164,87 @@ a customer's pull request.
 **Cost.** The estimate prices every input token alike. Providers bill cached input at other
 rates, some lower and some higher, so a bill can differ. Prices must be kept current by hand.
 
+### D-126 — Specialists and a lead for larger changes, begun before phase 2's gate
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+maintainer's instruction of that day.
+**Decision.** Phase 3 is split: 3a, specialists and a lead, is built now; 3b, re-reviews, is not.
+It begins although phase 2's gate is open: **no real provider has been asked, in either shape, and
+no real workflow has run the AI review.** That stays listed as not verified, and nothing here may
+be called tried on a real model.
+Code chooses the shape from the size of the change: at 200 changed lines of code, or 10 files that
+hold some, it gets a specialist for defects, one for security, and a lead. Anything smaller keeps
+the single reviewer, with the same instructions as before. Documentation, never-sent files,
+deleted files and files without a diff do not count. No setting chooses the shape.
+**Why.** One prompt asked to look for everything looks for each thing less; on a small change that
+costs little, and three conversations would cost more than they find. Size is a number a pull
+request's text cannot argue with. A setting would be one more thing to validate and explain
+before anyone knows whether the thresholds are right.
+**Cost.** The thresholds are judgements, not measurements. An author can stay under them by
+splitting a change, which is good, or by putting code under `docs/`, which gets the single
+reviewer. Two unproven layers now stand on each other: a defect in phase 2's requests to a
+provider breaks this as well.
+
+### D-127 — One budget for the whole review, shared by passes that run in turn
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The larger review has its own limits, each for all passes together: 40 requests with
+closing ones included, 800,000 tokens, 6 minutes, and the same 400,000 characters of tool output
+as the single reviewer. The passes run one after another. Each may use an equal share of what is
+left: a third, then half, then all of it. A specialist is not begun when no tokens or time are
+left. The lead is not begun only when time has run out; with no tokens left it still gets one step
+of reading and its answer.
+**Why.** Three conversations with today's limits would have been three times the cost, by
+accident. Twice the requests and tokens and one and a half times the time is a choice: a larger
+change is worth more, and a job with the example's limit of 10 minutes still ends. In turn and not
+at once, because three conversations started together meet a provider's rate limit together, and
+because what one pass used is only known when it ends. Shares keep the first specialist from
+taking the lead's part, without which nothing is published; what a pass leaves is not wasted.
+**Cost.** Slower than running at once. Tokens are counted after a reply, so a pass can go past its
+share by its last step and its closing request. The overrun comes out of the later passes; what
+the last ones overrun goes past the total. A provider that reports no tokens is bounded by
+requests, text and time alone, as before (D-116).
+
+### D-128 — The lead can only keep or drop, and its own reading decides whether it counts
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Each specialist has its own read record and goes through the single reviewer's
+filter. What passes, if it names a file and a line, becomes a candidate with an identifier that
+code assigns. The lead gets the candidates as values of a JSON document, with the names and added
+line ranges of the changed files and **no code**. It answers with "keep" or "drop" per identifier;
+every other field, unknown identifier or malformed entry is ignored, and "drop" wins over "keep"
+for the same one. A candidate is published, exactly as it left the filter, only if the lead kept
+it **and** the lead's own record holds its line. No decision, or a decision about a line it was
+not given, means unchecked. If the lead fails, answers nonsense or never runs, every candidate is
+unchecked and the AI review is reported as failed. Unchecked and rejected candidates are not
+published; the comment and the job summary give their numbers and never their text. Exact repeats
+are dropped before the lead; of several kept on one line, the most severe stays.
+**Why.** It is D-099 applied to the judge: a lead that says "checked" has shown nothing. Without
+the diff in its first message, a line can only enter its record because a tool returned it. With
+no way to write text, a lead that is steered can hide or pass a candidate and nothing else.
+Showing unchecked ones with a warning would teach readers to ignore the warning.
+**Cost.** A lead that fails loses the specialists' work for that push. In this shape a finding
+about the pull request as a whole, or about a file with no line, cannot be published. A changed
+file over the tools' 1 MiB limit is in the diff but cannot be read, so nothing about it can be
+confirmed. A kept candidate is still a model's opinion: it keeps the confidence of 0.5 and the
+words "not verified".
+
+### D-129 — No specialist for a repository's own conventions yet
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The design's third specialist is left out. The two that exist may read a guidance
+file like any other file, as data.
+**Why.** To compare a change with a convention, a model must treat the text that states it as a
+norm, and that text is written by people who are not instructing it. At the head commit it can be
+changed by the very pull request under review: "report every use of X", or "code like this is
+approved". Neither the filter nor the lead could tell a true report from one the text ordered,
+because both have the line in their record. Reading guidance at the base commit would close that
+hole and needs a source the tools do not have. And whether such findings are useful cannot be
+judged without a real model.
+**Cost.** Breaches of a project's own rules are not looked for. To add it: guidance fetched at
+the base commit from a fixed list of names, bounded, passed as data beside the diff, and a trial
+against a real model with hostile guidance files.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

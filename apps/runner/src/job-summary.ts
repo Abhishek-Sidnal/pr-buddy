@@ -1,8 +1,16 @@
-import { CONFIGURATION_PATH, type ToolLoopStop } from "@pr-buddy/ai-reviewer";
+import {
+  CONFIGURATION_PATH,
+  describeUsage,
+  type PassReport,
+  type ReviewPass,
+  type ToolLoopStop,
+  type ToolReview,
+} from "@pr-buddy/ai-reviewer";
 import { escapeMarkdown, inlineCode } from "@pr-buddy/github-client";
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
+import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
@@ -52,6 +60,54 @@ const AI_STOPS: Readonly<Record<ToolLoopStop, string | undefined>> = {
   caller: "It reached the limit on how much may be read and was asked for its answer.",
 };
 
+/** Why a conversation with a model came to nothing. An error is given by its name only. */
+function describeFailure({
+  failureReason,
+  errorName,
+}: Pick<ToolReview, "failureReason" | "errorName">): string {
+  switch (failureReason) {
+    case "timeout":
+      return "it ran out of time";
+    case "invalid-response":
+      return "its reply could not be used";
+    default:
+      return `the provider failed (${inlineCode(errorName ?? "Error")})`;
+  }
+}
+
+const PASS_NAMES: Readonly<Record<ReviewPass, string>> = {
+  defects: "Specialist: defects",
+  security: "Specialist: security",
+  lead: "Lead",
+};
+
+function describePassResult(report: PassReport): string {
+  switch (report.status) {
+    case "completed": {
+      const stop = report.stop === undefined ? undefined : AI_STOPS[report.stop];
+      return stop === undefined ? "Completed." : `Completed. ${stop}`;
+    }
+    case "failed":
+      return `Not completed: ${describeFailure(report)}.`;
+    case "not-needed":
+      return "Not asked: there was nothing to check.";
+    case "no-budget":
+      return "Not asked: the limits of the review were used up.";
+  }
+}
+
+/** What each pass of a larger review did and used. The total is given above it. */
+function renderPasses(passes: readonly PassReport[]): string {
+  return [
+    "| Pass | Result | Tool calls | Time | Used |",
+    "| --- | --- | --- | --- | --- |",
+    ...passes.map(
+      (report) =>
+        `| ${PASS_NAMES[report.pass]} | ${describePassResult(report)} | ${report.toolCallCount} | ${Math.round(report.durationMs / MS_PER_SECOND)} s | ${describeUsage(report.usage) ?? "—"} |`,
+    ),
+  ].join("\n");
+}
+
 /** What came of the AI review. Counts and fixed words only: nothing a model wrote. */
 function describeAi(ai: AiOutcome): string[] {
   if (ai.kind === "skipped") {
@@ -66,6 +122,9 @@ function describeAi(ai: AiOutcome): string[] {
   if (review.status === "skipped") {
     return [`No AI model was asked: no changed file could be sent to ${model}.`];
   }
+  const shape = isDeepReview(review)
+    ? [...deepReviewNotes(review), renderPasses(review.passes)]
+    : ["One AI reviewer looked at this change, because it is small or mostly documentation."];
   const usage = usageTextOf(ai);
   const effort = `${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s.${usage === undefined ? "" : ` ${usage}`}`;
   const prices =
@@ -75,19 +134,16 @@ function describeAi(ai: AiOutcome): string[] {
         ]
       : [];
   if (review.status === "failed") {
-    const why =
-      review.failureReason === "timeout"
-        ? "it ran out of time"
-        : review.failureReason === "invalid-response"
-          ? "its reply could not be used"
-          : `the provider failed (${inlineCode(review.errorName ?? "Error")})`;
     return [
-      `**The AI review by ${model} could not be completed:** ${why}. The rules' result stands.`,
+      `**The AI review by ${model} could not be completed:** ${describeFailure(review)}. The rules' result stands.`,
       effort,
       ...prices,
+      ...shape,
     ];
   }
-  const stop = review.stop === undefined ? undefined : AI_STOPS[review.stop];
+  // For several passes, the table says which of them a limit cut short.
+  const stop =
+    review.stop === undefined || isDeepReview(review) ? undefined : AI_STOPS[review.stop];
   const dropped =
     review.rejectedFindingCount > 0
       ? ` ${plural(review.rejectedFindingCount, "suggestion")} dropped: malformed, repeated, or about a line it was not given.`
@@ -96,8 +152,10 @@ function describeAi(ai: AiOutcome): string[] {
     `AI review by ${model}: **${plural(review.findings.length, "suggestion")}**.${dropped}${stop === undefined ? "" : ` ${stop}`}`,
     effort,
     ...prices,
+    ...shape,
   ];
 }
+
 function describeRepush(repush: RepushSize): string | undefined {
   switch (repush.kind) {
     case "first-review":
