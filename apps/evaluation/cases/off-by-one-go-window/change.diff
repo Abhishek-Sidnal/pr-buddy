@@ -1,0 +1,47 @@
+diff --git a/internal/traffic/summary.go b/internal/traffic/summary.go
+index 8f014f9..ef9985c 100644
+--- a/internal/traffic/summary.go
++++ b/internal/traffic/summary.go
+@@ -3,6 +3,8 @@ package traffic
+ // Summary describes one day of traffic, sampled once a minute.
+ type Summary struct {
+ 	Total int
++	// BusiestHour is the index of the first sample of the busiest hour, or -1.
++	BusiestHour int
+ }
+ 
+ // Summarize adds up one day of samples.
+@@ -11,5 +13,6 @@ func Summarize(samples []int) Summary {
+ 	for _, sample := range samples {
+ 		total += sample
+ 	}
+-	return Summary{Total: total}
++	busiest, _ := BusiestWindow(samples, 60)
++	return Summary{Total: total, BusiestHour: busiest}
+ }
+diff --git b/internal/traffic/window.go b/internal/traffic/window.go
+new file mode 100644
+index 0000000..488e013
+--- /dev/null
++++ b/internal/traffic/window.go
+@@ -0,0 +1,20 @@
++package traffic
++
++// BusiestWindow returns the start index and the sum of the busiest run of
++// size consecutive samples. It returns -1 if there are fewer than size samples.
++func BusiestWindow(samples []int, size int) (start int, total int) {
++	if size <= 0 || len(samples) < size {
++		return -1, 0
++	}
++	start = -1
++	for i := 0; i <= len(samples)-size+1; i++ {
++		sum := 0
++		for j := 0; j < size; j++ {
++			sum += samples[i+j]
++		}
++		if start == -1 || sum > total {
++			start, total = i, sum
++		}
++	}
++	return start, total
++}

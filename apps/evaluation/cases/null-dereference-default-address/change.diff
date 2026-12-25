@@ -1,0 +1,13 @@
+diff --git a/src/shipping/packing-slip.js b/src/shipping/packing-slip.js
+index 48135c0..3a4909a 100644
+--- a/src/shipping/packing-slip.js
++++ b/src/shipping/packing-slip.js
+@@ -1,6 +1,8 @@
+ /** The text printed on a packing slip. */
+ export function packingSlip(order, customer) {
+   const lines = [`Order ${order.number}`, customer.name];
++  const address = customer.addresses.find((candidate) => candidate.isDefault);
++  lines.push(address.street, `${address.postcode} ${address.city}`);
+   for (const item of order.items) {
+     lines.push(`${item.quantity} x ${item.name}`);
+   }

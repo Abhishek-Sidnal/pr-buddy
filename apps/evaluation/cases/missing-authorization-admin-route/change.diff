@@ -1,0 +1,15 @@
+diff --git a/src/admin/admin-routes.ts b/src/admin/admin-routes.ts
+index 641443e..d7d27cb 100644
+--- a/src/admin/admin-routes.ts
++++ b/src/admin/admin-routes.ts
+@@ -15,5 +15,10 @@ export function adminRoutes(accounts: AccountStore): Router {
+     response.sendStatus(204);
+   });
+ 
++  router.delete("/admin/accounts/:id", async (request, response) => {
++    await accounts.delete(request.params["id"]);
++    response.sendStatus(204);
++  });
++
+   return router;
+ }

@@ -1,0 +1,15 @@
+{
+  "category": "command-injection",
+  "title": "Add a reachability check to the status API",
+  "description": "Support can now check whether a customer's host answers, without opening a terminal: `GET /ping?host=example.org`.",
+  "labels": [
+    {
+      "category": "command-injection",
+      "severity": "critical",
+      "summary": "The host from the query string is run by a shell.",
+      "places": [
+        { "path": "internal/status/ping.go", "startLine": 15, "endLine": 15 }
+      ]
+    }
+  ]
+}

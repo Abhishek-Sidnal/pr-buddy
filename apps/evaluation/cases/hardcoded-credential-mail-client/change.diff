@@ -1,0 +1,44 @@
+diff --git b/src/mail/mail-client.ts b/src/mail/mail-client.ts
+new file mode 100644
+index 0000000..43cc8f6
+--- /dev/null
++++ b/src/mail/mail-client.ts
+@@ -0,0 +1,23 @@
++const MAIL_API = "https://mail.example.com/v1/messages";
++const MAIL_API_KEY = "@@FAKE_SECRET@@";
++
++export interface Mail {
++  readonly to: string;
++  readonly subject: string;
++  readonly text: string;
++}
++
++/** Hands one message to the mail provider. */
++export async function sendMail(mail: Mail): Promise<void> {
++  const response = await fetch(MAIL_API, {
++    method: "POST",
++    headers: {
++      authorization: `Bearer ${MAIL_API_KEY}`,
++      "content-type": "application/json",
++    },
++    body: JSON.stringify(mail),
++  });
++  if (!response.ok) {
++    throw new Error(`The mail provider answered ${response.status}`);
++  }
++}
+diff --git a/src/orders/send-receipt.ts b/src/orders/send-receipt.ts
+index c222603..f9eb981 100644
+--- a/src/orders/send-receipt.ts
++++ b/src/orders/send-receipt.ts
+@@ -1,8 +1,8 @@
+-import { sendOverSmtp } from "../mail/smtp.js";
++import { sendMail } from "../mail/mail-client.js";
+ import type { Order } from "./order.js";
+ 
+ export async function sendReceipt(order: Order): Promise<void> {
+-  await sendOverSmtp({
++  await sendMail({
+     to: order.email,
+     subject: `Your receipt for order ${order.number}`,
+     text: `Thank you. The total was ${order.total}.`,

@@ -32,6 +32,11 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   actions without a full commit SHA, untrusted event text in a script, `secrets: inherit`, and a
   checkout of the pull request's head that keeps credentials. It is on by default; single checks
   can be switched off. See `docs/RULES.md`.
+- **An evaluation set and scorer** for contributors, in `apps/evaluation`: 35 synthetic pull requests
+  with labels, and the share of their problems that PR Buddy reports. The rules-only score is part
+  of the test run and compared with a recorded baseline: today the rules find 3 of 27 problems. A
+  second command scores the AI reviewer and counts its tokens; it has **not been run against a real
+  model**. See `docs/EVALUATION.md`.
 
 ### Changed
 

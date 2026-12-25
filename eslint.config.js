@@ -25,7 +25,14 @@ const FORBIDDEN_ENGINE_MODULES = [
 
 export default tseslint.config(
   {
-    ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**", ".claude/**"],
+    // Evaluation cases are data: code under review, some of it wrong on purpose.
+    ignores: [
+      "**/dist/**",
+      "**/coverage/**",
+      "**/node_modules/**",
+      ".claude/**",
+      "apps/evaluation/cases/**",
+    ],
   },
   js.configs.recommended,
   {

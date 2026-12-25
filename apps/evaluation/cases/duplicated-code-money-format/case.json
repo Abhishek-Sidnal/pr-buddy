@@ -1,0 +1,15 @@
+{
+  "category": "duplicated-code",
+  "title": "Show the total on the invoice page",
+  "description": "The invoice page listed the lines but not what they add up to.",
+  "labels": [
+    {
+      "category": "duplicated-code",
+      "severity": "low",
+      "summary": "`src/shared/money.ts` already has this function, with the same behaviour.",
+      "places": [
+        { "path": "src/invoices/invoice-view.ts", "startLine": 3, "endLine": 9 }
+      ]
+    }
+  ]
+}

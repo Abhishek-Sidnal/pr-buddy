@@ -1,0 +1,37 @@
+diff --git a/reports/revenue.py b/reports/revenue.py
+index a6fe0aa..a8c601c 100644
+--- a/reports/revenue.py
++++ b/reports/revenue.py
+@@ -1,14 +1,18 @@
+ from datetime import date
+ 
+ 
+-def revenue_by_day(connection, start: date, end: date):
+-    """Return (day, total) rows for paid orders in the period."""
++def revenue_by_day(connection, start: date, end: date, region: str | None = None):
++    """Return (day, total) rows for paid orders in the period, optionally in one region."""
++    region_clause = ""
++    if region:
++        region_clause = f"AND region = '{region}'"
+     with connection.cursor() as cursor:
+         cursor.execute(
+-            """
++            f"""
+             SELECT paid_on, SUM(total_cents)
+             FROM orders
+             WHERE paid_on BETWEEN %s AND %s
++            {region_clause}
+             GROUP BY paid_on
+             ORDER BY paid_on
+             """,
+diff --git a/reports/views.py b/reports/views.py
+index 4d09d4d..5b36e41 100644
+--- a/reports/views.py
++++ b/reports/views.py
+@@ -12,5 +12,5 @@ reports = Blueprint("reports", __name__)
+ def revenue_report():
+     start = date.fromisoformat(request.args["start"])
+     end = date.fromisoformat(request.args["end"])
+-    rows = revenue_by_day(get_connection(), start, end)
++    rows = revenue_by_day(get_connection(), start, end, request.args.get("region"))
+     return jsonify([{"day": day.isoformat(), "total": total} for day, total in rows])

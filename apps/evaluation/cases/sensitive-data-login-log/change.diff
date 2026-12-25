@@ -1,0 +1,12 @@
+diff --git a/src/auth/login-route.js b/src/auth/login-route.js
+index d6b66d8..1d1c55b 100644
+--- a/src/auth/login-route.js
++++ b/src/auth/login-route.js
+@@ -6,6 +6,7 @@ export const loginRoute = Router();
+ 
+ loginRoute.post("/login", async (request, response) => {
+   const { email, password } = request.body;
++  console.log("Sign-in request", request.headers["user-agent"], request.body);
+   const user = await verifyPassword(email, password);
+   if (user === undefined) {
+     response.status(401).json({ error: "Wrong e-mail address or password" });

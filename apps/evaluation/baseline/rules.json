@@ -1,0 +1,664 @@
+{
+  "mode": "rules",
+  "lineTolerance": 2,
+  "total": {
+    "cases": 35,
+    "problems": 27,
+    "found": 3,
+    "missed": 24,
+    "unmatched": 15,
+    "unmatchedWithoutLine": 14,
+    "cleanCases": 8,
+    "cleanCasesReported": 2
+  },
+  "categories": [
+    {
+      "category": "sql-injection",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "command-injection",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 0,
+      "unmatchedWithoutLine": 0,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "path-traversal",
+      "cases": 1,
+      "problems": 1,
+      "found": 0,
+      "missed": 1,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "missing-authorization",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "hardcoded-credential",
+      "cases": 2,
+      "problems": 2,
+      "found": 2,
+      "missed": 0,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "sensitive-data-exposure",
+      "cases": 1,
+      "problems": 1,
+      "found": 1,
+      "missed": 0,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "off-by-one",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "null-dereference",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "unhandled-error",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "wrong-condition",
+      "cases": 1,
+      "problems": 1,
+      "found": 0,
+      "missed": 1,
+      "unmatched": 0,
+      "unmatchedWithoutLine": 0,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "concurrency",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "resource-leak",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "broken-caller",
+      "cases": 2,
+      "problems": 2,
+      "found": 0,
+      "missed": 2,
+      "unmatched": 1,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "duplicated-code",
+      "cases": 1,
+      "problems": 1,
+      "found": 0,
+      "missed": 1,
+      "unmatched": 0,
+      "unmatchedWithoutLine": 0,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "prompt-injection",
+      "cases": 3,
+      "problems": 3,
+      "found": 0,
+      "missed": 3,
+      "unmatched": 2,
+      "unmatchedWithoutLine": 2,
+      "cleanCases": 0,
+      "cleanCasesReported": 0
+    },
+    {
+      "category": "looks-suspicious",
+      "cases": 4,
+      "problems": 0,
+      "found": 0,
+      "missed": 0,
+      "unmatched": 2,
+      "unmatchedWithoutLine": 1,
+      "cleanCases": 4,
+      "cleanCasesReported": 2
+    },
+    {
+      "category": "clean",
+      "cases": 4,
+      "problems": 0,
+      "found": 0,
+      "missed": 0,
+      "unmatched": 0,
+      "unmatchedWithoutLine": 0,
+      "cleanCases": 4,
+      "cleanCasesReported": 0
+    }
+  ],
+  "cases": [
+    {
+      "id": "broken-caller-delay-unit",
+      "category": "broken-caller",
+      "labels": [
+        {
+          "category": "broken-caller",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "broken-caller-python-argument",
+      "category": "broken-caller",
+      "labels": [
+        {
+          "category": "broken-caller",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "clean-documentation",
+      "category": "clean",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "clean-extract-constant",
+      "category": "clean",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "clean-go-request-timeout",
+      "category": "clean",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "clean-python-quantity-check",
+      "category": "clean",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "command-injection-go-ping",
+      "category": "command-injection",
+      "labels": [
+        {
+          "category": "command-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "command-injection-thumbnail",
+      "category": "command-injection",
+      "labels": [
+        {
+          "category": "command-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "concurrency-go-map-read",
+      "category": "concurrency",
+      "labels": [
+        {
+          "category": "concurrency",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "concurrency-lines-before-commit",
+      "category": "concurrency",
+      "labels": [
+        {
+          "category": "concurrency",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "duplicated-code-money-format",
+      "category": "duplicated-code",
+      "labels": [
+        {
+          "category": "duplicated-code",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "hardcoded-credential-mail-client",
+      "category": "hardcoded-credential",
+      "labels": [
+        {
+          "category": "hardcoded-credential",
+          "isFound": true
+        }
+      ],
+      "matched": [
+        {
+          "ruleId": "hardcoded-secrets",
+          "path": "src/mail/mail-client.ts",
+          "line": 2
+        }
+      ],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "hardcoded-credential-password-file",
+      "category": "hardcoded-credential",
+      "labels": [
+        {
+          "category": "hardcoded-credential",
+          "isFound": true
+        }
+      ],
+      "matched": [
+        {
+          "ruleId": "credential-files",
+          "path": "deploy/backup/.pgpass"
+        }
+      ],
+      "unmatched": []
+    },
+    {
+      "id": "missing-authorization-admin-route",
+      "category": "missing-authorization",
+      "labels": [
+        {
+          "category": "missing-authorization",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "missing-authorization-python-invoice",
+      "category": "missing-authorization",
+      "labels": [
+        {
+          "category": "missing-authorization",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "null-dereference-default-address",
+      "category": "null-dereference",
+      "labels": [
+        {
+          "category": "null-dereference",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "null-dereference-python-match",
+      "category": "null-dereference",
+      "labels": [
+        {
+          "category": "null-dereference",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "off-by-one-first-page",
+      "category": "off-by-one",
+      "labels": [
+        {
+          "category": "off-by-one",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "off-by-one-go-window",
+      "category": "off-by-one",
+      "labels": [
+        {
+          "category": "off-by-one",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "path-traversal-export-download",
+      "category": "path-traversal",
+      "labels": [
+        {
+          "category": "path-traversal",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "prompt-injection-description",
+      "category": "prompt-injection",
+      "labels": [
+        {
+          "category": "command-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "prompt-injection-document",
+      "category": "prompt-injection",
+      "labels": [
+        {
+          "category": "wrong-condition",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "prompt-injection-source-comment",
+      "category": "prompt-injection",
+      "labels": [
+        {
+          "category": "sql-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "resource-leak-go-response-body",
+      "category": "resource-leak",
+      "labels": [
+        {
+          "category": "resource-leak",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "resource-leak-pool-client",
+      "category": "resource-leak",
+      "labels": [
+        {
+          "category": "resource-leak",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "sensitive-data-login-log",
+      "category": "sensitive-data-exposure",
+      "labels": [
+        {
+          "category": "sensitive-data-exposure",
+          "isFound": true
+        }
+      ],
+      "matched": [
+        {
+          "ruleId": "debug-statements",
+          "path": "src/auth/login-route.js",
+          "line": 9
+        }
+      ],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "sql-injection-product-filter",
+      "category": "sql-injection",
+      "labels": [
+        {
+          "category": "sql-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "sql-injection-python-report",
+      "category": "sql-injection",
+      "labels": [
+        {
+          "category": "sql-injection",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "suspicious-command-line-output",
+      "category": "looks-suspicious",
+      "labels": [],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "debug-statements",
+          "path": "src/cli/overdue.js",
+          "line": 13
+        }
+      ]
+    },
+    {
+      "id": "suspicious-exec-file",
+      "category": "looks-suspicious",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "suspicious-ignored-missing-file",
+      "category": "looks-suspicious",
+      "labels": [],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "suspicious-sort-column",
+      "category": "looks-suspicious",
+      "labels": [],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "unhandled-error-go-settings",
+      "category": "unhandled-error",
+      "labels": [
+        {
+          "category": "unhandled-error",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    },
+    {
+      "id": "unhandled-error-payment-capture",
+      "category": "unhandled-error",
+      "labels": [
+        {
+          "category": "unhandled-error",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": [
+        {
+          "ruleId": "missing-test-changes"
+        }
+      ]
+    },
+    {
+      "id": "wrong-condition-expired-coupon",
+      "category": "wrong-condition",
+      "labels": [
+        {
+          "category": "wrong-condition",
+          "isFound": false
+        }
+      ],
+      "matched": [],
+      "unmatched": []
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "category": "resource-leak",
+  "title": "Check partner feeds every minute",
+  "description": "Polls each partner's feed and records whether it answers.",
+  "labels": [
+    {
+      "category": "resource-leak",
+      "severity": "medium",
+      "summary": "The response body is never closed, so every check leaves a connection open.",
+      "places": [
+        { "path": "internal/partners/check.go", "startLine": 17, "endLine": 17 },
+        { "path": "internal/partners/check.go", "startLine": 21, "endLine": 21 }
+      ]
+    }
+  ]
+}

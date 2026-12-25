@@ -1,0 +1,36 @@
+diff --git b/src/invoices/invoice-view.test.ts b/src/invoices/invoice-view.test.ts
+new file mode 100644
+index 0000000..a606223
+--- /dev/null
++++ b/src/invoices/invoice-view.test.ts
+@@ -0,0 +1,7 @@
++import { expect, it } from "vitest";
++import { invoiceRows } from "./invoice-view.js";
++
++it("ends with the total", () => {
++  const lines = [{ name: "Lamp", quantity: 2, unitCents: 1_250 }];
++  expect(invoiceRows({ currency: "EUR", lines })).toEqual(["2 x Lamp", "Total 25.00 EUR"]);
++});
+diff --git a/src/invoices/invoice-view.ts b/src/invoices/invoice-view.ts
+index c7567d9..323d956 100644
+--- a/src/invoices/invoice-view.ts
++++ b/src/invoices/invoice-view.ts
+@@ -1,5 +1,17 @@
+ import type { Invoice } from "./invoice.js";
+ 
++function centsToText(cents: number, currency: string): string {
++  const sign = cents < 0 ? "-" : "";
++  const absolute = Math.abs(cents);
++  const whole = Math.floor(absolute / 100);
++  const rest = String(absolute % 100).padStart(2, "0");
++  return `${sign}${whole}.${rest} ${currency}`;
++}
++
+ export function invoiceRows(invoice: Invoice): string[] {
+-  return invoice.lines.map((line) => `${line.quantity} x ${line.name}`);
++  const total = invoice.lines.reduce((sum, line) => sum + line.quantity * line.unitCents, 0);
++  return [
++    ...invoice.lines.map((line) => `${line.quantity} x ${line.name}`),
++    `Total ${centsToText(total, invoice.currency)}`,
++  ];
+ }

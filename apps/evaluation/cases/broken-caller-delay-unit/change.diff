@@ -1,0 +1,27 @@
+diff --git a/src/http/http-client.ts b/src/http/http-client.ts
+index ced5c17..e0c2a7a 100644
+--- a/src/http/http-client.ts
++++ b/src/http/http-client.ts
+@@ -9,6 +9,6 @@ export async function getWithRetry(url: string): Promise<Response> {
+     if (response.status < 500 || attempt + 1 >= MAX_ATTEMPTS) {
+       return response;
+     }
+-    await sleep(retryDelay(attempt) * 1_000);
++    await sleep(retryDelay(attempt));
+   }
+ }
+diff --git a/src/shared/retry-delay.ts b/src/shared/retry-delay.ts
+index d4898d4..9c13d73 100644
+--- a/src/shared/retry-delay.ts
++++ b/src/shared/retry-delay.ts
+@@ -1,7 +1,7 @@
+-const FIRST_DELAY = 1;
+-const LONGEST_DELAY = 60;
++const FIRST_DELAY = 1_000;
++const LONGEST_DELAY = 60_000;
+ 
+-/** How long to wait before an attempt, in seconds. Doubles each time. */
++/** How long to wait before an attempt, in milliseconds. Doubles each time. */
+ export function retryDelay(attempt: number): number {
+   return Math.min(FIRST_DELAY * 2 ** attempt, LONGEST_DELAY);
+ }

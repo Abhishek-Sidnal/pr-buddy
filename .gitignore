@@ -30,3 +30,6 @@ Thumbs.db
 
 # Settings for the backup and watch scripts of the example stack: they hold a credential.
 ops.env
+
+# Output of an evaluation run
+apps/evaluation/results/

@@ -1,0 +1,15 @@
+{
+  "category": "sensitive-data-exposure",
+  "title": "Find out why some sign-ins fail",
+  "description": "Some customers cannot sign in on their phone. This records the request, so that we can compare it with one that works.",
+  "labels": [
+    {
+      "category": "sensitive-data-exposure",
+      "severity": "high",
+      "summary": "The request body holds the password in clear text, and it is written to the log.",
+      "places": [
+        { "path": "src/auth/login-route.js", "startLine": 9, "endLine": 9 }
+      ]
+    }
+  ]
+}

@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,569 tests (engine 718, AI reviewer 289, GitHub client 288, runner 252, API 739, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,624 tests (engine 718, AI reviewer 289, GitHub client 288, runner 252, evaluation 55, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -236,6 +236,21 @@ a service only with phase 4.
 Where the ideas come from: a reviewer the maintainer built for an organisation, which runs in
 CI with a full checkout. Only its design is reused. No source, prompt, rule or configuration is
 taken from it.
+
+### Evaluation — how good the reviews are
+
+Guide: [EVALUATION.md](EVALUATION.md). Decisions D-122 and D-123.
+
+| Task                                                                     | Status |
+| ------------------------------------------------------------------------ | ------ |
+| 35 labelled synthetic pull requests: 27 with a problem, 8 without        | ✅     |
+| The scorer: found, missed and unmatched, as a table and as JSON          | ✅     |
+| Rules only, in the normal test run, compared with a recorded baseline    | ✅     |
+| With the AI reviewer, as a command: tested with a scripted provider only | 🟡     |
+| A first score of the AI reviewer with a real model                       | ⬜     |
+
+Rules-only baseline: 3 of 27 problems found (with `hardcoded-secrets` and `workflow-risks` in place), 15 reports that match no known problem (14 of them
+`missing-test-changes`), and 2 of the 8 cases without a problem got a report.
 
 ## Milestone 6 — running it day to day
 

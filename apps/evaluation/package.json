@@ -1,0 +1,26 @@
+{
+  "name": "@pr-buddy/evaluation",
+  "version": "0.4.0",
+  "private": true,
+  "description": "A labelled set of small pull requests, and a scorer for PR Buddy's reviews of them.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "evaluate": "node dist/main.js rules",
+    "evaluate:ai": "node dist/main.js ai",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@pr-buddy/ai-reviewer": "0.4.0",
+    "@pr-buddy/review-engine": "0.4.0",
+    "@pr-buddy/runner": "0.4.0",
+    "zod": "^4.6.5"
+  }
+}

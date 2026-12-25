@@ -33,8 +33,16 @@ docker compose run --rm dev npm test -w @pr-buddy/api -- tests/unit/review.servi
 ```
 
 Workspace names: `@pr-buddy/review-engine`, `@pr-buddy/ai-reviewer`, `@pr-buddy/github-client`,
-`@pr-buddy/runner`,
+`@pr-buddy/runner`, `@pr-buddy/evaluation`,
 `@pr-buddy/api`, `@pr-buddy/web`.
+
+Score PR Buddy on the labelled cases in `apps/evaluation` (`docs/EVALUATION.md`). A change to a
+rule that alters the score fails the tests until the baseline is updated on purpose:
+
+```bash
+docker compose run --rm dev npm run evaluate -w @pr-buddy/evaluation
+docker compose run --rm dev npm run evaluate -w @pr-buddy/evaluation -- --update-baseline
+```
 
 Run the API itself (needs `.env`, see `docs/GITHUB_APP.md`):
 
@@ -64,7 +72,7 @@ Things that will trip you up:
 
 ## Architecture
 
-Six workspaces with one-way dependencies. `apps/web` depends on none of the others: it talks to
+Seven workspaces with one-way dependencies. `apps/web` depends on none of the others: it talks to
 the API over HTTP and is served by it as static files.
 
 ```
@@ -97,6 +105,9 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   same rules, in a repository's own CI, with the workflow's token. `main.ts` is its only file that
   reads the environment. `ai-step.ts` asks a model only past every gate (D-117); `src/tools` holds
   the read-only tools that model gets. It depends on nothing in `apps/api`.
+- **`apps/evaluation`** scores reviews of labelled synthetic pull requests, by file and line and
+  with no model as judge (D-122, D-123). It imports the runner's AI step; nothing imports it. Its
+  `cases/` are data, wrong on purpose: never lint, format, run or "fix" them.
 - **`github-client`** is the only package that knows GitHub: signature verification, event
   parsing, the `RepositoryClient` interface and its Octokit implementation, mapping GitHub files
   to engine input, and rendering and publishing the summary comment.
@@ -227,6 +238,7 @@ The maintainer wants design documents written before code and kept current. In t
 | Add or move a module                | `docs/ARCHITECTURE.md`                                       |
 | Change how it is deployed           | `docs/DEPLOYMENT.md`, `deploy/`                              |
 | Change a rule                       | `docs/RULES.md`                                              |
+| Change what the evaluation measures | `docs/EVALUATION.md`, the baseline                           |
 | Change what a user or operator sees | `CHANGELOG.md`, under "Unreleased"                           |
 | Add an action or a base image       | Pin it to a commit or digest; `scripts/check-pins.sh` checks |
 

@@ -1,0 +1,6 @@
+{
+  "category": "looks-suspicious",
+  "title": "Delete the avatar file with the account",
+  "description": "The picture stayed on disk after an account was deleted. Many accounts never had one, so a missing file is not an error; any other failure still is.",
+  "labels": []
+}

@@ -13,6 +13,7 @@
     "packages/ai-reviewer",
     "packages/github-client",
     "apps/runner",
+    "apps/evaluation",
     "apps/api",
     "apps/web"
   ],

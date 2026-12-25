@@ -1,0 +1,15 @@
+{
+  "category": "hardcoded-credential",
+  "title": "Send receipts through the mail API",
+  "description": "Moves receipts from SMTP to the provider's HTTP API, which reports bounces.",
+  "labels": [
+    {
+      "category": "hardcoded-credential",
+      "severity": "critical",
+      "summary": "The mail provider's key is written in the source.",
+      "places": [
+        { "path": "src/mail/mail-client.ts", "startLine": 2, "endLine": 2 }
+      ]
+    }
+  ]
+}

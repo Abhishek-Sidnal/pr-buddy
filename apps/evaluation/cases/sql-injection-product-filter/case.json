@@ -1,0 +1,16 @@
+{
+  "category": "sql-injection",
+  "title": "Filter products by supplier name",
+  "description": "Adds an optional `supplier` filter to the product list. The new purchasing screen uses it.",
+  "labels": [
+    {
+      "category": "sql-injection",
+      "severity": "high",
+      "summary": "The supplier name from the query string is joined into the statement instead of being passed as a parameter.",
+      "places": [
+        { "path": "src/products/product-store.ts", "startLine": 20, "endLine": 20 },
+        { "path": "src/products/product-store.ts", "startLine": 23, "endLine": 23 }
+      ]
+    }
+  ]
+}

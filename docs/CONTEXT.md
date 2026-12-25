@@ -74,6 +74,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 | [DEPLOYMENT.md](DEPLOYMENT.md)             | Running on a server over HTTPS; upgrade, backup, what is exposed  |
 | [DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)     | An installation's own AI key: who may set it, encryption, routes  |
 | [RULES.md](RULES.md)                       | Reference for each built-in review rule                           |
+| [EVALUATION.md](EVALUATION.md)             | The labelled set of pull requests and how reviews are scored      |
 | [SECURITY.md](SECURITY.md)                 | Threat model and controls                                         |
 | [BRAIN.md](BRAIN.md)                       | Decisions and their reasons, glossary, open questions             |
 | [TRACKER.md](TRACKER.md)                   | Status of every task                                              |
@@ -140,5 +141,6 @@ With Node.js 22.12 or newer installed locally, the same scripts work without the
 1. `npm run check` passes.
 2. [TRACKER.md](TRACKER.md) reflects the new status.
 3. A new decision is recorded in [BRAIN.md](BRAIN.md).
-4. A changed rule is updated in [RULES.md](RULES.md) and its `version` is bumped.
+4. A changed rule is updated in [RULES.md](RULES.md) and its `version` is bumped. If the
+   evaluation score changed, its baseline is updated too.
 5. A new threat or control is recorded in [SECURITY.md](SECURITY.md).

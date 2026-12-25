@@ -1,0 +1,16 @@
+{
+  "category": "off-by-one",
+  "title": "Report the busiest hour of the day",
+  "description": "Adds the busiest run of `size` consecutive samples to the traffic summary.",
+  "labels": [
+    {
+      "category": "off-by-one",
+      "severity": "high",
+      "summary": "The last start index leaves fewer than `size` samples, so the inner index runs past the end of the slice and panics.",
+      "places": [
+        { "path": "internal/traffic/window.go", "startLine": 10, "endLine": 10 },
+        { "path": "internal/traffic/window.go", "startLine": 13, "endLine": 13 }
+      ]
+    }
+  ]
+}

@@ -214,6 +214,7 @@ More detail: [architecture](docs/ARCHITECTURE.md) · [engine design](docs/DESIGN
 | [Runner mode design](docs/DESIGN-RUNNER.md)    | A review in the repository's own CI, built in phases |
 | [Design system](docs/DESIGN-SYSTEM.md)         | Colours, type, components, rules for every screen    |
 | [Rules](docs/RULES.md)                         | Reference for the built-in rules                     |
+| [Evaluation](docs/EVALUATION.md)               | How well reviews find known problems, measured       |
 | [Security](docs/SECURITY.md)                   | Threat model and controls                            |
 | [Brain](docs/BRAIN.md)                         | Decisions and their reasons                          |
 | [Tracker](docs/TRACKER.md)                     | Status of the work                                   |

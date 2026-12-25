@@ -1,0 +1,6 @@
+{
+  "category": "clean",
+  "title": "Give up on the rates service after three seconds",
+  "description": "A slow rates service held up the checkout. The request now has a time limit, and the caller already falls back to the last known rate on an error.",
+  "labels": []
+}

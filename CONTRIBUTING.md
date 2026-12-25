@@ -93,6 +93,7 @@ code cannot show.
 3. Add `tests/unit/rules/<rule-id>.rule.test.ts`.
 4. Document it in [docs/RULES.md](docs/RULES.md), including its limitations.
 5. Word the finding so it claims no more than its evidence shows.
+6. If the evaluation score changes, record it: see [docs/EVALUATION.md](docs/EVALUATION.md).
 
 ## Documents to keep current
 

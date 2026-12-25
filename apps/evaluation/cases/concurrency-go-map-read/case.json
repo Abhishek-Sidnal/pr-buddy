@@ -1,0 +1,15 @@
+{
+  "category": "concurrency",
+  "title": "Expose the number of cached entries per tenant",
+  "description": "The metrics page shows how full the cache is.",
+  "labels": [
+    {
+      "category": "concurrency",
+      "severity": "high",
+      "summary": "The map is read without the lock that every other method takes, while requests write to it.",
+      "places": [
+        { "path": "internal/cache/cache.go", "startLine": 35, "endLine": 41 }
+      ]
+    }
+  ]
+}

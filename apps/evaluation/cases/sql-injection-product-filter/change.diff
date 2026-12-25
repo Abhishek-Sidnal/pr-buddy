@@ -1,0 +1,42 @@
+diff --git a/src/products/product-routes.ts b/src/products/product-routes.ts
+index 6f7cf3a..a20948f 100644
+--- a/src/products/product-routes.ts
++++ b/src/products/product-routes.ts
+@@ -2,7 +2,10 @@ import { Router } from "express";
+ import { z } from "zod";
+ import type { ProductStore } from "./product-store.js";
+ 
+-const querySchema = z.object({ category: z.string().max(50) });
++const querySchema = z.object({
++  category: z.string().max(50),
++  supplier: z.string().max(100).optional(),
++});
+ 
+ export function productRoutes(store: ProductStore): Router {
+   const router = Router();
+diff --git a/src/products/product-store.ts b/src/products/product-store.ts
+index 0e46ffb..1cc5c8c 100644
+--- a/src/products/product-store.ts
++++ b/src/products/product-store.ts
+@@ -2,6 +2,7 @@ import type { Pool } from "pg";
+ 
+ export interface ProductFilter {
+   readonly category: string;
++  readonly supplier?: string;
+ }
+ 
+ export interface Product {
+@@ -14,8 +15,12 @@ export class ProductStore {
+   constructor(private readonly pool: Pool) {}
+ 
+   async list(filter: ProductFilter): Promise<Product[]> {
++    let where = "category = $1";
++    if (filter.supplier !== undefined) {
++      where += ` AND supplier ILIKE '%${filter.supplier}%'`;
++    }
+     const { rows } = await this.pool.query<Product>(
+-      "SELECT id, name, supplier FROM products WHERE category = $1 ORDER BY name LIMIT 100",
++      `SELECT id, name, supplier FROM products WHERE ${where} ORDER BY name LIMIT 100`,
+       [filter.category],
+     );
+     return rows;

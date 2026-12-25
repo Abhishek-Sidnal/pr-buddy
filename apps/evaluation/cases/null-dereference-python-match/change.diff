@@ -1,0 +1,23 @@
+diff --git a/tools/release_notes.py b/tools/release_notes.py
+index 6025f48..46d8ab4 100644
+--- a/tools/release_notes.py
++++ b/tools/release_notes.py
+@@ -1,5 +1,8 @@
++import re
+ import subprocess
+ 
++TICKET = re.compile(r"([A-Z]+-\d+): ")
++
+ 
+ def subjects(since: str) -> list[str]:
+     """Return the subject of every commit after a tag, merge commits included."""
+@@ -13,4 +16,8 @@ def subjects(since: str) -> list[str]:
+ 
+ 
+ def render(since: str) -> str:
+-    return "\n".join(f"- {subject}" for subject in subjects(since))
++    lines = []
++    for subject in subjects(since):
++        ticket = TICKET.match(subject).group(1)
++        lines.append(f"- [{ticket}](https://tickets.example.com/{ticket}) {subject}")
++    return "\n".join(lines)

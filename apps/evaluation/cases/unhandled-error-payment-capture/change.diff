@@ -1,0 +1,15 @@
+diff --git a/src/orders/ship-order.ts b/src/orders/ship-order.ts
+index f3ebd44..b1a1905 100644
+--- a/src/orders/ship-order.ts
++++ b/src/orders/ship-order.ts
+@@ -8,4 +8,10 @@ export async function shipOrder(
+ ): Promise<void> {
+   const order = await orders.get(orderId);
+   await orders.setStatus(orderId, "shipped");
++  try {
++    await payments.capture(order.paymentId, order.totalCents);
++  } catch {
++    // The provider is sometimes slow.
++  }
++  await orders.setPaid(orderId);
+ }
