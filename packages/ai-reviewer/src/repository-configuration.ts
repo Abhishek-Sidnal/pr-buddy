@@ -43,6 +43,8 @@ export interface RepositoryConfiguration {
   readonly engine: ReviewEngine;
   /** Whether the repository allows its pull requests to be sent to an AI provider. */
   readonly isAiEnabled: boolean;
+  /** Whether AI suggestions may also be comments on lines. Off by default; runner mode only. */
+  readonly isAiLineCommentsEnabled: boolean;
   /** Whether to ask GitHub for advisories about new dependency versions. On unless switched off. */
   readonly isDependencyCheckEnabled: boolean;
   /** Whether to ask GitHub for code scanning alerts. Off unless switched on (D-137). */
@@ -105,6 +107,7 @@ export function parseRepositoryConfiguration(
   const useDefaults = (...issues: string[]): RepositoryConfiguration => ({
     engine: defaultEngine,
     isAiEnabled: false,
+    isAiLineCommentsEnabled: false,
     isDependencyCheckEnabled: true,
     isCodeScanningEnabled: false,
     mode: "hosted",
@@ -161,6 +164,7 @@ export function parseRepositoryConfiguration(
   return {
     engine,
     isAiEnabled: aiSettings.settings.enabled,
+    isAiLineCommentsEnabled: aiSettings.settings.lineComments,
     isDependencyCheckEnabled: dependencySettings.data.enabled,
     isCodeScanningEnabled: codeScanningSettings.data.enabled,
     mode: reviewSettings.data.mode,

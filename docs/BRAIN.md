@@ -343,6 +343,8 @@ certainty is not evidence. The fixed value also gives repositories one dial:
 
 ### D-045 — AI suggestions appear in the summary only
 
+**Narrowed by D-140** for runner mode only, where a repository may turn line comments on.
+
 **Decision.** They are not posted as line comments.
 **Why.** Line comments are reconciled by fingerprint (D-039), which includes the message. A model
 phrases the same point differently on each run, so every push would delete and repost them.
@@ -1421,6 +1423,73 @@ both, and does nothing with it.
 which the app does not have, and every installation would have to accept it. Telling the merge
 commit apart would also need **Contents: read** (D-132).
 **Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
+
+### D-140 — AI line comments in runner mode, by the repository's choice, begun before the gates
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+maintainer's instruction of that day.
+**Decision.** Phase 5 is built although phase 4 is not and the gates of phases 2 and 3 are open. Its
+own gate, no duplicate notification across re-runs on a real pull request, is open too: **no line
+comment has been posted by a real run**, and nothing here may be called tried.
+The setting is `ai.lineComments`, `false` by default, read at the base commit by the one function
+both modes share (D-110). It builds D-101 and so narrows D-045 **for runner mode only**: the hosted
+service accepts the setting, ignores it and keeps AI suggestions in its summary. Only suggestions
+that passed every check get a comment. Rule findings get none in runner mode, as before.
+**Why.** Under `ai`, because it says what may be done with AI suggestions and nothing else. Phase 4
+reports to a service and shares nothing with this. D-045 asked for a fingerprint that survives
+rewording, and D-135 gives one.
+**Cost.** One more layer on two that no real model has exercised. A PR Buddy older than this setting
+calls the file invalid, so the Action and any hosted service must be upgraded first.
+
+### D-141 — A suggestion gets one line comment, in the run that first reports it
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Only a suggestion that this run's review reported, that no earlier one matches, may be
+posted. It must be on a line the diff shows, and among those the summary comment remembers. No later
+run posts it: not after its line moved, after a person deleted the comment, or after a failure.
+While it is open its comment is not touched, even when a later review uses other words.
+**Why.** "Never notify twice" then follows from the rule and needs no record of what was posted. A
+suggestion read back from the comment is untrusted (D-133), so it must not become a new comment. One
+that is not remembered would be deleted by the next run and could then come back. GitHub moves a
+comment along with its line and offers no call to do it; replacing it, as hosted mode does for rule
+findings (D-039), would notify again.
+**Cost.** A comment that failed, or whose run was cancelled, never appears; the summary has it.
+Turning the setting on does nothing for suggestions already open. A comment can show older words or a
+lower severity than the summary. The same problem reported one line away gets a second comment (D-135).
+
+### D-142 — A closed suggestion loses its comment, unless someone replied
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A line comment whose suggestion is not open any more, for whatever reason, is deleted.
+If anyone replied to it, it stays: a fixed note is put above its text and its marker is changed, so
+that no later run touches it. A comment the runner lost track of, as after a force-push, is given the
+text of a new suggestion at the same line, if there is one. A comment is the runner's only if
+`github-actions[bot]` wrote it, it is not a reply, it starts with the runner's heading, and the
+runner's marker is its whole last line.
+**Why.** A comment that stays on a line reads as an open claim, and the summary already lists once
+what was closed. Deleting what people answered would leave their words without a subject. Editing
+notifies nobody, which is why it is used wherever a new comment would repeat an old one. The login
+alone is not enough: every workflow of a repository writes under it.
+**Cost.** Another workflow of the same repository could copy the exact form, and its comment would
+then be treated as the runner's. Whoever can add a workflow can delete comments anyway. After a
+force-push with a failed AI review, comments are removed although nobody decided about them, as their
+suggestions leave the summary. A reused comment that someone had replied to gets new words above their
+reply. When the setting is turned off, comments already posted stay.
+
+### D-143 — Line comments are tried once, within limits, after the summary
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review. It applies D-040 to runner mode.**
+**Decision.** One run posts at most 10, 3 on a file, as one review. It removes or edits at most 30, and
+stops after 3 refusals. It reads at most 1,000 comments; if there are more, or the list cannot be
+read, it adds and changes nothing. Each request has 10 seconds and no retry. All of it happens after
+the summary comment was written, and nothing that fails here fails the run. The job summary has the
+counts. The operations are a client of their own that the hosted service is not given.
+**Why.** A server error may come after GitHub stored the review; a retry would then post it twice. An
+unseen comment of the runner's own would lead to a repeat as well. Models report many small things,
+and ten marks on a change are already a lot to read.
+**Cost.** The numbers are judgements. A short outage at GitHub costs that run its line comments. Someone
+who adds 1,000 line comments to a pull request switches the feature off there. If GitHub refuses one
+comment it refuses the whole review, which the check against the diff is meant to prevent.
 
 ## 3. Glossary
 

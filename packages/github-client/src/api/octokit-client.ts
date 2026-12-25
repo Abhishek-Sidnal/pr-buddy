@@ -3,6 +3,7 @@ import { Octokit } from "@octokit/rest";
 import { MAX_PATCH_LENGTH } from "@pr-buddy/review-engine";
 import { listCodeScanningAlerts } from "./code-scanning.js";
 import { compareDependencies } from "./dependency-review.js";
+import { createLineCommentClient, type LineCommentClient } from "./line-comments.js";
 import type {
   FileLookup,
   PullRequestFile,
@@ -364,6 +365,9 @@ export function createRepositoryClientFactory(
     createRepositoryClient(octokitFor(target.installationId), target, appIdentity, retry);
 }
 
+/** What runner mode can do: everything the hosted service can, and its own line comments. */
+export type WorkflowRepositoryClient = RepositoryClient & LineCommentClient;
+
 export interface WorkflowClientOptions {
   /** The workflow's own token, `GITHUB_TOKEN`. Never logged. */
   readonly token: string;
@@ -380,7 +384,9 @@ export interface WorkflowClientOptions {
  * identity: a comment by a person or by another app is never touched, even if it copies PR
  * Buddy's marker (D-102).
  */
-export function createWorkflowRepositoryClient(options: WorkflowClientOptions): RepositoryClient {
+export function createWorkflowRepositoryClient(
+  options: WorkflowClientOptions,
+): WorkflowRepositoryClient {
   const octokit = new Octokit({
     auth: options.token,
     userAgent: "pr-buddy-runner",
@@ -394,10 +400,14 @@ export function createWorkflowRepositoryClient(options: WorkflowClientOptions): 
       comment.performed_via_github_app?.slug === WORKFLOW_APP_SLUG,
     getLogin: () => Promise.resolve(WORKFLOW_LOGIN),
   };
-  return createRepositoryClient(
-    octokit,
-    { owner: options.owner, repo: options.repo },
-    workflowIdentity,
-    options.retry ?? DEFAULT_RETRY,
-  );
+  const repository = { owner: options.owner, repo: options.repo };
+  return {
+    ...createRepositoryClient(
+      octokit,
+      repository,
+      workflowIdentity,
+      options.retry ?? DEFAULT_RETRY,
+    ),
+    ...createLineCommentClient(octokit, repository, WORKFLOW_LOGIN),
+  };
 }

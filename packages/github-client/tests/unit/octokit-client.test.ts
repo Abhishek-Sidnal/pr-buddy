@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   createRepositoryClientFactory,
   createWorkflowRepositoryClient,
+  type WorkflowRepositoryClient,
 } from "../../src/api/octokit-client.js";
+import { MAX_LINE_COMMENT_PAGES } from "../../src/api/line-comments.js";
 import type { FileListLimits, RepositoryClient } from "../../src/api/repository-client.js";
 
 const APP_ID = 4242;
@@ -768,14 +770,14 @@ describe("a client that acts with a workflow's token", () => {
       author.slug === null ? null : { id: 15368, slug: author.slug ?? "github-actions" },
   });
 
-  function workflowClient(): RepositoryClient {
+  function workflowClient(): WorkflowRepositoryClient {
     return createWorkflowRepositoryClient({
       token: TOKEN,
       owner: "acme",
       repo: "widgets",
       fetch: api.fetch,
       retry: {
-        attempts: 1,
+        attempts: 3,
         baseDelayMs: 1,
         maxRateLimitDelayMs: 1,
         sleep: () => Promise.resolve(),
@@ -832,5 +834,88 @@ describe("a client that acts with a workflow's token", () => {
     ]);
     // The app's client looks its own name up; this one must not need to.
     expect(api.requestsTo("GET /app")).toEqual([]);
+  });
+
+  describe("comments on lines", () => {
+    const LINE_COMMENTS = "/repos/acme/widgets/pulls/7/comments";
+    const lineComment = (id: number, extra: Record<string, unknown> = {}): object => ({
+      id,
+      body: "ours",
+      path: "src/a.ts",
+      line: 3,
+      user: { login: "github-actions[bot]" },
+      ...extra,
+    });
+
+    it("lists its own, where GitHub shows them now and whether someone replied", async () => {
+      api.on(`GET ${LINE_COMMENTS}`, {
+        body: [
+          lineComment(1),
+          lineComment(2, { line: null }),
+          lineComment(3, { user: { login: "octocat" } }),
+          lineComment(4, { user: { login: "pr-buddy[bot]" } }),
+          lineComment(5, { user: null }),
+          lineComment(6, { user: { login: "octocat" }, in_reply_to_id: 1 }),
+          lineComment(7, { in_reply_to_id: 3 }),
+        ],
+      });
+
+      await expect(workflowClient().listOwnLineComments(7)).resolves.toEqual({
+        comments: [
+          { id: 1, body: "ours", path: "src/a.ts", line: 3, hasReplies: true },
+          { id: 2, body: "ours", path: "src/a.ts", hasReplies: false },
+        ],
+        isComplete: true,
+      });
+    });
+
+    it("says that the list is incomplete when there are more pages than it reads", async () => {
+      const page = Array.from({ length: 100 }, (_unused, index) => lineComment(index + 1));
+      api.on(`GET ${LINE_COMMENTS}`, () => ({ body: page }));
+
+      const { isComplete } = await workflowClient().listOwnLineComments(7);
+
+      expect(isComplete).toBe(false);
+      expect(api.requestsTo(`GET ${LINE_COMMENTS}`)).toHaveLength(MAX_LINE_COMMENT_PAGES);
+    });
+
+    it("says that the list is incomplete when an entry cannot be read", async () => {
+      api.on(`GET ${LINE_COMMENTS}`, { body: [lineComment(1), { id: "x" }] });
+
+      await expect(workflowClient().listOwnLineComments(7)).resolves.toMatchObject({
+        comments: [{ id: 1 }],
+        isComplete: false,
+      });
+    });
+
+    it("posts them as one review, and never a second time after a failure", async () => {
+      api.on("POST /repos/acme/widgets/pulls/7/reviews", { status: 502, body: {} });
+
+      await expect(
+        workflowClient().postLineComments(7, "b".repeat(40), [
+          { path: "src/a.ts", line: 3, body: "First" },
+        ]),
+      ).rejects.toMatchObject({ status: 502 });
+
+      const posted = api.requestsTo("POST /repos/acme/widgets/pulls/7/reviews");
+      expect(posted.map(({ body }) => body)).toEqual([
+        {
+          commit_id: "b".repeat(40),
+          event: "COMMENT",
+          comments: [{ path: "src/a.ts", line: 3, body: "First", side: "RIGHT" }],
+        },
+      ]);
+    });
+
+    it("edits and removes one by its ID", async () => {
+      api.on("PATCH /repos/acme/widgets/pulls/comments/55", { body: {} });
+      api.on("DELETE /repos/acme/widgets/pulls/comments/56", { body: {} });
+
+      await workflowClient().editLineComment(55, "New words");
+      await workflowClient().removeLineComment(56);
+
+      expect(api.requests.map(({ body }) => body)).toContainEqual({ body: "New words" });
+      expect(api.requestsTo("DELETE /repos/acme/widgets/pulls/comments/56")).toHaveLength(1);
+    });
   });
 });

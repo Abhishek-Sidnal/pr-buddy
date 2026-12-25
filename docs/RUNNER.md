@@ -55,7 +55,7 @@ select runner mode.
 | Permission              | Why                                                                                |
 | ----------------------- | ---------------------------------------------------------------------------------- |
 | `contents: read`        | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
-| `pull-requests: write`  | To read the pull request and write the comment                                     |
+| `pull-requests: write`  | To read the pull request and write comments                                        |
 | `security-events: read` | Only for code scanning alerts, if you switch them on (section 11)                  |
 
 No other permission is needed. Do not use `pull_request_target`: the Action refuses to run on
@@ -101,6 +101,7 @@ say that nothing is left.
 | Rules                           | The same                 | The same               |
 | Summary comment                 | Yes, as the PR Buddy app | Yes, as GitHub Actions |
 | Line comments for rule findings | Yes                      | No                     |
+| Line comments for AI findings   | No                       | Optional (section 9)   |
 | AI review                       | Optional, the diff only  | Optional, with reading |
 | Advisories about dependencies   | No                       | Yes (section 10)       |
 | Code scanning alerts            | No                       | Optional (section 11)  |
@@ -189,7 +190,7 @@ text, and list a folder. It cannot write, run anything or reach the network.
   diff or by a tool. Anything else is dropped and counted.
 
 Its suggestions appear in the summary comment under "AI suggestions", apart from the rules'
-findings and marked as unverified. They are never line comments.
+findings and marked as unverified. They can also be put on their lines: see "Comments on lines" below.
 
 ### What it costs, and what stops it
 
@@ -256,6 +257,37 @@ section of their own:
 - After a force-push or a rebase the review starts afresh and says so.
 - PR Buddy has no database here: it remembers suggestions in a hidden line at the end of its own
   comment. If you edit or delete that comment, it forgets them.
+
+### Comments on lines
+
+Built, and not yet tried on a real pull request. To have AI suggestions on their lines as well, on the
+default branch:
+
+```json
+{
+  "review": { "mode": "runner" },
+  "ai": { "enabled": true, "lineComments": true }
+}
+```
+
+No permission is needed beyond section 3. **Upgrade first:** a version of PR Buddy that does not know
+`lineComments` calls the file invalid (see section 10 for what follows).
+
+- The summary comment still lists every suggestion. A line comment is an addition.
+- Only new suggestions on a line that the pull request's diff shows: at most 3 on a file and 10 for each
+  run, the most severe first. They go out together, as one review.
+- Each says that an AI model wrote it and that it is not verified. None offers a change to commit.
+- **After a push,** a suggestion that is still open keeps its comment, and nothing is posted again, even
+  if you deleted the comment. GitHub moves the comment with its line, or marks it as outdated.
+- When a suggestion is no longer reported or withdrawn, its comment is deleted. If someone replied, it
+  stays, with a note that it is closed.
+- After a force-push, a comment at the line of a new suggestion gets the new text. The others are deleted,
+  or marked as closed.
+- PR Buddy changes only its own line comments, never those of people, apps or other workflows.
+- A comment that GitHub refuses is not tried again. The job summary says how many were posted, kept,
+  removed or failed.
+- Suggestions that were open before you turned this on get no line comment. Turning it off leaves the
+  comments that are there; delete them by hand.
 
 An AI problem never fails the job.
 

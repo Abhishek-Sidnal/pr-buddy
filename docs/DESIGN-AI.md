@@ -116,7 +116,7 @@ In the summary comment, in their own section below the deterministic findings, u
 says they were written by a model, names it, and says they are not verified. The footer changes
 from "Deterministic checks only" to say that suggestions are included.
 
-They are **not** posted as line comments (D-045). Line comments are matched between reviews by
+They are **not** posted as line comments (D-045); only runner mode can, if a repository asks (D-140). Line comments are matched between reviews by
 their text; a model words the same point differently each time, so every push would delete and
 repost them.
 

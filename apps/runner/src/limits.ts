@@ -87,3 +87,17 @@ export const MAX_CARRIED_PUSHES = 10;
 export const MAX_EARLIER_STATE_LENGTH = 16_000;
 /** The most that the count of suggestions that could not be remembered may say. */
 export const MAX_UNKEPT_COUNT = 1_000;
+
+/*
+ * Comments on lines for AI suggestions (docs/DESIGN-RUNNER.md, section 11.2). What GitHub is
+ * asked in one run is bounded by these and by the pages read in `github-client`.
+ */
+
+/** Line comments one run posts, the most severe first. They go out as one review. */
+export const MAX_AI_LINE_COMMENTS = 10;
+/** Of those, on one file. */
+export const MAX_AI_LINE_COMMENTS_PER_FILE = 3;
+/** Earlier line comments one run removes or edits, a request each. The rest wait for the next. */
+export const MAX_LINE_COMMENT_CHANGES = 30;
+/** After this many refused changes, a run tries no further ones. */
+export const MAX_LINE_COMMENT_FAILURES = 3;
