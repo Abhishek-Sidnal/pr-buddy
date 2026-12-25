@@ -1491,6 +1491,97 @@ and ten marks on a change are already a lot to read.
 who adds 1,000 line comments to a pull request switches the feature off there. If GitHub refuses one
 comment it refuses the whole review, which the check against the diff is meant to prevent.
 
+### D-144 — A person says "not a problem" by replying with one fixed phrase
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** Building it is the maintainer's
+instruction of that day. It is in no phase of the design, and no phase's gate is met by it: **no real
+reply has been read**, and no real model has been asked.
+**Decision.** A reply to the runner's own line comment whose whole text is `pr-buddy: not a problem`,
+in any letter case and with white space around it, marks that suggestion as not a problem in that pull
+request. Nothing else does. New line comments say so. It works only where `ai.lineComments` is on, has
+no setting of its own, and counts from the next reviewed push, because a reply starts no run.
+**Why.** GitHub already gives the replies, with their authors, in the list the runner reads for line
+comments. The thread shows everyone what was said and by whom. The whole reply must match, so that a
+quote, a discussion of the phrase or "this is not a problem because…" is never taken for it; the prefix
+is there because "not a problem" alone is also what people answer to "thank you".
+**Rejected.** _A reaction:_ a request for each comment to learn who reacted, no association in the
+answer, and a thumbs-down can mean "bad code" as well as "bad suggestion". _Resolving the thread:_
+visible only through GraphQL, and people resolve what they fixed. _A comment on the pull request that
+names a suggestion:_ it would cover suggestions without a line comment, but needs a visible identifier on
+each, another list to read and a second grammar for people to learn. _The words anywhere in a reply:_ a
+quoted or negated phrase would count. _A new trigger for replies:_ a run for every comment, and
+workflows would have to change.
+**Cost.** A suggestion without a line comment cannot be marked. An answer by e-mail that quotes the
+original does not count. The effect waits for a push. Someone who adds a reason has to write a second
+reply.
+
+### D-145 — Whose reply counts is GitHub's statement, and a fork's author never decides
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The reply's `author_association` must be `OWNER`, `MEMBER` or `COLLABORATOR`, and its
+account of type `User`. Every other value, a missing one included, does not count. On a pull request
+from a fork, replies of the pull request's own author never count, and if GitHub does not say who that
+is, nobody's do. DESIGN-RUNNER.md, section 11.3, lists what each value says.
+**Why.** GitHub sends the field with each comment, so it needs no request and no permission, and the
+person cannot set it. It is weaker than it looks: a member or collaborator may have no more than read
+access. So the one thing that must not happen, someone from outside switching off suggestions on their
+own change, is excluded by identity as well. A branch of the repository itself was pushed by someone who
+may write to it.
+**Rejected.** `CONTRIBUTOR`: one merged commit is enough for it. Asking GitHub for each person's
+permission: more exact, but a request for each author, and projects report both that the workflow's token
+can and that it cannot use that endpoint. Not counting any pull request's author: in a small team that is
+often the only person who knows.
+**Cost.** Someone with read access and one of the three words can mark suggestions on other people's
+pull requests. In the other direction, projects report that a workflow's token sees a member whose
+membership is **private** as `CONTRIBUTOR` or `NONE`; GitHub's documentation does not say so, and we have
+not tried it. Such a member's reply does not count until they make the membership public or are added as
+a collaborator. A person's account used by a script counts as the person.
+
+### D-146 — Marked is a state of its own: counted, not listed, not looked at again
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A marked suggestion is neither open nor "no longer reported" nor "withdrawn". It is not
+listed, and a note in the summary comment and the job summary says how many there are, that a person said
+so and that PR Buddy did not verify it. It is left out of the look at earlier suggestions. If a review
+reports it again it is not published but counted: that is a suggestion with its fingerprint, or one at
+its place while the code there is as it was. Once the code at its place changed, a report in other words
+is a new suggestion. Its line comment stays as it is, unedited, and so do the replies. Rule findings,
+advisories and alerts are never affected. Nothing of a reply reaches a model, a comment, a log, the job
+summary or the hidden line.
+**Why.** "Fixed" and "withdrawn" would claim something nobody checked. A number that stays visible keeps
+the mark from being a way to make something disappear. Matching by fingerprint alone would do almost
+nothing, because a model never words a thing twice the same way (D-135); matching by place for ever
+would hide a new problem in rewritten code. Editing the comment would cost a request to repeat what the
+reply below it already says, and the marker in it is what the next run needs.
+**Cost.** A change next to the line counts as a change there (D-134), so a marked suggestion can come back
+in new words as a new one, with a new comment. The same words at the same line stay hidden even if the
+code around them changed. A different problem on the same unchanged line is hidden too, and only counted.
+What the reviewer, the specialists or the lead read is not changed, so finding it again still costs tokens.
+
+### D-147 — The mark is read from GitHub on every run; the comment holds a copy for failures only
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Which suggestions are marked is derived on every run from the list of line comments and
+replies. Deleting or changing the reply therefore undoes it. The suggestion itself stays in the hidden
+line of D-133, so that its place is followed and it can be open again; open suggestions get the room
+first. The hidden line also holds the marked fingerprints, at most 20, read one by one against their
+strict form. That copy is used **only** when the list fails or is incomplete: then what was marked stays
+marked, nothing new is, line comments are left alone, and the summary says that replies could not be read.
+At most 200 replies of people who have a say are judged and at most 20 suggestions marked, the oldest
+first; more is stated. The list is read once more than before, ahead of the model: at most 10 requests,
+not retried. It never fails the review.
+**Why.** GitHub's record says who wrote a reply, and a comment that people can edit does not. But with no
+copy at all, one failed request would show everything as open again and pay a model to read it. Reusing
+one list for both steps would save a request, but it is minutes old when comments are deleted, and
+someone may have replied since (D-142).
+**What an editor of the comment gains.** Nothing while the list can be read. While it cannot, they could
+hide a suggestion for that run; they could as well delete it from the hidden line.
+**Cost.** Deleting the runner's line comment also removes the mark. Turning line comments off ends it.
+With more than 20 suggestions in all, marked ones are the first whose place is no longer followed. Someone
+who adds 1,000 line comments stops new marks on that pull request. After a force-push only the exact
+fingerprint is recognised. A phrase posted while a review is running can come too late for that
+run; if that same run closes the suggestion, its comment is marked as closed and the reply has no effect.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

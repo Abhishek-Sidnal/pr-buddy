@@ -19,6 +19,8 @@ export interface PullRequestSnapshot {
   readonly isDraft: boolean;
   /** Total files changed, which can exceed the number the API will list. */
   readonly changedFileCount: number;
+  /** GitHub's number for who opened it. Absent when that account no longer exists. */
+  readonly authorId?: number;
   /** True when the head branch is in another repository. GitHub gives such a run no secrets. */
   readonly isFromFork: boolean;
 }

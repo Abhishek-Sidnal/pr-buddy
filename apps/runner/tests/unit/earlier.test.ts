@@ -55,14 +55,14 @@ describe("the state in the comment", () => {
       }),
       earlier({ line: 11, pushes: 3, isChanged: true, isApproximate: true }),
     ];
-    const line = renderEarlierState({ findings, unkeptCount: 2 });
+    const line = renderEarlierState({ findings, unkeptCount: 2, dismissedIds: [] });
 
     expect(line).toMatch(/^<!-- pr-buddy:runner earlier=[A-Za-z0-9+/=]+ -->$/);
-    expect(readEarlierState(comment(line))).toEqual({ findings, unkeptCount: 2 });
+    expect(readEarlierState(comment(line))).toEqual({ findings, unkeptCount: 2, dismissedIds: [] });
   });
 
   it("survives line endings changed by an editor", () => {
-    const line = renderEarlierState({ findings: [earlier()], unkeptCount: 0 });
+    const line = renderEarlierState({ findings: [earlier()], unkeptCount: 0, dismissedIds: [] });
 
     expect(readEarlierState(`Text\r\n${line}\r\n${MARKER}\r\n`)?.findings).toHaveLength(1);
   });
@@ -72,11 +72,13 @@ describe("the state in the comment", () => {
       earlier({ line: index + 1 }),
     );
     expect(
-      readEarlierState(comment(renderEarlierState({ findings: many, unkeptCount: 1 }))),
+      readEarlierState(
+        comment(renderEarlierState({ findings: many, unkeptCount: 1, dismissedIds: [] })),
+      ),
     ).toMatchObject({ unkeptCount: 6, findings: { length: MAX_EARLIER_FINDINGS } });
 
     const long = many.map((finding) => ({ ...finding, message: "é".repeat(600) }));
-    const line = renderEarlierState({ findings: long, unkeptCount: 0 });
+    const line = renderEarlierState({ findings: long, unkeptCount: 0, dismissedIds: [] });
     expect(line.length).toBeLessThanOrEqual(MAX_EARLIER_STATE_LENGTH);
     const read = readEarlierState(comment(line));
     expect(read?.findings.length).toBeGreaterThan(0);
@@ -116,7 +118,7 @@ describe("the state in the comment", () => {
 
   it("is not taken from anywhere but the end, such as a file name shown above", () => {
     const forged = stateLine({ version: 1, findings: [earlier()], unkeptCount: 0 });
-    const own = renderEarlierState({ findings: [], unkeptCount: 0 });
+    const own = renderEarlierState({ findings: [], unkeptCount: 0, dismissedIds: [] });
 
     expect(readEarlierState(`${forged}\n${MARKER}\n\n${own}\n${MARKER}\n`)?.findings).toEqual([]);
   });
@@ -308,7 +310,8 @@ const opened = (
   overrides: Partial<Parameters<typeof openEarlierFindings>[0]> = {},
 ): EarlierFindings =>
   openEarlierFindings({
-    state: { findings, unkeptCount: 0 },
+    state: { findings, unkeptCount: 0, dismissedIds: [] },
+    dismissedIds: new Set(),
     isAiEnabled: true,
     changes: [],
     ruleFindings: [],
@@ -382,7 +385,7 @@ describe("what became of an earlier finding", () => {
     const verdicts = new Map(
       found.present.flatMap((entry) => (verdict === undefined ? [] : [[entry, verdict] as const])),
     );
-    return reconcile(found, verdicts, aiFindings);
+    return reconcile(found, verdicts, aiFindings, new Set());
   };
 
   it("is still open when nobody looked, and one push older", () => {
@@ -449,7 +452,7 @@ describe("what became of an earlier finding", () => {
       aiFinding({ line: 3, severity: "high" }),
       unplaced,
     ]);
-    const next = readEarlierState(comment(rememberFindings(outcome)));
+    const next = readEarlierState(comment(rememberFindings(outcome, new Set())));
 
     expect(next?.findings.map(({ line, pushes }) => [line, pushes])).toEqual([
       [3, 0],
@@ -466,11 +469,11 @@ describe("what became of an earlier finding", () => {
       value: "the code at this place has not changed; it was not checked again",
     });
     expect(describeEarlier(outcome)).toContain("1 still open, 0 no longer reported, 0 withdrawn");
-    expect(describeEarlier(reconcile(opened([]), new Map(), []))).toBeUndefined();
+    expect(describeEarlier(reconcile(opened([]), new Map(), [], new Set()))).toBeUndefined();
   });
 
   it("notes what could not be matched or kept", () => {
-    const base = reconcile(opened([]), new Map(), []);
+    const base = reconcile(opened([]), new Map(), [], new Set());
 
     expect(earlierNotes(base)).toEqual([]);
     expect(earlierNotes({ ...base, isUnmatched: true })[0]).toContain("as after a force-push");

@@ -78,6 +78,13 @@ function headRepositoryOf(head: {
   return head.repo?.full_name;
 }
 
+/** Who opened a pull request. GitHub's types say it is always known; an account can be gone. */
+function authorOf({ user }: { readonly user: { readonly id: number } | null }): {
+  readonly authorId?: number;
+} {
+  return user === null ? {} : { authorId: user.id };
+}
+
 function createRepositoryClient(
   octokit: Octokit,
   target: Pick<RepositoryTarget, "owner" | "repo">,
@@ -101,6 +108,7 @@ function createRepositoryClient(
         state: data.state,
         isDraft: data.draft ?? false,
         changedFileCount: data.changed_files,
+        ...authorOf(data),
         // A head repository that was deleted counts as a fork: nothing may be assumed about it.
         isFromFork: headRepositoryOf(data.head) !== data.base.repo.full_name,
       };

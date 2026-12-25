@@ -30,6 +30,8 @@ import {
   showOpenFindings,
   type EarlierOutcome,
 } from "./earlier/reconcile.js";
+import { feedbackNotes } from "./feedback/feedback-text.js";
+import { readFeedback, type Feedback } from "./feedback/read-feedback.js";
 import { hasStatus } from "./http-status.js";
 import { runLineCommentStep, type LineCommentOutcome } from "./line-comments/line-comment-step.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
@@ -70,6 +72,8 @@ export type RunOutcome =
       readonly dependencies: DependencyOutcome;
       /** What became of the AI suggestions of earlier reviews. */
       readonly earlier: EarlierOutcome;
+      /** What people marked as not a problem. */
+      readonly feedback: Feedback;
       /** What GitHub code scanning had for the pull request at the time of the run. */
       readonly codeScanning: CodeScanningOutcome;
       /** What became of comments on lines, if the repository turned them on. */
@@ -190,10 +194,21 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     pullRequest,
   );
   const advisories = advisoryCheck.kind === "checked" ? advisoryCheck.advisories : [];
+  // What people replied to line comments. GitHub is asked before the model is, so that a suggestion
+  // someone called not a problem costs nothing more. Never fails the review.
+  const earlierState = readEarlierState(ownComment?.body);
+  const feedback = await readFeedback({
+    client,
+    isEnabled: configuration.isAiLineCommentsEnabled,
+    pullRequestNumber,
+    origin: pullRequest,
+    rememberedIds: earlierState?.dismissedIds ?? [],
+  });
   // What an earlier review reported is followed to this commit by code alone. Only what the push
   // may have changed is put to a model, and only if one is asked about this push anyway.
   const earlierFindings = openEarlierFindings({
-    state: readEarlierState(ownComment?.body),
+    state: earlierState,
+    dismissedIds: feedback.dismissedIds,
     isAiEnabled: configuration.isAiEnabled,
     changes,
     ruleFindings: result.findings,
@@ -237,8 +252,9 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     earlierFindings,
     new Map(toLookAt.map((entry, index) => [entry, verdicts[index] ?? "unchecked"])),
     ai.kind === "asked" ? ai.review.findings : [],
+    feedback.dismissedIds,
   );
-  const closingLines = `${rememberFindings(earlier)}\n${renderReviewedMarker(pullRequest.headSha)}`;
+  const closingLines = `${rememberFindings(earlier, feedback.dismissedIds)}\n${renderReviewedMarker(pullRequest.headSha)}`;
   const summary = renderReviewSummary(result, {
     skippedFileCount,
     omittedPatchCount,
@@ -277,7 +293,11 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
           },
         }),
     reservedLength: closingLines.length,
-    extraNotes: [...aiCommentNotes(ai), ...earlierNotes(earlier)],
+    extraNotes: [
+      ...aiCommentNotes(ai),
+      ...earlierNotes(earlier),
+      ...feedbackNotes(feedback, earlier.repeatedDismissed.length),
+    ],
     ...(codeScanning.kind === "disabled" ? {} : { codeScanning: codeScanning.summary }),
   });
   // These go last, after anything a pull request could have put into the text above.
@@ -291,7 +311,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
         result.findings.length > 0 ||
         advisories.length > 0 ||
         (codeScanning.kind === "checked" && codeScanning.summary.alerts.length > 0) ||
-        (ai.kind === "asked" && ai.review.findings.length > 0),
+        earlier.newFindings.length > 0,
     });
   } catch (error) {
     // GitHub gives a fork's pull request a token that cannot write. That is by design, and
@@ -312,6 +332,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     headSha: pullRequest.headSha,
     files: reviewContext.files,
     earlier,
+    feedback,
     remembered: readEarlierState(body),
   });
 
@@ -323,6 +344,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     ai,
     dependencies: advisoryCheck,
     earlier,
+    feedback,
     codeScanning,
     lineComments,
     isFromFork: pullRequest.isFromFork,

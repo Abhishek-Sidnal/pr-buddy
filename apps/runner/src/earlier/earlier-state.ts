@@ -1,7 +1,12 @@
 import { z } from "zod";
-import { MAX_EARLIER_FINDINGS, MAX_EARLIER_STATE_LENGTH, MAX_UNKEPT_COUNT } from "../limits.js";
+import {
+  MAX_DISMISSED_FINDINGS,
+  MAX_EARLIER_FINDINGS,
+  MAX_EARLIER_STATE_LENGTH,
+  MAX_UNKEPT_COUNT,
+} from "../limits.js";
 import { readReviewedCommit, renderReviewedMarker } from "../markers.js";
-import { earlierFindingSchema, type EarlierFinding } from "./earlier-finding.js";
+import { earlierFindingSchema, findingIdSchema, type EarlierFinding } from "./earlier-finding.js";
 
 /*
  * What the next run needs to know about this one's AI suggestions. There is no database, so it
@@ -18,18 +23,26 @@ const stateSchema = z.object({
   findings: z.array(z.unknown()),
   /** Suggestions that were shown and could not be remembered. */
   unkeptCount: z.number().int().min(0).max(MAX_UNKEPT_COUNT),
+  /** Absent in a comment written before people could mark suggestions. Judged one by one too. */
+  dismissedIds: z.array(z.unknown()).default([]),
 });
 
 export interface EarlierState {
   readonly findings: readonly EarlierFinding[];
   readonly unkeptCount: number;
+  /**
+   * Suggestions a person had marked as not a problem when the replies were last read (D-147).
+   * GitHub's own record decides; this is used only when that cannot be read.
+   */
+  readonly dismissedIds: readonly string[];
 }
 
-function encode(findings: readonly EarlierFinding[], unkeptCount: number): string {
+function encode({ findings, unkeptCount, dismissedIds }: EarlierState): string {
   const json = JSON.stringify({
     version: STATE_VERSION,
     findings,
     unkeptCount: Math.min(unkeptCount, MAX_UNKEPT_COUNT),
+    ...(dismissedIds.length === 0 ? {} : { dismissedIds }),
   });
   return `<!-- pr-buddy:runner earlier=${Buffer.from(json, "utf8").toString("base64")} -->`;
 }
@@ -37,12 +50,19 @@ function encode(findings: readonly EarlierFinding[], unkeptCount: number): strin
 /**
  * The hidden line for the next run. It is written even when there is nothing to remember, so that
  * nothing else in the comment can stand in its place. `findings` come most important first; those
- * that do not fit are counted instead.
+ * that do not fit are counted instead, except marked ones, which are not shown anyway.
  */
-export function renderEarlierState({ findings, unkeptCount }: EarlierState): string {
+export function renderEarlierState(state: EarlierState): string {
+  const { findings } = state;
+  const dismissedIds = state.dismissedIds.slice(0, MAX_DISMISSED_FINDINGS);
   let kept = findings.slice(0, MAX_EARLIER_FINDINGS);
   for (;;) {
-    const line = encode(kept, unkeptCount + findings.length - kept.length);
+    const lost = findings.slice(kept.length).filter(({ id }) => !dismissedIds.includes(id));
+    const line = encode({
+      findings: kept,
+      unkeptCount: state.unkeptCount + lost.length,
+      dismissedIds,
+    });
     if (line.length <= MAX_EARLIER_STATE_LENGTH || kept.length === 0) {
       return line;
     }
@@ -88,5 +108,9 @@ export function readEarlierState(commentBody: string | undefined): EarlierState 
       findings.push(parsed.data);
     }
   }
-  return { findings, unkeptCount: state.data.unkeptCount };
+  const dismissedIds = state.data.dismissedIds
+    .slice(0, MAX_DISMISSED_FINDINGS)
+    .map((entry) => findingIdSchema.safeParse(entry).data)
+    .filter((id) => id !== undefined);
+  return { findings, unkeptCount: state.data.unkeptCount, dismissedIds };
 }

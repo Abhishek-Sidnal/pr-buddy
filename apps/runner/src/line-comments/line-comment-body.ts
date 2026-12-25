@@ -1,12 +1,14 @@
 import { AI_CONFIDENCE } from "@pr-buddy/ai-reviewer";
 import { escapeMarkdown, type OwnLineComment } from "@pr-buddy/github-client";
 import type { EarlierFinding } from "../earlier/earlier-finding.js";
+import { DISMISSAL_PHRASE } from "../feedback/dismissal-phrase.js";
 
 const PERCENT = 100;
 
 /** Every line comment starts with this, so that nobody takes it for a rule's finding. */
 const HEADING = "**AI suggestion, not verified**";
 const WARNING = `_Written by an AI model. It may be wrong: check it before acting on it. Confidence ${Math.round(AI_CONFIDENCE * PERCENT)}%._`;
+const HOW_TO_DISMISS = `_Not a problem? An owner, member or collaborator of this repository can reply with exactly \`${DISMISSAL_PHRASE}\`. It counts from the next review on._`;
 const CLOSED_NOTE =
   "**No longer reported by PR Buddy's AI review.** That is not proof that it was fixed, or that it was wrong. The comment stays because someone replied to it.";
 
@@ -28,6 +30,7 @@ export function renderLineComment(finding: EarlierFinding): string {
       ? []
       : [`**Suggested action:** ${escapeMarkdown(finding.suggestion)}`]),
     WARNING,
+    HOW_TO_DISMISS,
     openMarker(finding.id),
   ].join("\n\n");
 }

@@ -17,6 +17,9 @@ const textSchema = (maxLength: number) =>
     .transform((text) => text.replace(/\s+/g, " ").trim())
     .pipe(z.string().min(1));
 
+/** What names a suggestion for as long as its pull request is open: see `fingerprintOf`. */
+export const findingIdSchema = z.string().regex(/^[0-9a-f]{16}$/);
+
 /**
  * An AI suggestion of an earlier review, as PR Buddy's comment remembers it. Whatever is read
  * back is untrusted: people with write access to the repository can edit the comment. So there
@@ -27,7 +30,7 @@ export const earlierFindingSchema = z.strictObject({
    * The fingerprint it had when it was first reported, a hash of its place and wording. It stays
    * the same when the line moves, so it names the finding for as long as it is open.
    */
-  id: z.string().regex(/^[0-9a-f]{16}$/),
+  id: findingIdSchema,
   severity: z.enum(["low", "medium", "high"]),
   filePath: findingSchema.shape.filePath.unwrap(),
   /** In the commit the comment says was reviewed. */

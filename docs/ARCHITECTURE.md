@@ -245,6 +245,10 @@ apps/runner/src/
 │   ├── plan-line-comments.ts  What to post, keep, reuse, delete or mark as closed; pure
 │   ├── line-comment-step.ts   Asks GitHub, within limits; never fails the review
 │   └── line-comment-text.ts   Counts for the job summary
+├── feedback/        "Not a problem": what people replied to AI line comments
+│   ├── dismissal-phrase.ts    The one phrase, and whether a reply is it
+│   ├── read-feedback.ts       Whose reply counts; asks GitHub once, within limits; never fails the review
+│   └── feedback-text.ts       Notes for the comment and the job summary
 ├── http-status.ts   Reads the status of a GitHub error
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds

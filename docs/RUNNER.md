@@ -289,6 +289,42 @@ No permission is needed beyond section 3. **Upgrade first:** a version of PR Bud
 - Suggestions that were open before you turned this on get no line comment. Turning it off leaves the
   comments that are there; delete them by hand.
 
+### Saying that a suggestion is not a problem
+
+Built, and not yet tried on a real pull request. It needs "Comments on lines" above, and nothing else. Reply
+to PR Buddy's comment on the line with exactly this, and nothing more:
+
+```
+pr-buddy: not a problem
+```
+
+Capital letters do not matter. Any other word, a quote or a full stop makes it an ordinary reply; put your
+reasons in a second one.
+
+- **It counts from the next push that is reviewed.** A reply does not start a run, and running the job again
+  for the same commit does nothing.
+- The suggestion is then no longer listed as open, no model is asked about it again, and it is not reported
+  again in this pull request. The comment and the job summary say how many were marked. PR Buddy does not
+  check whether you are right.
+- **To undo it,** delete or change the reply. From the next reviewed push on, the suggestion is open again.
+- The line comment stays, with your reply. If you delete it, the mark is gone too.
+
+**Who may:** the repository's owner, members of its organisation, and collaborators, as GitHub labels them on
+the comment. These labels do not say that someone may write to the repository. Others, bots, and the author of
+a pull request from a fork are ignored. If your membership of the organisation is private, GitHub may label
+you a contributor for the workflow; then make it public or have yourself added as a collaborator.
+
+**What it does not do:**
+
+- It works for AI suggestions only, never for a rule's finding, an advisory or a code scanning alert.
+- A suggestion without a line comment cannot be marked.
+- If the code at that place changes, a new problem reported there is shown again.
+- After a force-push only a suggestion in the very same words at the same line is recognised.
+- It is not remembered for other pull requests, and PR Buddy does not learn from it.
+- At most 20 suggestions can be marked on one pull request, and 200 replies are looked at.
+- If GitHub does not give the complete list of replies, what was marked before stays marked, nothing new is,
+  and the comment says so.
+
 An AI problem never fails the job.
 
 ## 10. Advisories about dependencies
