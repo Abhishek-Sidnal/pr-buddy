@@ -107,6 +107,7 @@ describe("example configuration", () => {
       expect.objectContaining({ id: "credential-files", enabled: true }),
       expect.objectContaining({ id: "hardcoded-secrets", enabled: true }),
       expect.objectContaining({ id: "sensitive-file-changes", enabled: true }),
+      expect.objectContaining({ id: "workflow-risks", enabled: true, severity: "medium" }),
     ]);
   });
 

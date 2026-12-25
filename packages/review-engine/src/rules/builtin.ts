@@ -8,6 +8,7 @@ import { prDescriptionRule } from "./pr-description.rule.js";
 import { RuleRegistry } from "./rule-registry.js";
 import type { ReviewRule } from "./rule.js";
 import { sensitiveFileChangesRule } from "./sensitive-file-changes.rule.js";
+import { workflowRisksRule } from "./workflow-risks.rule.js";
 
 /** The rules shipped with PR Buddy, in the order they are reported. */
 export const builtinRules: readonly ReviewRule[] = Object.freeze([
@@ -19,6 +20,7 @@ export const builtinRules: readonly ReviewRule[] = Object.freeze([
   credentialFilesRule,
   hardcodedSecretsRule,
   sensitiveFileChangesRule,
+  workflowRisksRule,
 ]);
 
 /** Creates a new registry holding the built-in rules. Register custom rules on the result. */

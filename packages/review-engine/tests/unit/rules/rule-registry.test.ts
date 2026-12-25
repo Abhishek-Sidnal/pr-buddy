@@ -91,6 +91,7 @@ describe("built-in rules", () => {
       "credential-files",
       "hardcoded-secrets",
       "sensitive-file-changes",
+      "workflow-risks",
     ]);
   });
 

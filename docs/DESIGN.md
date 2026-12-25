@@ -226,6 +226,10 @@ Defined in `src/limits.ts`.
 | Credential findings per file        | 5                       | One file cannot use up the list                         |
 | Credential findings listed          | 50                      | Upper bound of the `maxFindings` option                 |
 | Rule time limit                     | 5,000 ms (configurable) | A stuck asynchronous rule cannot block a review         |
+| Workflow line read                  | 1,000 characters        | `workflow-risks` reads no further into a line           |
+| Workflow risks per file             | 10 per check, severity  | One file cannot crowd out the others                    |
+| Workflow risks listed               | 20 (up to 50)           | Configurable; the rest are counted                      |
+| Workflow step search                | 50 lines each way       | Bounds the search for the step around a line            |
 
 ## 9. Determinism
 

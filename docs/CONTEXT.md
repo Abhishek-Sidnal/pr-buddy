@@ -23,8 +23,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
   and who runs the service; the review queue is shared fairly between installations; and the
   example stack has nightly backups and alerts (DESIGN-OPERATIONS.md). A public deployment was verified on 2026-10-10.
 - **Milestones 3 and 4** are done and `v0.1.0` is released. Milestone 3 added PostgreSQL storage for review history and webhook
-  deliveries, more rules (eight today) with reporting thresholds and line comments, and the AI
-  reviewer.
+  deliveries, deterministic rules with reporting thresholds and line comments, and the AI reviewer.
 - The AI reviewer has five providers (AWS Bedrock, Anthropic, OpenAI, Azure AI Foundry, any
   OpenAI-compatible service). It is off until the operator sets `AI_PROVIDER` and a repository
   sets `ai.enabled`. Bedrock was verified live on 2026-10-10; the others have not been run live.

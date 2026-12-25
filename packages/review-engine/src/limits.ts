@@ -40,3 +40,12 @@ export const MAX_RULE_TIMEOUT_MS = 60_000;
 export const MAX_ERROR_MESSAGE_LENGTH = 500;
 /** Validation issues can quote field names taken from untrusted input, so they are bounded. */
 export const MAX_ISSUE_LENGTH = 300;
+
+/** The part of a workflow line that is read; longer lines are not written by people. */
+export const MAX_WORKFLOW_LINE_LENGTH = 1_000;
+/** Findings of one check and severity in one file; the rest are counted. */
+export const MAX_WORKFLOW_RISKS_PER_FILE = 10;
+/** Findings that `workflow-risks` may be configured to list one by one in one review. */
+export const MAX_WORKFLOW_RISKS_LISTED = 50;
+/** How far on each side of a line the step it belongs to is looked for. */
+export const MAX_WORKFLOW_STEP_LINES = 50;

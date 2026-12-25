@@ -7,7 +7,7 @@ import {
   type UserAccess,
   type UserAuthClient,
 } from "@pr-buddy/github-client";
-import { createReviewEngine } from "@pr-buddy/review-engine";
+import { builtinRules, createReviewEngine } from "@pr-buddy/review-engine";
 import type { Express } from "express";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -892,7 +892,7 @@ describe("the read API", () => {
       "pr-description",
     ]);
     expect(body.findings[0]).toHaveProperty("evidence");
-    expect(body.rules).toHaveLength(8);
+    expect(body.rules).toHaveLength(builtinRules.length);
   });
 
   it("shows the AI review record without the provider's error name", async () => {
