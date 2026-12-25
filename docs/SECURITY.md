@@ -410,10 +410,9 @@ D-137 to D-139. Built, tested with a fake `fetch`; no real alert has been read.
 | R32 | Third-party text or source code in an alert reaches the comment                                        | Message, descriptions, help and addresses are dropped at parsing; severity and state are fixed words; tool, rule and path are inline code with length limits; the link is built from the repository's name and a checked number |
 | R33 | Alerts that are missing, late or of an older commit are taken for a clean result                       | No analysis is said to mean that nothing is known; the analysed commit is compared with the reviewed one; "no open alert" is said not to mean "no problems"; a failed or partial answer has a fixed note                        |
 | R34 | Someone who can upload results floods or slows a review                                                | One time limit, no retry, limits on bytes, pages, commits looked up and listed alerts; the section's length is bounded for any names                                                                                            |
-| R35 | An alert only people with write access may look up becomes visible to every reader of the pull request | Off until the repository switches it on at the base commit; only alerts on lines of the diff are listed, as in GitHub's own annotations; the others are a number. Never logged                                                  |
+| R35 | An alert only people with write access may look up becomes visible to every reader of the pull request | Off until the repository switches it on at the base commit; only alerts on lines of the diff are listed, as in GitHub's own annotations; nothing is said of the others, not even their number. Never logged                     |
 
-**Known limits.** The number of open alerts outside the diff is published, which is the
-maintainers' choice to make. An alert is as good as the tool that raised it: PR Buddy verifies
+**Known limits.** An alert is as good as the tool that raised it: PR Buddy verifies
 neither its line nor its claim, and does not know whether the pull request introduced it.
 
 ## 8. What PR Buddy does not claim

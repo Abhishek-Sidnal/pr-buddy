@@ -192,7 +192,8 @@ relevant entry before changing one.
   runner mode only: the app has no permission for it, and must not gain one unasked (D-132).
 - Code scanning alerts are asked for only in runner mode and only when the base commit switches it
   on (D-137, D-139). They are labelled as GitHub code scanning's, never carry an alert's message or a
-  URL from a response, and never claim that the pull request introduced them. No analysis is never
+  URL from a response, and never claim that the pull request introduced them. Alerts outside the diff
+  are not mentioned, not even as a number. No analysis is never
   presented as no alerts, and nothing waits for a scanner (D-138).
 - The runner's tools (`apps/runner/src/tools`) only read, and only inside the checkout. Every
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing

@@ -28,7 +28,6 @@ const scanning = (overrides: Partial<CodeScanningSummary> = {}): CodeScanningSum
   isIncomplete: false,
   tools: [{ name: "CodeQL", analysed: "reviewed-commit" }],
   alerts: [],
-  otherAlertCount: 0,
   ...overrides,
 });
 
@@ -115,16 +114,13 @@ describe("what is said about the analyses", () => {
     expect(text).not.toMatch(/Analysis of the reviewed commit|no open alert/);
   });
 
-  it("counts alerts elsewhere, says what is missing, and names a limited number of tools", () => {
+  it("says what is missing, and names a limited number of tools", () => {
     const tools = Array.from({ length: MAX_NAMED_TOOLS + 2 }, (_, index) => ({
       name: `tool-${String(index)}`,
       analysed: "reviewed-commit" as const,
     }));
-    const text = describeCodeScanning(
-      scanning({ tools, otherAlertCount: 3, isIncomplete: true }),
-    ).join("\n");
+    const text = describeCodeScanning(scanning({ tools, isIncomplete: true })).join("\n");
 
-    expect(text).toContain("3 open alerts outside the diff PR Buddy read");
     expect(text).toContain("Not everything code scanning has could be read.");
     expect(text).toContain("` tool-4 ` and 2 more.");
   });

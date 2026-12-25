@@ -1189,7 +1189,7 @@ provider breaks this as well.
 
 ### D-127 — One budget for the whole review, shared by passes that run in turn
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25. The limits (40 requests, 800,000 tokens, 6 minutes) were confirmed by the maintainer on 2026-12-25, to be tuned once real runs show numbers.**
 **Decision.** The larger review has its own limits, each for all passes together: 40 requests with
 closing ones included, 800,000 tokens, 6 minutes, and the same 400,000 characters of tool output
 as the single reviewer. The passes run one after another. Each may use an equal share of what is
@@ -1268,7 +1268,7 @@ would surprise.
 
 ### D-131 — The dependency check is on by default and never holds up a review
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25. On by default was confirmed by the maintainer on 2026-12-25, with the note where GitHub refuses.**
 **Decision.** `"dependencies": { "enabled": false }`, read at the base commit, switches the check
 off. Without it, and with an invalid file, the check is on. It is one try within ten seconds. When
 GitHub refuses, is slow or answers something unusable, the review is published as usual with one
@@ -1281,7 +1281,7 @@ comment until it switches the check off. The note alone never causes a comment.
 
 ### D-132 — Hosted mode does not check dependencies
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2026-12-25: the app gets no new permission.**
 **Decision.** Only runner mode asks. The hosted service accepts the `dependencies` section, so that
 one file is valid for both, and does nothing with it.
 **Why.** GitHub lists the endpoint under the repository permission **Contents: read**. A workflow
@@ -1392,7 +1392,7 @@ without GitHub's record of what was dismissed.
 
 ### D-138 — PR Buddy reports what code scanning has now, and says of which commit
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25. Changed by the maintainer on 2026-12-25: alerts outside the diff are no longer counted in what is published.**
 **Decision.** Code scanning is asked once, as the last step before publishing. PR Buddy never waits
 or polls. It first lists the pull request's analyses. With none, it says that nothing is known, not
 that nothing was found. Otherwise it compares the newest analysis of each configuration with the
@@ -1400,7 +1400,7 @@ reviewed commit. A workflow normally analyses GitHub's merge of the head into th
 analysed commit counts as the reviewed one if it is the head, or a commit of two parents of which
 the second is the head. The comment names the tools whose analysis is of the reviewed commit, of a
 different one, or of one that could not be told. Only open alerts on an added or context line of the
-diff are listed; the others are counted.
+diff are listed. Alerts anywhere else are not mentioned, not even as a number (the maintainer, 2026-12-25).
 **Why.** The scanner is another workflow and is often still running. The API does not say which
 alerts a pull request introduced, so PR Buddy does not say it either. A line of the diff is the
 strongest link that can be checked, and is also what GitHub shows as an annotation to everyone who
@@ -1416,7 +1416,7 @@ next push. Running PR Buddy after the scanner in one workflow avoids that; RUNNE
 
 ### D-139 — Hosted mode does not ask for code scanning alerts
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2026-12-25: the app gets no new permission.**
 **Decision.** The hosted service accepts the `codeScanning` section, so that one file is valid for
 both, and does nothing with it.
 **Why.** GitHub lists both endpoints under the repository permission **Code scanning alerts: read**,
@@ -1517,7 +1517,7 @@ reply.
 
 ### D-145 — Whose reply counts is GitHub's statement, and a fork's author never decides
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25. `OWNER`, `MEMBER` and `COLLABORATOR` were confirmed by the maintainer on 2026-12-25, knowing that a member may have read access only.**
 **Decision.** The reply's `author_association` must be `OWNER`, `MEMBER` or `COLLABORATOR`, and its
 account of type `User`. Every other value, a missing one included, does not count. On a pull request
 from a fork, replies of the pull request's own author never count, and if GitHub does not say who that

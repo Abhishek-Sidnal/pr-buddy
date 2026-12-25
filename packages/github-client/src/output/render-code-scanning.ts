@@ -9,8 +9,6 @@ export const MAX_NAMED_TOOLS = 5;
 export interface CodeScanningSummary extends CodeScanningReport {
   /** True when GitHub gave no usable answer. */
   readonly isFailed: boolean;
-  /** Open alerts that are not listed, because they are not on a line of the diff that was read. */
-  readonly otherAlertCount: number;
 }
 
 export function countAlerts(count: number): string {
@@ -64,7 +62,6 @@ export function describeCodeScanning(summary: CodeScanningSummary): string[] {
   const current = toolsWith("reviewed-commit");
   const other = toolsWith("other-commit");
   const unknown = toolsWith("unknown");
-  const { otherAlertCount } = summary;
   return [
     `GitHub code scanning was asked once, during this review. Results that arrive later are not included.${current.length === 0 ? "" : ` Analysis of the reviewed commit: ${nameTools(current)}.`}`,
     ...(other.length === 0
@@ -80,11 +77,6 @@ export function describeCodeScanning(summary: CodeScanningSummary): string[] {
           "Those analyses have no open alert on the lines of the diff PR Buddy read. That does not mean the change has no problems.",
         ]
       : []),
-    ...(otherAlertCount === 0
-      ? []
-      : [
-          `Code scanning has ${countAlerts(otherAlertCount)} outside the diff PR Buddy read, not listed here.`,
-        ]),
     ...(summary.isIncomplete ? ["Not everything code scanning has could be read."] : []),
   ];
 }
