@@ -1,5 +1,5 @@
 import { signWebhookBody, type ReviewTrigger } from "@pr-buddy/github-client";
-import { createReviewEngine } from "@pr-buddy/review-engine";
+import { builtinRules, createReviewEngine } from "@pr-buddy/review-engine";
 import type { Express } from "express";
 import request, { type Response } from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -424,7 +424,7 @@ describe("retention", () => {
     expect(result.reviewsDeleted).toBe(2);
     expect(await count("reviews")).toBe(2);
     expect(await count("findings")).toBe(4);
-    expect(await count("rule_executions")).toBe(16);
+    expect(await count("rule_executions")).toBe(2 * builtinRules.length);
     expect(await count("ai_reviews")).toBe(2);
     // The repository itself stays.
     expect(await count("repositories")).toBe(1);

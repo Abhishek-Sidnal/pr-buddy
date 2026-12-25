@@ -3,18 +3,20 @@
 The deterministic rules built into `@pr-buddy/review-engine`. Every rule can be disabled, given a
 different severity and configured; see [Configuration](#configuration).
 
-| Rule                                                | Reports                                                    | Default severity |
-| --------------------------------------------------- | ---------------------------------------------------------- | ---------------- |
-| [`pr-description`](#pr-description)                 | A missing or very short description                        | low              |
-| [`max-changed-files`](#max-changed-files)           | More changed files than the configured maximum             | medium           |
-| [`missing-test-changes`](#missing-test-changes)     | Source files edited without any test file being edited     | low              |
-| [`max-changed-lines`](#max-changed-lines)           | More added and removed lines than the configured maximum   | medium           |
-| [`debug-statements`](#debug-statements)             | `console.log`, `debugger` and similar on added lines       | low              |
-| [`credential-files`](#credential-files)             | Files whose names say they usually hold credentials        | high             |
-| [`hardcoded-secrets`](#hardcoded-secrets)           | Text on added lines that looks like a credential           | high             |
-| [`sensitive-file-changes`](#sensitive-file-changes) | Changes to files that control builds, deployment or review | medium           |
+| Rule                                                | Reports                                                               | Default severity |
+| --------------------------------------------------- | --------------------------------------------------------------------- | ---------------- |
+| [`pr-description`](#pr-description)                 | A missing or very short description                                   | low              |
+| [`max-changed-files`](#max-changed-files)           | More changed files than the configured maximum                        | medium           |
+| [`missing-test-changes`](#missing-test-changes)     | Source files edited without any test file being edited                | low              |
+| [`max-changed-lines`](#max-changed-lines)           | More added and removed lines than the configured maximum              | medium           |
+| [`debug-statements`](#debug-statements)             | `console.log`, `debugger` and similar on added lines                  | low              |
+| [`credential-files`](#credential-files)             | Files whose names say they usually hold credentials                   | high             |
+| [`hardcoded-secrets`](#hardcoded-secrets)           | Text on added lines that looks like a credential                      | high             |
+| [`sensitive-file-changes`](#sensitive-file-changes) | Changes to files that control builds, deployment or review            | medium           |
+| [`workflow-risks`](#workflow-risks)                 | Risky settings on lines added to GitHub Actions workflows and actions | medium           |
 
-`debug-statements` and `hardcoded-secrets` point at a line and `credential-files` at each file. On
+`debug-statements`, `hardcoded-secrets` and `workflow-risks` point at lines and `credential-files`
+at each file. On
 GitHub, a finding with a line is also posted as a comment on that line. The other rules describe
 the pull request as a whole.
 
@@ -323,6 +325,66 @@ matches are reported together in one finding.
 
 **Limitations.** The list is a starting point. Add your own infrastructure files, such as
 Terraform or Kubernetes manifests.
+
+## workflow-risks
+
+Reports risky settings on lines a pull request adds to GitHub Actions workflows
+(`.github/workflows/*.yml`, `*.yaml`) and action definitions (`action.yml`, `action.yaml` in any
+folder), and points at each line.
+
+**How it decides.** It reads the added lines one by one. Unchanged lines in the diff are used only
+to tell whether an added line is part of a script, or of a step that drops its credentials.
+
+| Check                   | Reports an added line that…                                                                                                                                                        | Severity                                     | Confidence |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ---------- |
+| `privileged-trigger`    | adds `pull_request_target` or `workflow_run`                                                                                                                                       | high; `workflow_run` medium                  | 0.8        |
+| `script-injection`      | puts text from the event that an outsider can choose (titles, descriptions, comments, branch names, commit messages and authors, wiki page names) into a `run:` or `script:` value | high                                         | 0.8 or 0.5 |
+| `write-permission`      | sets `permissions: write-all`, or a scope of the workflow token to `write`                                                                                                         | high for `write-all`; low for a single scope | 0.9 or 0.8 |
+| `pull-request-checkout` | checks out the pull request's head with `actions/checkout` where no `persist-credentials: false` is visible on that step, or sets `allow-unsafe-pr-checkout: true`                 | medium; high for the setting                 | 0.6 or 0.9 |
+| `unpinned-reference`    | uses an action or reusable workflow without a full commit SHA, or a `docker://` image without a digest. Local references are not reported                                          | medium                                       | 0.9        |
+| `inherited-secrets`     | sets `secrets: inherit`                                                                                                                                                            | medium                                       | 0.9        |
+
+`privileged-trigger`, `write-permission` and `inherited-secrets` apply to workflows only. A
+severity set for the rule replaces all of these.
+
+| Option           | Type          | Default | Meaning                                      |
+| ---------------- | ------------- | ------- | -------------------------------------------- |
+| `disabledChecks` | check names   | none    | Checks that are switched off                 |
+| `exclude`        | glob patterns | none    | Workflow and action files that are not read  |
+| `maxFindings`    | integer, 1–50 | `20`    | Risks reported one by one, most severe first |
+
+At most ten risks of one check and severity are listed for one file. Everything beyond the limits
+is counted in one further finding.
+
+**Confidence.** Every check matches text. `script-injection` reports 0.8 when the diff shows that
+the line is in a script, and 0.5 when the start of the block is not in the diff; the message then
+says "may be a script".
+
+**The line is not quoted.** The finding names the kind of risk, and a trigger, a scope or a kind of
+value from a fixed list. It never repeats an action's name or an expression.
+
+**Next to `sensitive-file-changes`.** That rule says once that build files changed and that their
+owner should look. This one says what a particular line adds, and nothing when it recognises
+nothing.
+
+**What to do.** GitHub explains each risk in its
+[secure use reference](https://docs.github.com/en/actions/reference/security/secure-use). Pin
+actions to a full commit SHA with the version in a comment, as this repository does; Dependabot
+keeps such pins current. If your repository uses GitHub's workflow lockfile instead, switch
+`unpinned-reference` off: the rule cannot see a lockfile.
+
+**Limitations.**
+
+- No finding does not mean that a workflow is safe. The rule sees the diff, not the file: a new
+  line that is risky only together with an old one is missed.
+- It is not a YAML parser. Steps written on one line (`- { uses: … }`), a value on the line after
+  its key, and expressions split over lines are missed. Only the first 1,000 characters of a line
+  are read.
+- When the start of a script is not in the diff, a script line that looks like `key: value` is
+  taken for YAML and not reported.
+- Untrusted text that reaches a script through a step output, an input or `github.ref_name` is not
+  followed.
+- A line that was only moved or indented counts as added.
 
 ## Writing a rule
 

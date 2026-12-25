@@ -50,6 +50,12 @@
       "options": {
         "patterns": [".github/workflows/**", "**/Dockerfile", "infra/**/*.tf"]
       }
+    },
+    "workflow-risks": {
+      "options": {
+        "disabledChecks": ["inherited-secrets"],
+        "exclude": [".github/workflows/generated-*.yml"]
+      }
     }
   }
 }

@@ -1063,6 +1063,40 @@ file can take only a few places, so guesses in one file cannot push a real key o
 rest are counted.
 **Cost.** A real credential that contains one of the placeholder words is missed.
 
+### D-120 — Workflow risks are read line by line, without a YAML parser
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** `workflow-risks` reads the lines a pull request adds to GitHub Actions workflows and
+action definitions, and reports six fixed kinds of risk: a privileged trigger, a write
+permission, a reference without a full commit SHA, untrusted event text in a script, inherited
+secrets, and a checkout of the pull request's head that keeps credentials. Unchanged lines in the
+diff are used only as context, to tell whether an added line is inside a script. A finding says
+what the line adds, with words from fixed lists; it never repeats an action's name, an expression
+or a line. Every check is below full confidence, and the script check is lowest (0.5) when the
+start of the script is not in the diff. References to GitHub's own actions are reported like any
+other, as `scripts/check-pins.sh` does here. When there are more findings than may be listed, the
+most severe are listed first and the rest are counted.
+**Why.** The engine has the diff, not the file, and a fragment of YAML does not parse. A parser
+would also be a new dependency that reads hostile input. The checks follow GitHub's own guidance,
+so the advice can be looked up. Listing the most severe first means that many harmless-looking
+additions cannot push a serious one out of the list.
+**Cost.** Unusual but valid YAML is missed (an inline step, a value on the next line), and so is a
+risk made of a new line and an old one the diff does not show. A line that was only moved or
+indented is reported again. The rule finds things to look at; it does not clear a workflow.
+
+### D-121 — `workflow-risks` adds to `sensitive-file-changes` and does not replace it
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Both rules run, and `sensitive-file-changes` is unchanged. That rule makes one
+statement about the pull request: which files that control the build changed, and that their owner
+should look. `workflow-risks` never says that a workflow changed; it speaks only about a specific
+added line, on that line, and is silent when it recognises nothing.
+**Why.** The two findings answer different questions. Leaving workflows out of
+`sensitive-file-changes` whenever this rule has a finding would make one rule depend on another's
+result, and an edit this rule does not recognise is the one that most needs an owner's eye.
+**Cost.** A risky workflow edit gives one finding for the pull request and one for each risky line.
+A repository that wants only the second can set `patterns` of `sensitive-file-changes`.
+
 ### D-124 — Usage is what the provider reported, or "not reported"
 
 **Status: decided on 2026-12-25, while building usage reporting.**

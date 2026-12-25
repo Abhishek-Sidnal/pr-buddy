@@ -28,6 +28,7 @@ export {
 } from "./rules/credential-files.rule.js";
 export { hardcodedSecretsRule } from "./rules/hardcoded-secrets.rule.js";
 export { sensitiveFileChangesRule } from "./rules/sensitive-file-changes.rule.js";
+export { workflowRisksRule } from "./rules/workflow-risks.rule.js";
 
 export { parseReviewContext } from "./context/parse-context.js";
 export {

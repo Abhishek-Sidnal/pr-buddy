@@ -27,6 +27,11 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   such as password or token. The finding names the kind and the line, never the value. Options:
   `exclude`, `checkAssignments`, `assignmentExclude`, `maxFindings`. It does not replace a
   dedicated secret scanner. See `docs/RULES.md`.
+- **Rule `workflow-risks`.** It points at lines that add something risky to a GitHub Actions
+  workflow or action: the `pull_request_target` and `workflow_run` triggers, write permissions,
+  actions without a full commit SHA, untrusted event text in a script, `secrets: inherit`, and a
+  checkout of the pull request's head that keeps credentials. It is on by default; single checks
+  can be switched off. See `docs/RULES.md`.
 
 ### Changed
 
