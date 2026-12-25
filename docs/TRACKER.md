@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 3,018 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 326) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 3,022 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 330) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |

@@ -39,6 +39,7 @@ function reviewColumns(showRepository: boolean): readonly Column<ReviewSummary>[
   return [
     {
       header: "Reviewed",
+      stacked: "lead",
       cell: (review) => (
         <Link to={`/reviews/${review.id}`}>
           <Timestamp iso={review.startedAt} />
@@ -65,7 +66,11 @@ function reviewColumns(showRepository: boolean): readonly Column<ReviewSummary>[
           </ExternalLink>
         ),
     },
-    { header: "Outcome", cell: (review) => <StatusBadge status={review.status} /> },
+    {
+      header: "Outcome",
+      stacked: "aside",
+      cell: (review) => <StatusBadge status={review.status} />,
+    },
     { header: "Findings", cell: describeFindings },
   ];
 }

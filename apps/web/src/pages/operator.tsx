@@ -19,7 +19,7 @@ interface OutcomeRow {
 }
 
 const OUTCOME_COLUMNS: readonly Column<OutcomeRow>[] = [
-  { header: "Period", isRowHeader: true, cell: ({ period }) => period },
+  { header: "Period", isRowHeader: true, stacked: "lead", cell: ({ period }) => period },
   {
     header: "All",
     isNumber: true,
@@ -51,6 +51,7 @@ const INSTALLATION_COLUMNS: readonly Column<OperatorOverview["installations"][nu
   {
     header: "Account",
     isRowHeader: true,
+    stacked: "lead",
     cell: ({ account, installationId }) => (
       <>
         <span className="mono">{account}</span> <span className="count">{installationId}</span>

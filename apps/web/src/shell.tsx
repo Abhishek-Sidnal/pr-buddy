@@ -1,5 +1,5 @@
-import { useCallback, useState, type ReactNode } from "react";
-import { Link, NavLink, Route, Routes, useNavigate } from "react-router";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from "react-router";
 import type { Me, ServiceInfo } from "./api/schemas.js";
 import { Button, ButtonLink } from "./components/button.js";
 import {
@@ -120,14 +120,39 @@ function Commands(props: {
   );
 }
 
+/**
+ * On a small screen the destinations are one row that scrolls sideways. Moves that row, and
+ * nothing else, until the current destination is inside it.
+ */
+export function revealCurrentDestination(row: HTMLElement): void {
+  const current = row.querySelector('[aria-current="page"]');
+  if (current === null) {
+    return;
+  }
+  const frame = row.getBoundingClientRect();
+  const item = current.getBoundingClientRect();
+  if (item.left < frame.left) {
+    row.scrollLeft -= frame.left - item.left;
+  } else if (item.right > frame.right) {
+    row.scrollLeft += item.right - frame.right;
+  }
+}
+
 function Sidebar(props: { readonly me: Me; readonly onSignOut: () => void }): ReactNode {
   const { me } = props;
   const destinations = destinationsFor(me);
+  const row = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (row.current !== null) {
+      revealCurrentDestination(row.current);
+    }
+  }, [pathname]);
   return (
     <header className="sidebar">
       <Brand />
       <Commands destinations={destinations} onSignOut={props.onSignOut} />
-      <nav aria-label="Main" className="main-nav">
+      <nav ref={row} aria-label="Main" className="main-nav">
         <ul>
           {destinations.map(({ to, label, icon }) => (
             <li key={to}>

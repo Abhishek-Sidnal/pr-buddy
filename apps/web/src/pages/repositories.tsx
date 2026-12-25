@@ -9,6 +9,7 @@ import { useResource } from "../use-resource.js";
 const COLUMNS: readonly Column<RepositoryList["repositories"][number]>[] = [
   {
     header: "Repository",
+    stacked: "lead",
     cell: (repository) => (
       <Link className="mono" to={`/repositories/${repository.id}`}>
         {repository.owner}/{repository.name}
@@ -23,6 +24,7 @@ const COLUMNS: readonly Column<RepositoryList["repositories"][number]>[] = [
   },
   {
     header: "Last outcome",
+    stacked: "aside",
     cell: ({ lastStatus }) => (lastStatus === null ? "—" : <StatusBadge status={lastStatus} />),
   },
 ];

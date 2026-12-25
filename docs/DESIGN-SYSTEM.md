@@ -138,11 +138,11 @@ Spaces are steps of 4 px: `--space-1` 4, `-2` 8, `-3` 12, `-4` 16, `-5` 20, `-6`
 
 ### Breakpoints
 
-| Name    | Width           | Measured on            | What changes                                                  |
-| ------- | --------------- | ---------------------- | ------------------------------------------------------------- |
-| desktop | 64rem (1024 px) | the window             | The navigation is a sidebar; below, a compact bar on top      |
-| split   | 44rem (704 px)  | the page, or the table | Tables are tables; section titles stand beside their content  |
-| wide    | 56rem (896 px)  | the page, or the table | The review's facts stand beside its findings and stay in view |
+| Name    | Width           | Measured on            | What changes                                                                        |
+| ------- | --------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| desktop | 64rem (1024 px) | the window             | The navigation is a sidebar; below, a compact bar on top                            |
+| split   | 44rem (704 px)  | the page               | Section titles stand beside their content; the public header shows its privacy link |
+| wide    | 56rem (896 px)  | the page, or the table | Tables are tables; the review's facts stand beside its findings and stay in view    |
 
 `split` and `wide` are container queries: they ask how much room the content has, not how large
 the window is, so the sidebar and page zoom are counted.
@@ -159,35 +159,39 @@ scrolls, within itself.
 In `apps/web/src/components/`, except the shell (`src/shell.tsx`). Reuse them; do not restyle
 one-off copies. One component has one set of classes.
 
-| Component                      | Use                                                                 | On a small screen                                          |
-| ------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `Shell`                        | Sidebar: name, commands, navigation, privacy, account               | A bar with the same parts, and a row of links that scrolls |
-| `PublicPage`                   | Header and footer for a visitor who is not signed in                | The header wraps to two lines                              |
-| `CommandPalette`               | Section 9                                                           | As wide as the screen, less a margin                       |
-| `PageHeader`                   | Title, one-sentence description, at most one primary action         | The action goes under the title                            |
-| `SplitSection`                 | A titled section of a long page                                     | The title goes above the content                           |
-| `Figures`, `Figure`            | Counts in one strip between hairlines                               | Two in a row                                               |
-| `DataTable`                    | Every table                                                         | Each row is a block of lines, each with its column's name  |
-| `ReviewTable`                  | Every list of reviews; a `DataTable`                                | The same                                                   |
-| `Button`, `ButtonLink`         | `primary` (one per page at most), `secondary`, `quiet`              | 44 px tall for a finger                                    |
-| `TextField`, `SelectField`     | A label, a control and its hint                                     | Full width                                                 |
-| `StatusBadge`, `SeverityBadge` | A pill: a coloured dot and a word                                   | The same                                                   |
-| `SourceLabel`                  | "Deterministic rule" or "AI suggestion, not verified"               | The same                                                   |
-| `Notice`                       | Something that needs attention, with a line in its tone at the left | The same                                                   |
-| `Disclosure`                   | Detail few people need                                              | The same                                                   |
-| `EmptyState`                   | What is missing and the next useful action                          | The same                                                   |
-| `ErrorState`                   | Failure, sign-in ended, not found; a retry where it helps           | The same                                                   |
-| `LoadingState`                 | A skeleton in the shape of what is coming, with a label             | The shape follows                                          |
-| `DataHandling`                 | What is stored beside what is never stored; the only copy           | One under the other                                        |
-| `ExternalLink`                 | A link to GitHub; plain text when the stored value fails its check  | The same                                                   |
-| `Icon`                         | One stroke style, 16 px, always decorative beside text              | The same                                                   |
+| Component                      | Use                                                                 | On a small screen                                                                                                   |
+| ------------------------------ | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `Shell`                        | Sidebar: name, commands, navigation, privacy, account               | A bar with the same parts, and a row of links that scrolls until the current page is in it                          |
+| `PublicPage`                   | Header and footer for a visitor who is not signed in                | One line: the name and sign-in; the privacy link is in the footer                                                   |
+| `CommandPalette`               | Section 9                                                           | As wide as the screen, less a margin                                                                                |
+| `PageHeader`                   | Title, one-sentence description, at most one primary action         | The action goes under the title                                                                                     |
+| `SplitSection`                 | A titled section of a long page                                     | The title goes above the content                                                                                    |
+| `Figures`, `Figure`            | Counts in one strip between hairlines                               | Two in a row                                                                                                        |
+| `DataTable`                    | Every table                                                         | Each row is a block: its `lead` and `aside` cells on the first line, then each other value beside its column's name |
+| `ReviewTable`                  | Every list of reviews; a `DataTable`                                | The same                                                                                                            |
+| `Button`, `ButtonLink`         | `primary` (one per page at most), `secondary`, `quiet`              | 44 px tall for a finger                                                                                             |
+| `TextField`, `SelectField`     | A label, a control and its hint                                     | Full width                                                                                                          |
+| `StatusBadge`, `SeverityBadge` | A pill: a coloured dot and a word                                   | The same                                                                                                            |
+| `SourceLabel`                  | "Deterministic rule" or "AI suggestion, not verified"               | The same                                                                                                            |
+| `Notice`                       | Something that needs attention, with a line in its tone at the left | The same                                                                                                            |
+| `Disclosure`                   | Detail few people need                                              | The same                                                                                                            |
+| `EmptyState`                   | What is missing and the next useful action                          | The same                                                                                                            |
+| `ErrorState`                   | Failure, sign-in ended, not found; a retry where it helps           | The same                                                                                                            |
+| `LoadingState`                 | A skeleton in the shape of what is coming, with a label             | The shape follows                                                                                                   |
+| `DataHandling`                 | What is stored beside what is never stored; the only copy           | One under the other                                                                                                 |
+| `ExternalLink`                 | A link to GitHub; plain text when the stored value fails its check  | The same                                                                                                            |
+| `Icon`                         | One stroke style, 16 px, always decorative beside text              | The same                                                                                                            |
 
 A table keeps its roles when it is shown as blocks, so a screen reader still finds rows and cells.
+A column says where its cell goes in a block with `stacked`: `lead` for what names the row, `aside`
+for how it ended. A table has columns only from 56rem of its own width, where a repository's name
+and a time fit on one line each.
 
 ### The review page
 
 Facts about the review are one panel: beside the findings and in view while they scroll, or above
-them when there is no room. Findings are grouped by severity. A finding is a row that opens in
+them when there is no room. What was reviewed comes first, then the counts as a list: the kind on
+one side, its number on the other, and a count of none in the quieter colour. Findings are grouped by severity. A finding is a row that opens in
 place; one is open at a time, and the address says which. AI suggestions are a separate block with
 a dashed border and the words "AI suggestion, not verified".
 

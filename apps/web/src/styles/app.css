@@ -842,11 +842,13 @@ tbody tr:active {
   width: 100%;
 }
 
-/* No room for columns: each row is a block, and each value stands beside its column's name. */
-@container table (max-width: 43.9375rem) {
+/*
+ * No room for columns: each row is a block. What names the row and how it ended share the first
+ * line; every other value follows, beside the name of its column.
+ */
+@container table (max-width: 55.9375rem) {
   table,
-  tbody,
-  tr {
+  tbody {
     display: block;
   }
 
@@ -859,6 +861,10 @@ tbody tr:active {
   }
 
   tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-5);
     padding-block: var(--space-3);
     border-bottom: var(--line) solid var(--color-border);
   }
@@ -867,12 +873,19 @@ tbody tr:active {
     border-top: var(--line) solid var(--color-border);
   }
 
+  /* Ends the first line, so that the named values start on one of their own. */
+  tbody tr::after {
+    content: "";
+    order: -1;
+    flex-basis: 100%;
+  }
+
   tbody th,
   tbody td {
-    display: grid;
-    grid-template-columns: var(--label-width) minmax(0, 1fr);
-    align-items: center;
-    gap: var(--space-3);
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
     height: auto;
     padding: var(--space-1) 0;
     text-align: left;
@@ -884,15 +897,34 @@ tbody tr:active {
   tbody td::before {
     content: attr(data-label);
     content: attr(data-label) / "";
+    flex: none;
     font-size: var(--text-support);
     color: var(--color-text-secondary);
   }
+
+  tbody .cell-lead {
+    order: -3;
+    flex: 1 1 0;
+    font-weight: var(--weight-medium);
+  }
+
+  tbody .cell-aside {
+    order: -2;
+    flex: none;
+  }
+
+  tbody .cell-lead::before,
+  tbody .cell-aside::before {
+    content: none;
+  }
+
+  tbody .number {
+    text-align: left;
+  }
 }
 
-@container table (min-width: 56rem) {
-  td time {
-    white-space: nowrap;
-  }
+td time {
+  white-space: nowrap;
 }
 
 /* ---- Pills: a dot in the colour of the meaning, and always the word --------------------------- */
@@ -1215,9 +1247,35 @@ tbody tr:active {
   overflow-wrap: anywhere;
 }
 
+/* Counts: the kind on one side and its number on the other, as many to a line as there is room for. */
+.count-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-2) var(--space-8);
+  padding-top: var(--space-4);
+  border-top: var(--line) solid var(--color-border);
+}
+
+.count-list > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.count-list dt {
+  font-size: var(--text-support);
+  color: var(--color-text-secondary);
+}
+
 .fact-count {
-  padding-left: var(--space-2);
   font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.fact-count.is-none {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-secondary);
 }
 
 .summary-notes {
@@ -1591,6 +1649,7 @@ tbody tr:active {
 /* ---- Pages for visitors ------------------------------------------------------------------- */
 
 .public {
+  container: page / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
@@ -1600,7 +1659,6 @@ tbody tr:active {
 .public-header,
 .public-footer {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-6);
@@ -1621,6 +1679,17 @@ tbody tr:active {
 .public-footer a {
   color: var(--color-text-secondary);
   text-decoration: none;
+}
+
+/* On a small screen the header keeps to one line: the same link is at the foot of the page. */
+.public-links a:not(.button) {
+  display: none;
+}
+
+@container page (min-width: 44rem) {
+  .public-links a:not(.button) {
+    display: inline-flex;
+  }
 }
 
 .public-links a:not(.button):hover,
@@ -1793,6 +1862,11 @@ tbody tr:active {
     display: flex;
     align-items: center;
     min-height: var(--control-height);
+  }
+
+  /* Nobody presses Escape on a touch screen. */
+  .palette-keys {
+    display: none;
   }
 
   .cell-value a,

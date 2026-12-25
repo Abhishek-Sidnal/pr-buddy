@@ -76,6 +76,16 @@ function countBySeverity(findings: readonly Finding[], severity: string): number
   return findings.filter((finding) => finding.severity === severity).length;
 }
 
+/** How many of one kind were found. A count of none is quieter than a count of some. */
+function FactCount(props: { readonly label: ReactNode; readonly count: number }): ReactNode {
+  return (
+    <div>
+      <dt>{props.label}</dt>
+      <dd className={props.count === 0 ? "fact-count is-none" : "fact-count"}>{props.count}</dd>
+    </div>
+  );
+}
+
 /**
  * The facts of the review: what was reviewed, how it went, and how much was found. Counts come
  * from the stored findings; nothing here is estimated.
@@ -124,23 +134,23 @@ function ReviewFacts(props: { readonly review: ReviewDetails }): ReactNode {
           <dt>Time taken</dt>
           <dd>{formatDuration(review.durationMs)}</dd>
         </div>
-        {review.status === "completed"
-          ? SEVERITIES.map((severity) => (
-              <div key={severity}>
-                <dt>
-                  <SeverityBadge severity={severity} />
-                </dt>
-                <dd className="fact-count">{countBySeverity(review.findings, severity)}</dd>
-              </div>
-            ))
-          : null}
-        {review.aiReview === null ? null : (
-          <div>
-            <dt>AI suggestions</dt>
-            <dd className="fact-count">{review.aiReview.findingCount}</dd>
-          </div>
-        )}
       </dl>
+      {review.status === "completed" || review.aiReview !== null ? (
+        <dl className="count-list">
+          {review.status === "completed"
+            ? SEVERITIES.map((severity) => (
+                <FactCount
+                  key={severity}
+                  label={<SeverityBadge severity={severity} />}
+                  count={countBySeverity(review.findings, severity)}
+                />
+              ))
+            : null}
+          {review.aiReview === null ? null : (
+            <FactCount label="AI suggestions" count={review.aiReview.findingCount} />
+          )}
+        </dl>
+      ) : null}
       {review.status === "completed" ? (
         <ul className="summary-notes">
           <li>{COMMENT_ACTIONS[review.commentAction ?? ""] ?? "The review completed."}</li>
@@ -444,9 +454,9 @@ function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
 }
 
 const RULE_COLUMNS: readonly Column<RuleExecution>[] = [
-  { header: "Rule", cell: (rule) => <code>{rule.ruleId}</code> },
+  { header: "Rule", stacked: "lead", cell: (rule) => <code>{rule.ruleId}</code> },
   { header: "Version", cell: (rule) => rule.ruleVersion },
-  { header: "Result", cell: (rule) => rule.status },
+  { header: "Result", stacked: "aside", cell: (rule) => rule.status },
   { header: "Findings", isNumber: true, cell: (rule) => rule.findingCount },
   { header: "Time", isNumber: true, cell: (rule) => formatDuration(rule.durationMs) },
 ];

@@ -187,8 +187,7 @@ describe("the style sheet uses tokens", () => {
     expect([...widths].sort()).toEqual([
       "@container page (min-width: 44rem)",
       "@container page (min-width: 56rem)",
-      "@container table (max-width: 43.9375rem)",
-      "@container table (min-width: 56rem)",
+      "@container table (max-width: 55.9375rem)",
       "@media (max-width: 63.9375rem)",
       "@media (min-width: 64rem)",
     ]);
