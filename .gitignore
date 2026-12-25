@@ -26,6 +26,7 @@ Thumbs.db
 
 # Local assistant settings
 .claude/settings.local.json
+.claude/worktrees/
 
 # Settings for the backup and watch scripts of the example stack: they hold a credential.
 ops.env
