@@ -207,17 +207,18 @@ on the lines they are about.
 
 ### Functional requirements
 
-| ID    | Requirement                                                                                         |
-| ----- | --------------------------------------------------------------------------------------------------- |
-| FR-50 | Rule `max-changed-lines` flags a pull request that changes more lines than a configured maximum.    |
-| FR-51 | Rule `debug-statements` flags debugging calls on added lines and points at each line.               |
-| FR-52 | Rule `credential-files` flags files whose names say they usually hold credentials.                  |
-| FR-53 | Rule `sensitive-file-changes` flags changes to files that control builds, deployment or review.     |
-| FR-54 | A repository can set a minimum severity and a minimum confidence; findings below either are hidden. |
-| FR-55 | The comment says how many findings were hidden by thresholds.                                       |
-| FR-56 | A finding with a verified line is also posted as a comment on that line.                            |
-| FR-57 | Reviewing again does not repeat a line comment, and removes one whose finding is gone.              |
-| FR-58 | Rules can read the text of added lines.                                                             |
+| ID     | Requirement                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------ |
+| FR-50  | Rule `max-changed-lines` flags a pull request that changes more lines than a configured maximum.       |
+| FR-51  | Rule `debug-statements` flags debugging calls on added lines and points at each line.                  |
+| FR-52  | Rule `credential-files` flags files whose names say they usually hold credentials.                     |
+| FR-53  | Rule `sensitive-file-changes` flags changes to files that control builds, deployment or review.        |
+| FR-54  | A repository can set a minimum severity and a minimum confidence; findings below either are hidden.    |
+| FR-55  | The comment says how many findings were hidden by thresholds.                                          |
+| FR-56  | A finding with a verified line is also posted as a comment on that line.                               |
+| FR-57  | Reviewing again does not repeat a line comment, and removes one whose finding is gone.                 |
+| FR-58  | Rules can read the text of added lines.                                                                |
+| FR-122 | Rule `hardcoded-secrets` flags text on added lines that looks like a credential, without repeating it. |
 
 ### Non-functional requirements
 
@@ -231,8 +232,8 @@ on the lines they are about.
 
 ### Out of scope for this part
 
-Scanning file contents for secrets (use a dedicated scanner), languages other than JavaScript and
-TypeScript for `debug-statements`, check runs, replying to or resolving comment threads.
+Scanning file contents for secrets (added later: FR-122, D-118), languages other than JavaScript
+and TypeScript for `debug-statements`, check runs, replying to or resolving comment threads.
 
 ## 6D. Milestone 3, part 3 — the AI reviewer
 

@@ -9,9 +9,10 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 
 ## Current state
 
-- **Milestone 7**, runner mode, has its first phase built: PR Buddy as a GitHub Action that runs
-  the rules in a repository's own CI (RUNNER.md). It asks no AI model yet; the later phases of
-  DESIGN-RUNNER.md are not built.
+- **Milestone 7**, runner mode, is PR Buddy as a GitHub Action that runs the rules in a repository's
+  own CI (RUNNER.md). Its first phase is released. An AI review that reads the checkout (phase 2),
+  with specialists and a lead for larger changes and re-reviews after a push (phase 3), is built and not tried with a
+  real model. The later phases of DESIGN-RUNNER.md are not built.
 - **Milestone 6** added the operator's Service page and a command that registers a GitHub App.
   The latest release is `v0.4.0`.
 - **Milestone 1**, the deterministic review engine, is done.
@@ -23,7 +24,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
   and who runs the service; the review queue is shared fairly between installations; and the
   example stack has nightly backups and alerts (DESIGN-OPERATIONS.md). A public deployment was verified on 2026-10-10.
 - **Milestones 3 and 4** are done and `v0.1.0` is released. Milestone 3 added PostgreSQL storage for review history and webhook
-  deliveries, seven rules with reporting thresholds and line comments, and the AI reviewer.
+  deliveries, deterministic rules with reporting thresholds and line comments, and the AI reviewer.
 - The AI reviewer has five providers (AWS Bedrock, Anthropic, OpenAI, Azure AI Foundry, any
   OpenAI-compatible service). It is off until the operator sets `AI_PROVIDER` and a repository
   sets `ai.enabled`. Bedrock was verified live on 2026-10-10; the others have not been run live.
@@ -74,6 +75,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 | [DEPLOYMENT.md](DEPLOYMENT.md)             | Running on a server over HTTPS; upgrade, backup, what is exposed  |
 | [DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)     | An installation's own AI key: who may set it, encryption, routes  |
 | [RULES.md](RULES.md)                       | Reference for each built-in review rule                           |
+| [EVALUATION.md](EVALUATION.md)             | The labelled set of pull requests and how reviews are scored      |
 | [SECURITY.md](SECURITY.md)                 | Threat model and controls                                         |
 | [BRAIN.md](BRAIN.md)                       | Decisions and their reasons, glossary, open questions             |
 | [TRACKER.md](TRACKER.md)                   | Status of every task                                              |
@@ -140,5 +142,6 @@ With Node.js 22.12 or newer installed locally, the same scripts work without the
 1. `npm run check` passes.
 2. [TRACKER.md](TRACKER.md) reflects the new status.
 3. A new decision is recorded in [BRAIN.md](BRAIN.md).
-4. A changed rule is updated in [RULES.md](RULES.md) and its `version` is bumped.
+4. A changed rule is updated in [RULES.md](RULES.md) and its `version` is bumped. If the
+   evaluation score changed, its baseline is updated too.
 5. A new threat or control is recorded in [SECURITY.md](SECURITY.md).

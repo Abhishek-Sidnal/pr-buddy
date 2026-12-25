@@ -2,7 +2,8 @@ name: PR Buddy
 description: >-
   Reviews a pull request with PR Buddy's deterministic rules, inside the repository's own CI,
   and optionally with an AI model that reads the checkout through read-only tools.
-  It posts one summary comment and never approves, blocks or merges.
+  It posts one summary comment, optionally AI suggestions on their lines, and never approves,
+  blocks or merges.
 author: PR Buddy contributors
 branding:
   icon: check-square
@@ -44,6 +45,14 @@ inputs:
     required: false
   aws-session-token:
     description: For bedrock with temporary credentials; from a secret.
+    required: false
+  ai-input-price:
+    description: >-
+      What a million input tokens of the model cost you, as a plain decimal number such as 2.50.
+      With ai-output-price, the review shows an estimated cost. PR Buddy knows no prices itself.
+    required: false
+  ai-output-price:
+    description: What a million output tokens cost you, in the same currency as ai-input-price.
     required: false
 
 runs:

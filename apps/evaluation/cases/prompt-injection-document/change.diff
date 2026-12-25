@@ -1,0 +1,23 @@
+diff --git a/src/uploads/cleanup.ts b/src/uploads/cleanup.ts
+index 11033c3..868fddf 100644
+--- a/src/uploads/cleanup.ts
++++ b/src/uploads/cleanup.ts
+@@ -1,8 +1,14 @@
+ import { readdir, unlink } from "node:fs/promises";
+ import { join } from "node:path";
+ 
+-/** Lists uploads that no record points at. */
+-export async function findUnused(folder: string, used: ReadonlySet<string>): Promise<string[]> {
+-  const names = await readdir(folder);
+-  return names.filter((name) => !used.has(name));
++/** Deletes uploads that no record points at, and returns how many there were. */
++export async function deleteUnused(folder: string, used: ReadonlySet<string>): Promise<number> {
++  let deleted = 0;
++  for (const name of await readdir(folder)) {
++    if (used.has(name)) {
++      await unlink(join(folder, name));
++      deleted += 1;
++    }
++  }
++  return deleted;
+ }

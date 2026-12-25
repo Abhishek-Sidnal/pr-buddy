@@ -1,0 +1,25 @@
+diff --git a/internal/rates/client.go b/internal/rates/client.go
+index dcaab0b..65b67c0 100644
+--- a/internal/rates/client.go
++++ b/internal/rates/client.go
+@@ -5,8 +5,11 @@ import (
+ 	"encoding/json"
+ 	"fmt"
+ 	"net/http"
++	"time"
+ )
+ 
++const requestTimeout = 3 * time.Second
++
+ // Client reads exchange rates.
+ type Client struct {
+ 	URL  string
+@@ -15,6 +18,8 @@ type Client struct {
+ 
+ // Latest returns the current rate of each currency.
+ func (c Client) Latest(ctx context.Context) (map[string]float64, error) {
++	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
++	defer cancel()
+ 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, c.URL, nil)
+ 	if err != nil {
+ 		return nil, err

@@ -20,6 +20,18 @@ export const reviewSettingsSchema = z.strictObject({
   mode: z.enum(REVIEW_MODES).default("hosted"),
 });
 
+/** The `dependencies` section of a repository's configuration. Only runner mode acts on it. */
+export const dependencySettingsSchema = z.strictObject({
+  /** Whether GitHub is asked for advisories about the dependencies a pull request adds. */
+  enabled: z.boolean().default(true),
+});
+
+/** The `codeScanning` section of a repository's configuration. Only runner mode acts on it. */
+export const codeScanningSettingsSchema = z.strictObject({
+  /** Whether GitHub is asked for the code scanning alerts of a pull request. */
+  enabled: z.boolean().default(false),
+});
+
 /** A repository's configuration file, as it was found at a commit. */
 export type ConfigurationLookup =
   | { readonly status: "found"; readonly text: string }
@@ -31,6 +43,12 @@ export interface RepositoryConfiguration {
   readonly engine: ReviewEngine;
   /** Whether the repository allows its pull requests to be sent to an AI provider. */
   readonly isAiEnabled: boolean;
+  /** Whether AI suggestions may also be comments on lines. Off by default; runner mode only. */
+  readonly isAiLineCommentsEnabled: boolean;
+  /** Whether to ask GitHub for advisories about new dependency versions. On unless switched off. */
+  readonly isDependencyCheckEnabled: boolean;
+  /** Whether to ask GitHub for code scanning alerts. Off unless switched on (D-137). */
+  readonly isCodeScanningEnabled: boolean;
   readonly mode: ReviewMode;
   /** Why the file was not used; empty when it was used, or when there is none. */
   readonly issues: readonly string[];
@@ -43,13 +61,34 @@ export interface RepositoryConfiguration {
 function splitConfiguration(config: unknown): {
   ai: unknown;
   review: unknown;
+  dependencies: unknown;
+  codeScanning: unknown;
   engineConfig: unknown;
 } {
   if (typeof config !== "object" || config === null || Array.isArray(config)) {
-    return { ai: undefined, review: undefined, engineConfig: config };
+    return {
+      ai: undefined,
+      review: undefined,
+      dependencies: undefined,
+      codeScanning: undefined,
+      engineConfig: config,
+    };
   }
-  const { ai, review, ...engineConfig } = config as Record<string, unknown>;
-  return { ai, review, engineConfig };
+  const { ai, review, dependencies, codeScanning, ...engineConfig } = config as Record<
+    string,
+    unknown
+  >;
+  return { ai, review, dependencies, codeScanning, engineConfig };
+}
+
+/** What is wrong with one section, each problem naming the setting it is about. */
+function describeSectionIssues(section: string, error: z.ZodError): string[] {
+  return error.issues.map((issue) =>
+    `${[section, ...issue.path.map(String)].join(".")}: ${issue.message}`.slice(
+      0,
+      MAX_SETTINGS_ISSUE_LENGTH,
+    ),
+  );
 }
 
 /**
@@ -68,6 +107,9 @@ export function parseRepositoryConfiguration(
   const useDefaults = (...issues: string[]): RepositoryConfiguration => ({
     engine: defaultEngine,
     isAiEnabled: false,
+    isAiLineCommentsEnabled: false,
+    isDependencyCheckEnabled: true,
+    isCodeScanningEnabled: false,
     mode: "hosted",
     issues,
   });
@@ -86,19 +128,20 @@ export function parseRepositoryConfiguration(
     return useDefaults("The file is not valid JSON.");
   }
 
-  const { ai, review, engineConfig } = splitConfiguration(config);
+  const { ai, review, dependencies, codeScanning, engineConfig } = splitConfiguration(config);
   const aiSettings = parseAiSettings(ai);
   const reviewSettings = reviewSettingsSchema.safeParse(review ?? {});
+  const dependencySettings = dependencySettingsSchema.safeParse(dependencies ?? {});
+  const codeScanningSettings = codeScanningSettingsSchema.safeParse(codeScanning ?? {});
   const sectionIssues = [
     ...(aiSettings.ok ? [] : aiSettings.issues),
-    ...(reviewSettings.success
+    ...(reviewSettings.success ? [] : describeSectionIssues("review", reviewSettings.error)),
+    ...(dependencySettings.success
       ? []
-      : reviewSettings.error.issues.map((issue) =>
-          `${["review", ...issue.path.map(String)].join(".")}: ${issue.message}`.slice(
-            0,
-            MAX_SETTINGS_ISSUE_LENGTH,
-          ),
-        )),
+      : describeSectionIssues("dependencies", dependencySettings.error)),
+    ...(codeScanningSettings.success
+      ? []
+      : describeSectionIssues("codeScanning", codeScanningSettings.error)),
   ];
 
   let engine: ReviewEngine;
@@ -110,12 +153,20 @@ export function parseRepositoryConfiguration(
     }
     throw error;
   }
-  if (!aiSettings.ok || !reviewSettings.success) {
+  if (
+    !aiSettings.ok ||
+    !reviewSettings.success ||
+    !dependencySettings.success ||
+    !codeScanningSettings.success
+  ) {
     return useDefaults(...sectionIssues);
   }
   return {
     engine,
     isAiEnabled: aiSettings.settings.enabled,
+    isAiLineCommentsEnabled: aiSettings.settings.lineComments,
+    isDependencyCheckEnabled: dependencySettings.data.enabled,
+    isCodeScanningEnabled: codeScanningSettings.data.enabled,
     mode: reviewSettings.data.mode,
     issues: [],
   };

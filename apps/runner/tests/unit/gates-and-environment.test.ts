@@ -1,6 +1,6 @@
 import type { PullRequestSnapshot } from "@pr-buddy/github-client";
 import { describe, expect, it } from "vitest";
-import { readAiInputs, readEnvironment } from "../../src/environment.js";
+import { readAiInputs, readAiPrices, readEnvironment } from "../../src/environment.js";
 import { classifyRepush, countCodeLines, sameCommitGate, stateGate } from "../../src/gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "../../src/markers.js";
 
@@ -142,6 +142,7 @@ describe("reading the workflow's environment", () => {
         summaryPath: "/summary.md",
         workspacePath: undefined,
         ai: { kind: "none" },
+        aiPrices: { kind: "none" },
       },
     });
   });
@@ -306,5 +307,46 @@ describe("reading the AI provider from the Action's inputs", () => {
         ai: { kind: "configured", settings: { provider: "openai" } },
       },
     });
+  });
+});
+
+describe("reading the prices from the Action's inputs", () => {
+  const read = (input?: string, output?: string): ReturnType<typeof readAiPrices> =>
+    readAiPrices({ "INPUT_AI-INPUT-PRICE": input, "INPUT_AI-OUTPUT-PRICE": output });
+
+  it("finds none when neither is given, or both are empty", () => {
+    expect(read()).toEqual({ kind: "none" });
+    expect(read("", "")).toEqual({ kind: "none" });
+  });
+
+  it("reads both", () => {
+    expect(read("2.50", "10")).toEqual({
+      kind: "given",
+      prices: { inputPerMillion: 2.5, outputPerMillion: 10 },
+    });
+  });
+
+  it("names the one that is missing or wrong, and never repeats a value", () => {
+    expect(read("2.50")).toEqual({ kind: "invalid", fields: ["ai-output-price"] });
+    expect(read("$2-CANARY", "10")).toEqual({ kind: "invalid", fields: ["ai-input-price"] });
+    expect(read("-1", "ten")).toEqual({
+      kind: "invalid",
+      fields: ["ai-input-price", "ai-output-price"],
+    });
+  });
+
+  it("does not stop the run when they are wrong", () => {
+    const result = readEnvironment(
+      {
+        GITHUB_EVENT_NAME: "pull_request",
+        GITHUB_REPOSITORY: "acme/widgets",
+        GITHUB_EVENT_PATH: "/event.json",
+        "INPUT_GITHUB-TOKEN": "ghs_TOKEN",
+        "INPUT_AI-INPUT-PRICE": "cheap",
+      },
+      () => JSON.stringify({ pull_request: { number: 7 } }),
+    );
+
+    expect(result).toMatchObject({ ok: true, environment: { aiPrices: { kind: "invalid" } } });
   });
 });

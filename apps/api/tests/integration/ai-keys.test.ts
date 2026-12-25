@@ -1140,6 +1140,8 @@ describe("which provider a review uses", () => {
     expect(operatorProvider.requests).toEqual([]);
     expect(outcome).toMatchObject({ status: "completed", findingCount: 1, aiFindingCount: 0 });
     expect(github.comments[0]?.body).toContain("- The AI review could not be completed");
+    // No request was made, so there is no usage to speak of.
+    expect(github.comments[0]?.body).not.toContain("AI review usage");
     expect(logger.entries).toContainEqual({
       level: "warn",
       message: "The installation's AI key could not be used",

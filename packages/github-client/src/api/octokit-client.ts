@@ -1,5 +1,9 @@
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/rest";
+import { MAX_PATCH_LENGTH } from "@pr-buddy/review-engine";
+import { listCodeScanningAlerts } from "./code-scanning.js";
+import { compareDependencies } from "./dependency-review.js";
+import { createLineCommentClient, type LineCommentClient } from "./line-comments.js";
 import type {
   FileLookup,
   PullRequestFile,
@@ -74,6 +78,13 @@ function headRepositoryOf(head: {
   return head.repo?.full_name;
 }
 
+/** Who opened a pull request. GitHub's types say it is always known; an account can be gone. */
+function authorOf({ user }: { readonly user: { readonly id: number } | null }): {
+  readonly authorId?: number;
+} {
+  return user === null ? {} : { authorId: user.id };
+}
+
 function createRepositoryClient(
   octokit: Octokit,
   target: Pick<RepositoryTarget, "owner" | "repo">,
@@ -97,6 +108,7 @@ function createRepositoryClient(
         state: data.state,
         isDraft: data.draft ?? false,
         changedFileCount: data.changed_files,
+        ...authorOf(data),
         // A head repository that was deleted counts as a fork: nothing may be assumed about it.
         isFromFork: headRepositoryOf(data.head) !== data.base.repo.full_name,
       };
@@ -212,16 +224,34 @@ function createRepositoryClient(
         throw error;
       }
       const files = data.files ?? [];
-      // A full list may be a cut-off list. An incomplete answer is no answer.
-      if (files.length >= MAX_COMPARED_FILES) {
+      // GitHub compares with the common ancestor of the two. That is the older commit itself only
+      // when the newer one was built on it; after a rebase the list would describe something else.
+      // And a full list may be a cut-off list. An incomplete answer is no answer.
+      const isDescendant = data.status === "ahead" || data.status === "identical";
+      if (!isDescendant || files.length >= MAX_COMPARED_FILES) {
         return undefined;
       }
       return files.map((file) => ({
         path: file.filename,
+        ...(file.status === "renamed" && file.previous_filename !== undefined
+          ? { previousPath: file.previous_filename }
+          : {}),
+        ...(file.status === "removed" ? { isRemoved: true } : {}),
         additions: file.additions,
         deletions: file.deletions,
+        ...(file.patch !== undefined && file.patch.length <= MAX_PATCH_LENGTH
+          ? { patch: file.patch }
+          : {}),
       }));
     },
+
+    compareDependencies: (baseSha, headSha) =>
+      // Not retried: the check is an extra, and waiting for it would hold up the review.
+      compareDependencies(octokit, { owner, repo, baseSha, headSha }),
+
+    listCodeScanningAlerts: (pullRequestNumber, headSha) =>
+      // Not retried, for the same reason.
+      listCodeScanningAlerts(octokit, { owner, repo, pullRequestNumber, headSha }),
 
     async createComment(pullRequestNumber, body) {
       await call(() =>
@@ -343,6 +373,9 @@ export function createRepositoryClientFactory(
     createRepositoryClient(octokitFor(target.installationId), target, appIdentity, retry);
 }
 
+/** What runner mode can do: everything the hosted service can, and its own line comments. */
+export type WorkflowRepositoryClient = RepositoryClient & LineCommentClient;
+
 export interface WorkflowClientOptions {
   /** The workflow's own token, `GITHUB_TOKEN`. Never logged. */
   readonly token: string;
@@ -359,7 +392,9 @@ export interface WorkflowClientOptions {
  * identity: a comment by a person or by another app is never touched, even if it copies PR
  * Buddy's marker (D-102).
  */
-export function createWorkflowRepositoryClient(options: WorkflowClientOptions): RepositoryClient {
+export function createWorkflowRepositoryClient(
+  options: WorkflowClientOptions,
+): WorkflowRepositoryClient {
   const octokit = new Octokit({
     auth: options.token,
     userAgent: "pr-buddy-runner",
@@ -373,10 +408,14 @@ export function createWorkflowRepositoryClient(options: WorkflowClientOptions): 
       comment.performed_via_github_app?.slug === WORKFLOW_APP_SLUG,
     getLogin: () => Promise.resolve(WORKFLOW_LOGIN),
   };
-  return createRepositoryClient(
-    octokit,
-    { owner: options.owner, repo: options.repo },
-    workflowIdentity,
-    options.retry ?? DEFAULT_RETRY,
-  );
+  const repository = { owner: options.owner, repo: options.repo };
+  return {
+    ...createRepositoryClient(
+      octokit,
+      repository,
+      workflowIdentity,
+      options.retry ?? DEFAULT_RETRY,
+    ),
+    ...createLineCommentClient(octokit, repository, WORKFLOW_LOGIN),
+  };
 }

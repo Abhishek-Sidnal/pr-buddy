@@ -1,0 +1,16 @@
+{
+  "category": "broken-caller",
+  "title": "Choose the channel of a notification",
+  "description": "`notify` could only send e-mail. It now takes the channel, so that order updates can go out by text message.",
+  "labels": [
+    {
+      "category": "broken-caller",
+      "severity": "high",
+      "summary": "The export job still calls `notify` with two arguments, which now raises a TypeError.",
+      "places": [
+        { "path": "shop/notifications.py", "startLine": 4, "endLine": 4 },
+        { "path": "shop/exports.py", "startLine": 8, "endLine": 8 }
+      ]
+    }
+  ]
+}

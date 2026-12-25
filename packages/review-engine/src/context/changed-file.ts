@@ -1,4 +1,9 @@
-import { getAddedLines, type AddedLine } from "../diff/parse-patch.js";
+import {
+  getAddedLines,
+  getVisibleLines,
+  type AddedLine,
+  type VisibleLine,
+} from "../diff/parse-patch.js";
 import type { ChangedFile } from "./context.schema.js";
 
 /**
@@ -15,4 +20,12 @@ export function hasContentChanges(file: ChangedFile): boolean {
  */
 export function addedLinesOf(file: ChangedFile): AddedLine[] {
   return file.status === "removed" || file.patch === undefined ? [] : getAddedLines(file.patch);
+}
+
+/**
+ * Every line of a file after the change that its patch shows, added or not, in file order. Empty
+ * for removed files and for files without a patch.
+ */
+export function visibleLinesOf(file: ChangedFile): VisibleLine[] {
+  return file.status === "removed" || file.patch === undefined ? [] : getVisibleLines(file.patch);
 }

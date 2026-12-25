@@ -114,6 +114,16 @@ export class FakeGitHub {
       await this.#enter("compareCommits");
       return this.comparisons.get(`${baseSha}...${headSha}`);
     },
+    // Asked in runner mode only: the app has no permission for it (D-132).
+    compareDependencies: async () => {
+      await this.#enter("compareDependencies");
+      return { advisories: [], isIncomplete: false };
+    },
+    // Asked in runner mode only, for the same reason (D-139).
+    listCodeScanningAlerts: async () => {
+      await this.#enter("listCodeScanningAlerts");
+      return { tools: [], alerts: [], isIncomplete: false };
+    },
     createComment: async (_number, body) => {
       await this.#enter("createComment");
       this.comments.push({ id: this.comments.length + 1, body, byThisApp: true });

@@ -1,0 +1,15 @@
+{
+  "category": "unhandled-error",
+  "title": "Save settings from the admin page",
+  "description": "Writes the settings file when the form is sent. The page says that it was saved on a 204.",
+  "labels": [
+    {
+      "category": "unhandled-error",
+      "severity": "high",
+      "summary": "The errors of decoding and of writing are thrown away, so invalid input overwrites the settings with zero values and a failed write is reported as saved.",
+      "places": [
+        { "path": "internal/settings/handler.go", "startLine": 34, "endLine": 36 }
+      ]
+    }
+  ]
+}

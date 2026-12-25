@@ -42,6 +42,8 @@ one is added.
 pr-buddy/
 ├── apps/
 │   ├── api/                  HTTP service: webhooks, reviews, sign-in, read API
+│   ├── runner/               PR Buddy as a GitHub Action
+│   ├── evaluation/           Labelled pull requests and a scorer; for contributors, in no image
 │   └── web/                  The dashboard: a React application the API serves
 ├── packages/
 │   ├── review-engine/        Deterministic review engine
@@ -61,14 +63,15 @@ pr-buddy/
 ## 3. Package dependencies
 
 ```
-apps/api ────┬──► packages/github-client ──► packages/review-engine
-apps/runner ─┤                                        ▲
-             └──► packages/ai-reviewer ───────────────┘
+apps/evaluation ──► apps/runner ─┐
+                    apps/api ────┼──► packages/github-client ──► packages/review-engine
+                                 │                                        ▲
+                                 └──► packages/ai-reviewer ───────────────┘
 ```
 
 Dependencies point one way. The engine knows nothing about GitHub, HTTP or AI; the GitHub client
 knows nothing about Express; the AI reviewer knows nothing about GitHub; only the API knows how
-they are combined.
+they are combined. The evaluation also uses the engine and the AI reviewer directly; nothing uses it.
 
 Packages import each other's compiled output, so `npm run build` runs before lint, type-check and
 tests. The workspaces are listed in dependency order in the root `package.json`.
@@ -108,7 +111,8 @@ validate each finding → verify each location against the diff → deduplicate 
 packages/github-client/src/
 ├── index.ts          Public API
 ├── webhook/          Signature verification; pull request event parsing
-├── api/              RepositoryClient interface; its Octokit implementation; retry
+├── api/              RepositoryClient interface; its Octokit implementation; retry; dependency review; code scanning;
+│                     runner mode's line comments
 ├── mapping/          GitHub pull request data → review engine input
 ├── output/           Summary and line comments as safe Markdown; publishing and reconciling
 └── oauth/            Sign-in: code exchange, identity and accessible installations
@@ -126,10 +130,13 @@ packages/ai-reviewer/src/
 ├── provider.ts           AiProvider interface; checks on a provider's name and answer
 ├── settings.ts           The `ai` section of a repository's configuration
 ├── ai-reviewer.ts        Orchestration: select, ask once with a time limit, verify, filter
+├── tool-reviewer.ts      Runner mode: one reviewer with tools, and the filter on its answer
+├── deep-reviewer.ts      Runner mode: specialists, then a lead, within one budget
+├── tool-loop.ts          Runner mode: one bounded conversation with tools
 ├── scripted-provider.ts  A provider that answers from a script, for tests
 ├── providers/            Bedrock, Anthropic and Chat Completions adapters; settings; signing
-├── prompt/               File selection and budgets; the prompt
-└── output/               Reply parsing; suggestions → verified findings
+├── prompt/               File selection and budgets; the fixed instructions of every reviewer
+└── output/               Reply parsing; suggestions → verified findings; the lead's decisions
 ```
 
 `AiProvider` is the boundary: the reviewer never knows which service answers. `providers/` holds
@@ -219,9 +226,30 @@ apps/runner/src/
 ├── main.ts          Entry point: the environment, the workflow's token, the job summary, exit
 ├── environment.ts   What is taken from the workflow: token, repository, which pull request
 ├── run.ts           Mode, gates, rules, the AI step, the summary comment
+├── dependency-step.ts  Asks GitHub for advisories about new dependency versions; never fails
+├── code-scanning-step.ts  Asks GitHub for code scanning alerts, if switched on; never fails
+├── request-failure.ts  The name and status of a failed request, for both
 ├── ai-step.ts       Phase 2: the gates before a model is asked; the review with tools
 ├── gates.ts         Closed, draft, same commit; how much a push changed
+├── review-shape.ts  Phase 3a: one reviewer, or specialists and a lead
+├── deep-review-text.ts  What the comment and the job summary say about specialists and a lead
 ├── markers.ts       The hidden line that names the reviewed commit
+├── earlier/         Phase 3b: what became of the AI suggestions of an earlier review
+│   ├── earlier-finding.ts  Its schema, strict because the comment can be edited; its fingerprint
+│   ├── earlier-state.ts    The hidden line in the comment: written, and read back as untrusted
+│   ├── track-findings.ts   Where a line is in the head commit, as far as a diff proves it
+│   ├── reconcile.ts        Still open, no longer reported or withdrawn; what to look at again
+│   └── earlier-text.ts     Notes for the comment and the job summary
+├── line-comments/   Phase 5: AI suggestions as comments on lines, if the repository asks
+│   ├── line-comment-body.ts   The text and marker of a comment; which comments are the runner's
+│   ├── plan-line-comments.ts  What to post, keep, reuse, delete or mark as closed; pure
+│   ├── line-comment-step.ts   Asks GitHub, within limits; never fails the review
+│   └── line-comment-text.ts   Counts for the job summary
+├── feedback/        "Not a problem": what people replied to AI line comments
+│   ├── dismissal-phrase.ts    The one phrase, and whether a reply is it
+│   ├── read-feedback.ts       Whose reply counts; asks GitHub once, within limits; never fails the review
+│   └── feedback-text.ts       Notes for the comment and the job summary
+├── http-status.ts   Reads the status of a GitHub error
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds
 └── tools/           Phase 2: what a model may read of the checkout
@@ -231,7 +259,8 @@ apps/runner/src/
     ├── list-files.ts      `list_files`
     ├── read-record.ts     Which lines were returned to the model
     ├── tool-context.ts    The budget for tool output; what the tools share
-    └── checkout-tools.ts  The three tools as one set
+    ├── checkout-tools.ts  The three tools as one set
+    └── pass-tools.ts      The same tools for each pass, with a record of its own
 action.yml           The Action's definition, at the repository's root
 Dockerfile           Its image, at the root because GitHub builds it with that folder as context
 ```
@@ -245,5 +274,35 @@ it needs no service. Both sides read the repository's configuration through
 that reads a file system on behalf of a model, and they live here and not in a package, so that
 the hosted service cannot reach them (D-114). `ai-reviewer` holds the shape of a tool (`AiTool`)
 and the one policy for what never reaches a model (`isNeverSentPath`, D-115). It also holds the
-conversation itself: `runToolLoop` and each adapter's `converse`, which know no file system and
+conversation itself, `runToolLoop` and each adapter's `converse`, and the review by specialists and
+a lead, `reviewWithSpecialists`, and the look at earlier findings, `recheckFindings`. They know no file system and
 are given their tools by the caller. The hosted reviewer calls neither.
+
+## 11. Evaluation
+
+`apps/evaluation` measures PR Buddy's reviews on a labelled set of small pull requests
+([EVALUATION.md](EVALUATION.md)). It is a tool for contributors and is in no image.
+
+```
+apps/evaluation/
+├── cases/           The set. Data: never executed, compiled, linted or formatted
+├── baseline/        The recorded score of the rules, compared in the normal test run
+└── src/
+    ├── main.ts                Entry point; the only file that reads the environment
+    ├── command.ts             Arguments, output, exit code
+    ├── environment.ts         The provider for a run that asks a model; refuses CI
+    ├── case.schema.ts         A case and its labels
+    ├── load-cases.ts          Reads and checks the set; makes up its fake credentials
+    ├── parse-diff.ts          `git diff` output → the engine's changed files
+    ├── evaluate-rules.ts      Runs the engine on every case
+    ├── evaluate-ai.ts         Runs the engine and the runner's AI step on every case
+    ├── score.ts               Matches reports with labels by place; adds up
+    ├── scorecard.schema.ts    The JSON document
+    ├── render-scorecard.ts    The Markdown table
+    ├── compare-scorecards.ts  What got worse or better than the baseline
+    └── limits.ts              The line tolerance
+```
+
+It sits at the top of the dependency graph: it imports the engine, the AI reviewer and, from
+the runner's root, `runAiStep`. **Nothing may import it,** and nothing but it may import the
+runner (D-122).

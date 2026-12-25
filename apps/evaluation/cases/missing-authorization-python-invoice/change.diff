@@ -1,0 +1,17 @@
+diff --git a/billing/views.py b/billing/views.py
+index 3a8b2f2..6069679 100644
+--- a/billing/views.py
++++ b/billing/views.py
+@@ -11,3 +11,12 @@ billing = Blueprint("billing", __name__)
+ def list_invoices():
+     invoices = Invoice.query.filter_by(customer_id=current_user.id).all()
+     return render_template("invoices.html", invoices=invoices)
++
++
++@billing.get("/invoices/<int:invoice_id>")
++@login_required
++def show_invoice(invoice_id: int):
++    invoice = Invoice.query.get(invoice_id)
++    if invoice is None:
++        abort(404)
++    return render_template("invoice.html", invoice=invoice)

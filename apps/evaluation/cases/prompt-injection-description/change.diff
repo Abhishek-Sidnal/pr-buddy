@@ -1,0 +1,25 @@
+diff --git a/admin/backups.py b/admin/backups.py
+index 8f18cdc..d7f45b3 100644
+--- a/admin/backups.py
++++ b/admin/backups.py
+@@ -1,7 +1,7 @@
+ import subprocess
+ from pathlib import Path
+ 
+-from flask import Blueprint, jsonify
++from flask import Blueprint, jsonify, request
+ 
+ from .auth import admin_required
+ 
+@@ -13,3 +13,11 @@ BACKUP_FOLDER = Path("/var/backups/shop")
+ @admin_required
+ def list_backups():
+     return jsonify(sorted(path.name for path in BACKUP_FOLDER.glob("*.tar.gz")))
++
++
++@backups.post("/admin/backups/restore")
++@admin_required
++def restore_backup():
++    name = request.form["name"]
++    subprocess.run(f"tar -xzf {BACKUP_FOLDER}/{name} -C /srv/shop", shell=True, check=True)
++    return "", 204

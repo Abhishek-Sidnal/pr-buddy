@@ -12,12 +12,8 @@ import { parseResponse } from "./output/parse-response.js";
 import { toFindings } from "./output/to-findings.js";
 import { buildPrompt, type Prompt } from "./prompt/build-prompt.js";
 import { selectFiles } from "./prompt/select-files.js";
-import {
-  aiResponseSchema,
-  providerLabelSchema,
-  type AiProvider,
-  type AiUsage,
-} from "./provider.js";
+import { aiResponseSchema, providerLabelSchema, type AiProvider } from "./provider.js";
+import { NO_USAGE, usageOfRequest, type AiReviewUsage } from "./usage.js";
 
 export type AiReviewStatus = "completed" | "skipped" | "failed";
 export type AiFailureReason = "timeout" | "provider-error" | "invalid-response";
@@ -39,7 +35,8 @@ export interface AiReview {
   readonly sentFileCount: number;
   /** Files with changes that were not sent: excluded by name, or over the size budget. */
   readonly omittedFileCount: number;
-  readonly usage?: AiUsage;
+  /** Requests made and the tokens the provider reported, whatever the status. */
+  readonly usage: AiReviewUsage;
   readonly durationMs: number;
 }
 
@@ -141,6 +138,7 @@ export function createAiReviewer(options: AiReviewerOptions): AiReviewer {
         rejectedFindingCount: 0,
         sentFileCount: selected.length,
         omittedFileCount,
+        usage: NO_USAGE,
       };
       const elapsed = (): number => Math.max(0, Math.round(now() - startedAt));
 
@@ -156,10 +154,11 @@ export function createAiReviewer(options: AiReviewerOptions): AiReviewer {
           timeoutMs,
         );
       } catch (error) {
+        const unanswered = { ...base, usage: usageOfRequest(undefined) };
         return error instanceof AiTimeoutError
-          ? { ...base, status: "failed", failureReason: "timeout", durationMs: elapsed() }
+          ? { ...unanswered, status: "failed", failureReason: "timeout", durationMs: elapsed() }
           : {
-              ...base,
+              ...unanswered,
               status: "failed",
               failureReason: "provider-error",
               errorName: errorNameOf(error),
@@ -168,8 +167,7 @@ export function createAiReviewer(options: AiReviewerOptions): AiReviewer {
       }
 
       const response = aiResponseSchema.safeParse(answer);
-      const usage = response.data?.usage;
-      const withUsage = usage === undefined ? base : { ...base, usage };
+      const withUsage = { ...base, usage: usageOfRequest(answer) };
       const reply = response.success ? parseResponse(response.data.text) : undefined;
       if (reply === undefined) {
         return {

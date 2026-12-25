@@ -20,6 +20,9 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -34,23 +37,55 @@ accepted and are kept as history.
 | 2026-10-10 | Clean export of commit `6929d67` in a fresh `node:24-alpine` container: `npm ci`, `npm run check`, audit, signatures, pin check | Passed: 1,448 tests; 0 vulnerabilities; 358 signatures verified |
 | 2026-10-10 | `docker compose run --rm dev npm audit --omit=dev` | 0 vulnerabilities |
 
+## Rule `hardcoded-secrets`
+
+Decisions D-118 and D-119. The rule is part of the engine, so the service and the Action both
+run it.
+
+| Task                                                            | Requirement    | Status |
+| --------------------------------------------------------------- | -------------- | ------ |
+| Known formats on added lines, in every file                     | FR-122, NFR-54 | ✅     |
+| Assignments to names such as password, less certain, can be off | FR-122, NFR-51 | ✅     |
+| No part of a value in a finding, tested with a canary           | FR-122, NFR-50 | ✅     |
+| A live run on a pull request                                    |                | ⬜     |
+
+Prefixes come from the vendors' public documentation where it states them, and so does the length
+of an AWS access key ID. Not confirmed there: the other lengths, the prefixes of OpenAI and Google
+keys, the older private key labels, and the marker inside older OpenAI keys. Those rest on
+third-party descriptions.
+
+## Rule `workflow-risks`
+
+Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's review.
+
+| Task                                                      | Status |
+| --------------------------------------------------------- | ------ |
+| Checks chosen and compared with GitHub's documentation    | ✅     |
+| The rule, its line reader, options and limits, with tests | ✅     |
+| Rule reference, threat G25, limits, changelog             | ✅     |
+| Tried on a real pull request                              | ⬜     |
+| Reviewed by the maintainer                                | ⬜     |
+
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R17. Phase 1 is released in `v0.4.0`; phase 2 has started (D-111 to D-117).
+Threats R1 to R22, R28 to R31 and R36 to R43. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). So is "not a problem" for AI suggestions, outside the phases (D-144 to D-147). No real model has been asked in any phase.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
 | 0     | The design, the decisions, the threats                          | ✅     |
 | 1     | The Action without AI: mode, gates, rules, summary, job summary | 🟡     |
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
-| 3     | Specialists and a lead; re-reviews                              | ⬜     |
+| 3a    | Two specialists and a lead for larger changes                   | 🚧     |
+| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
 | 4     | Optional reporting to a service; then usage views               | ⬜     |
-| 5     | AI line comments, off by default                                | ⬜     |
+| 5     | AI line comments, off by default                                | 🚧     |
 | 6     | Optional notifications; a measure of findings acted on          | ⬜     |
 
 A phase starts only when the one before it has passed its gate (DESIGN-RUNNER.md, section 18).
-Phase 2 is the recorded exception: it started with two items of phase 1's gate unseen (D-111).
+Recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), phases 3a and 3b
+with the whole of phase 2's gate open (D-126, D-133), and phase 5 before phase 4 (D-140).
 
 ### Phase 0 — design and security baseline
 
@@ -185,9 +220,201 @@ Change 2c, checked by tests with a scripted model over a real folder:
 | Whether a real model's suggestions are any good        | No model was asked. The prompt is untested against one                                                                                       |
 | What a real review costs in tokens and time            | The same                                                                                                                                     |
 
+### Phase 3a — specialists and a lead
+
+Started on 2026-12-25 on the maintainer's instruction, with phase 2's gate open (D-126). Decisions
+D-126 to D-129 await the maintainer's review. Design: DESIGN-RUNNER.md, sections 9 and 13.2.
+
+| Task                                                                                 | Status           |
+| ------------------------------------------------------------------------------------ | ---------------- |
+| The shape chosen in code from the size of the change                                 | ✅               |
+| Specialists for defects and security, through the single reviewer's filter           | ✅               |
+| A lead that decides by identifier, checked against its own read record               | ✅               |
+| One budget for the whole review, shared by passes that run in turn                   | ✅               |
+| One total in the comment and the job summary; what each pass used in the job summary | ✅               |
+| A specialist for the project's own conventions                                       | Left out (D-129) |
+| Real requests to providers in this shape; real pull requests                         | ⬜               |
+
+Checked by tests with a scripted model, in the runner over a real folder:
+
+| What                  | What the tests try                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A steered lead (R18)  | A candidate that says to keep everything and tries to close the JSON; it arrives as one value                                             |
+| A careless lead (R19) | Keeps without reading, keeps an identifier it was not given, rewords, raises a severity, adds a finding, contradicts itself, says nothing |
+| A pass that fails     | One specialist, both, the lead; an answer that is not the one asked for                                                                   |
+| The one budget (R21)  | Every pass reads until stopped: 40 requests in all; tokens used up by the first pass; time up before the lead                             |
+| What is kept (D-046)  | Canaries in suggestions, replies and a provider's error: none in the outcome, the comment, the summary or a log                           |
+
+| Not verified in 3a                                         | Why                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Anything with a real model**                             | No key was available. Everything unverified in phase 2 is unverified here as well    |
+| That specialists find more than one reviewer does          | Needs the same pull requests reviewed in both shapes by a real model                 |
+| That a real lead rejects wrong claims, and keeps true ones | The tests show what code does with its decisions, not whether the decisions are good |
+| The thresholds of 200 lines and 10 files                   | Judgements. No pull requests were measured                                           |
+| That the budget is enough, and what it costs               | The same. Three passes in turn may need more than 6 minutes with a slow model        |
+| How a real model reacts to hostile text (R18, R20)         | A scripted model does what its script says                                           |
+
+### Phase 3b — re-reviews
+
+Built on 2026-12-25 with the gates of phases 2 and 3a open. Decisions D-133 to D-136 await the
+maintainer's review. Design: DESIGN-RUNNER.md, section 11.1. **Phase 3's gate, both shapes and
+re-reviews seen on real pull requests, is open.**
+
+| Task                                                                               | Status |
+| ---------------------------------------------------------------------------------- | ------ |
+| Open AI suggestions remembered in the comment, and read back as untrusted input    | ✅     |
+| Lines followed from the reviewed commit to the head by the diff alone              | ✅     |
+| A look at what a push may have changed, in either shape, within the same budget    | ✅     |
+| Still open, no longer reported, withdrawn: defined, and worded in the comment      | ✅     |
+| A small push carries suggestions forward and asks no model                         | ✅     |
+| A suggestion at the same place is shown once; a fingerprint that survives a move   | ✅     |
+| Commits compared only when one was built on the other, as a rebase gave wrong data | ✅     |
+| A re-review on a real pull request, with a real model                              | ⬜     |
+
+| Not verified in 3b                                      | Why                                                                                                                            |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Anything with a real model or a real pull request**   | No key was available, and no workflow ran it                                                                                   |
+| How GitHub stores and shows the hidden line             | That it comes back unchanged, and that a comment of this size is accepted, follows from GitHub's documented limit only         |
+| GitHub's comparison: `status`, `patch`, renames         | Taken from its documentation and tested against a fake. In particular that no `patch` is cut short; a cut one would be noticed |
+| How often a real model reports one problem a line apart | Only the exact line counts as the same place, so such a repeat is shown twice                                                  |
+| Whether a real model's second look is right             | The tests show what code does with its decisions                                                                               |
+| The limits of 20 suggestions, 10 pushes, 16,000 chars   | Judgements                                                                                                                     |
+
+### Phase 5 — AI line comments
+
+Built on 2026-12-25 on the maintainer's instruction, before phase 4 and with the gates of phases 2 and
+3 open (D-140). Decisions D-140 to D-143 await the maintainer's review. Design: DESIGN-RUNNER.md,
+section 11.2. **The gate, no duplicate notification across re-runs on a real pull request, is open.**
+
+| Task                                                                               | Status |
+| ---------------------------------------------------------------------------------- | ------ |
+| `ai.lineComments`, off by default, read at the base commit                         | ✅     |
+| Only this run's verified suggestions, on a line of the diff, within limits         | ✅     |
+| One comment for each suggestion, kept while it is open and never posted again      | ✅     |
+| Closed ones deleted, or marked as closed when someone replied                      | ✅     |
+| Only the runner's own comments touched; failures counted and never fail the review | ✅     |
+| A real pull request: a first run, a re-run, a push, a force-push                   | ⬜     |
+
+| Not verified in phase 5                                        | Why                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Any line comment on a real pull request**                    | No key was available, and no workflow ran it                                    |
+| That one review sends one notification, and an edit sends none | Expected from how GitHub works; not observed                                    |
+| That GitHub moves a comment with its line, or reports no line  | The same. Reuse after a force-push depends on it                                |
+| That GitHub accepts every line PR Buddy's check allows         | One refused comment loses all of that run's line comments; the summary has them |
+| That the workflow's token may delete and edit its own comments | Follows from the documented permission `pull-requests: write`                   |
+| How a deleted, answered or closed comment looks to people      | Not looked at                                                                   |
+| The limits of 10, 3, 30 and 1,000                              | Judgements                                                                      |
+| How often a real model reports one problem a line apart        | It would then get a second comment (D-135)                                      |
+
+### "Not a problem" for AI suggestions
+
+Built on 2026-12-25 on the maintainer's instruction. It is in no phase of the design and meets no gate.
+Decisions D-144, D-146 and D-147 await the maintainer's review; D-145 was confirmed on 2026-12-25. Threats R40 to R43. Design: DESIGN-RUNNER.md,
+section 11.3.
+
+| Task                                                                             | Status |
+| -------------------------------------------------------------------------------- | ------ |
+| A reply of one fixed phrase to the runner's own line comment                     | ✅     |
+| Only owner, member or collaborator; never bots or the author of a fork's change  | ✅     |
+| Not open, not looked at again, not reported again; counted in both summaries     | ✅     |
+| Undone by deleting the reply; what was marked holds when the list cannot be read | ✅     |
+| Nothing of a reply logged, stored, published or sent, tested with canaries       | ✅     |
+| A real pull request: a reply, the next push, undo                                | ⬜     |
+
+| Not verified                                                          | Why                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Any real reply, on a real pull request**                            | No key was available, and no workflow ran it                        |
+| What `author_association` says to a workflow's token                  | From others' reports: private members may appear as contributors    |
+| That every reply in a thread names the runner's comment as its parent | GitHub documents that there are no replies to replies; not observed |
+| That GitHub lists comments oldest first, over all pages               | Documented by GitHub; not observed. Only the limits depend on it    |
+| That replies stay in the list when the line is outdated               | Expected; not observed                                              |
+| How often a real model reports a marked place again, or a line apart  | One line apart is a new suggestion (D-135)                          |
+| Whether people find and understand the phrase                         | Nobody has used it                                                  |
+| The limits of 100 characters, 200 replies and 20 suggestions          | Judgements                                                          |
+
+### Token and cost reporting
+
+D-124 and D-125. Design: DESIGN-AI.md, "Token usage", and DESIGN-RUNNER.md, section 13.1.
+
+| Task                                                                            | Status |
+| ------------------------------------------------------------------------------- | ------ |
+| One usage shape from both reviewers: requests, tokens, requests without a count | ✅     |
+| Requests and tokens in the summary comment (both modes) and in the job summary  | ✅     |
+| An estimated cost in runner mode, from the prices the workflow gives            | ✅     |
+| Next: the full usage in PostgreSQL, the history API and the dashboard           | ⬜     |
+| A real provider's usage fields compared with its bill                           | ⬜     |
+
+The next step starts from what exists: `ai_reviews` has stored a hosted review's input and output
+tokens since migration `0003`, and the review page shows them. It does not hold the number of
+requests or of requests without a count, and nothing adds usage up over reviews. Counts are allowed
+in the database (D-031), but new columns need a new migration file. Usage of runner mode reaches
+a service only with phase 4.
+
 Where the ideas come from: a reviewer the maintainer built for an organisation, which runs in
 CI with a full checkout. Only its design is reused. No source, prompt, rule or configuration is
 taken from it.
+
+### Evaluation — how good the reviews are
+
+Guide: [EVALUATION.md](EVALUATION.md). Decisions D-122 and D-123.
+
+| Task                                                                     | Status |
+| ------------------------------------------------------------------------ | ------ |
+| 35 labelled synthetic pull requests: 27 with a problem, 8 without        | ✅     |
+| The scorer: found, missed and unmatched, as a table and as JSON          | ✅     |
+| Rules only, in the normal test run, compared with a recorded baseline    | ✅     |
+| With the AI reviewer, as a command: tested with a scripted provider only | 🟡     |
+| A first score of the AI reviewer with a real model                       | ⬜     |
+
+Rules-only baseline: 3 of 27 problems found (with `hardcoded-secrets` and `workflow-risks` in place), 15 reports that match no known problem (14 of them
+`missing-test-changes`), and 2 of the 8 cases without a problem got a report.
+
+### Dependency advisories
+
+D-130 awaits the maintainer's review; D-131 and D-132 were confirmed on 2026-12-25. Design: DESIGN-GITHUB.md, section 10A.
+
+| Task                                                                         | Status |
+| ---------------------------------------------------------------------------- | ------ |
+| GitHub's dependency comparison read within limits; a section of its own      | ✅     |
+| Runner mode: comment, job summary, `dependencies.enabled` at the base commit | ✅     |
+
+Hosted mode is not built, by the maintainer's decision of 2026-12-25. It would need the app to ask for
+**Contents: read**, which lets it read all code, and every installation would have to accept that (D-132).
+
+| Not verified                                             | Why                                                                                          |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Any real request to the endpoint**                     | None was made. Tests use a fake `fetch` shaped after GitHub's documentation                  |
+| That a workflow's `contents: read` is enough             | Read from the example in GitHub's own action, and from the permission listed for app tokens  |
+| A pull request from a fork                               | The documentation says `403` "if used against a fork" and does not say which side it means   |
+| How the endpoint pages, and what it counts per page      | Not documented. That it pages is taken from the source of GitHub's own action                |
+| How long it takes for a large lockfile                   | Not documented; ten seconds is a guess                                                       |
+| Right after a push, whether GitHub's graph is up to date | Not looked into. GitHub's action has an option to wait for snapshots; PR Buddy does not wait |
+
+### Code scanning alerts
+
+D-137 awaits the maintainer's review; D-138 was changed and D-139 confirmed on 2026-12-25. Design: DESIGN-GITHUB.md, section 10B.
+
+| Task                                                                                         | Status |
+| -------------------------------------------------------------------------------------------- | ------ |
+| The alerts GitHub has for a pull request, read within limits; a section of its own           | ✅     |
+| Which commit was analysed, and saying so when there is no analysis                           | ✅     |
+| Runner mode: comment, job summary, `codeScanning.enabled` at the base commit, off by default | ✅     |
+
+Hosted mode is not built, by the maintainer's decision of 2026-12-25. It would need the app to ask for
+**Code scanning alerts: read**, and **Contents: read** to recognise a merge commit (D-139). Alerts
+outside the diff are not mentioned, not even as a number, by the same day's decision (D-138).
+
+| Not verified                                                                            | Why                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A real alert or analysis**                                                            | None was read. Tests use a fake `fetch` shaped after GitHub's documentation. The one real answer seen is the `404` of a public repository without analyses, asked with a person's token |
+| That a workflow's `security-events: read` is enough                                     | From the documentation; no workflow was run                                                                                                                                             |
+| What GitHub answers when that permission is missing                                     | Expected `403`; any refusal but `404` gives the same note                                                                                                                               |
+| What `404` means in other cases                                                         | The documentation says only "Resource not found". It is always reported as "no analysis"                                                                                                |
+| That `pr` lists the analyses of both `merge` and `head` references                      | Not documented                                                                                                                                                                          |
+| The state of an alert that is closed on the default branch and open on the pull request | Not documented; one that is not open in either place is left out                                                                                                                        |
+| A pull request from a fork                                                              | Not documented for reading; GitHub says a fork's token may read                                                                                                                         |
+| How often line numbers of the merge commit differ from the diff's                       | Not measured                                                                                                                                                                            |
+| How long the requests take on a large repository                                        | Not documented; ten seconds is a guess                                                                                                                                                  |
 
 ## Milestone 6 — running it day to day
 
@@ -700,3 +927,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-10-10 | `v0.1.0` released                                                                                                 |
 | 2026-10-10 | Second external review: tracker row corrected; kill during a running review and the retry limit staged live       |
 | 2026-10-10 | Milestone 5 started: an installation can store its own AI key, encrypted, managed by its owners                   |
+| 2026-12-25 | Rule `hardcoded-secrets`: credentials on added lines, by known formats and by assignment                          |

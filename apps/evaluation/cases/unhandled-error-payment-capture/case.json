@@ -1,0 +1,15 @@
+{
+  "category": "unhandled-error",
+  "title": "Capture the payment when an order ships",
+  "description": "Payments were authorised but only captured by a nightly job. This captures them at once.",
+  "labels": [
+    {
+      "category": "unhandled-error",
+      "severity": "high",
+      "summary": "A failed capture is discarded and the order is still marked as paid.",
+      "places": [
+        { "path": "src/orders/ship-order.ts", "startLine": 13, "endLine": 16 }
+      ]
+    }
+  ]
+}

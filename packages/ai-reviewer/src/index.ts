@@ -17,8 +17,18 @@ export type {
   AiToolProvider,
   AiTurn,
   AiTurnRequest,
-  AiUsage,
 } from "./provider.js";
+export {
+  addUsage,
+  aiPricesSchema,
+  aiReviewUsageSchema,
+  describeUsage,
+  estimateCost,
+  NO_USAGE,
+  type AiPrices,
+  type AiReviewUsage,
+  type AiUsage,
+} from "./usage.js";
 export {
   CLOSING_MESSAGE,
   runToolLoop,
@@ -31,7 +41,35 @@ export {
 } from "./tool-loop.js";
 export { reviewWithTools, type ToolReview, type ToolReviewOptions } from "./tool-reviewer.js";
 export type { ReadEvidence } from "./output/to-findings.js";
-export { TOOL_SYSTEM_PROMPT } from "./prompt/build-tool-prompt.js";
+export {
+  DEEP_REVIEW_LIMITS,
+  DEEP_REVIEW_PASS_COUNT,
+  reviewWithSpecialists,
+  type CandidateCounts,
+  type DeepReview,
+  type DeepReviewOptions,
+} from "./deep-reviewer.js";
+export type {
+  CheckResult,
+  CheckVerdict,
+  PassReport,
+  PassStatus,
+  PassTools,
+  ReviewPass,
+} from "./check-pass.js";
+export { ReviewBudget, type DeepReviewLimits } from "./review-budget.js";
+export { recheckFindings, type RecheckOptions } from "./recheck.js";
+export {
+  LEAD_SYSTEM_PROMPT,
+  RECHECK_SYSTEM_PROMPT,
+  type LocatedFinding,
+} from "./prompt/build-lead-prompt.js";
+export {
+  SPECIALIST_SYSTEM_PROMPTS,
+  SPECIALISTS,
+  TOOL_SYSTEM_PROMPT,
+  type Specialist,
+} from "./prompt/build-tool-prompt.js";
 export {
   createScriptedToolProvider,
   type ScriptedToolProvider,
@@ -56,6 +94,8 @@ export { SYSTEM_PROMPT } from "./prompt/build-prompt.js";
 export {
   DEFAULT_AI_TIMEOUT_MS,
   MAX_AI_FINDINGS,
+  MAX_AI_MESSAGE_LENGTH,
+  MAX_AI_SUGGESTION_LENGTH,
   MAX_OUTPUT_TOKENS,
   MAX_PROMPT_CODE_LENGTH,
   MAX_PROMPT_FILES,

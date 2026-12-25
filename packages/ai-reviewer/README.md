@@ -20,11 +20,18 @@ const review = await reviewer.review(context, engine.thresholds);
   `completed`, `skipped` (nothing could be sent) or `failed`.
 - Findings carry the rule ID `ai-review`, a fixed confidence of 0.5 and a severity of at most
   `high`.
+- `review.usage` counts the requests and the tokens the provider reported. `tokens` is absent when it
+  reported none. `addUsage` adds several together and `describeUsage` puts one into words.
+
+In runner mode only, `reviewWithTools` lets one reviewer read through tools it is given, and
+`reviewWithSpecialists` has two specialists and a lead do so within one budget. Both take the tools
+as arguments; this package reads no files. See
+[the runner's design](../../docs/DESIGN-RUNNER.md), section 9.
 
 ## Writing a provider
 
 Implement `AiProvider`: a `name`, a `model` and `complete(request)`, which returns the reply text
-and, if known, token usage. Honour `request.signal` and `request.maxOutputTokens`, and keep
+and, if known, token usage: all input, cached input included. Honour `request.signal` and `request.maxOutputTokens`, and keep
 credentials and request content out of thrown errors.
 
 What is sent, how replies are checked and every limit are described in the

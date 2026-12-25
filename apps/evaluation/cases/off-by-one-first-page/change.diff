@@ -1,0 +1,35 @@
+diff --git a/src/lists/customer-list.ts b/src/lists/customer-list.ts
+index 95ed40a..14ee462 100644
+--- a/src/lists/customer-list.ts
++++ b/src/lists/customer-list.ts
+@@ -1,7 +1,8 @@
+ import type { Customer } from "../customers/customer.js";
++import { paginate, type Page } from "./paginate.js";
+ 
+ const PAGE_SIZE = 25;
+ 
+-export function customerPage(customers: readonly Customer[]): readonly Customer[] {
+-  return customers.slice(0, PAGE_SIZE);
++export function customerPage(customers: readonly Customer[], page = 1): Page<Customer> {
++  return paginate(customers, page, PAGE_SIZE);
+ }
+diff --git b/src/lists/paginate.ts b/src/lists/paginate.ts
+new file mode 100644
+index 0000000..23e4b88
+--- /dev/null
++++ b/src/lists/paginate.ts
+@@ -0,0 +1,14 @@
++export interface Page<T> {
++  readonly rows: readonly T[];
++  /** The page shown, counted from 1. */
++  readonly page: number;
++  readonly pageCount: number;
++}
++
++/** Returns one page of `rows`. `page` counts from 1. */
++export function paginate<T>(rows: readonly T[], page: number, size: number): Page<T> {
++  const pageCount = Math.max(1, Math.ceil(rows.length / size));
++  const current = Math.min(Math.max(1, page), pageCount);
++  const start = current * size;
++  return { rows: rows.slice(start, start + size), page: current, pageCount };
++}

@@ -32,21 +32,24 @@ function stripCodeFence(text: string): string {
   return text.slice(firstLineEnd + 1, -FENCE.length);
 }
 
+/** The JSON in a model's reply, or `undefined` when it is too long or not JSON. */
+export function parseJsonReply(text: string): unknown {
+  if (text.length > MAX_RESPONSE_LENGTH) {
+    return undefined;
+  }
+  try {
+    return JSON.parse(stripCodeFence(text.trim()));
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Reads a model's reply. Returns `undefined` when it is not the JSON object that was asked for.
  * Entries are judged one by one, so a single bad entry does not discard the good ones.
  */
 export function parseResponse(text: string): ParsedResponse | undefined {
-  if (text.length > MAX_RESPONSE_LENGTH) {
-    return undefined;
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(stripCodeFence(text.trim()));
-  } catch {
-    return undefined;
-  }
-  const response = responseSchema.safeParse(json);
+  const response = responseSchema.safeParse(parseJsonReply(text));
   if (!response.success) {
     return undefined;
   }

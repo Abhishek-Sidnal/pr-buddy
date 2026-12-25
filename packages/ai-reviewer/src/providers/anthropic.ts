@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { AiMessage, AiResponse, AiToolProvider, AiTurn, AiUsage } from "../provider.js";
+import type { AiMessage, AiResponse, AiToolProvider, AiTurn } from "../provider.js";
+import type { AiUsage } from "../usage.js";
 import { postJson, ProviderResponseError } from "./http.js";
 
 export const ANTHROPIC_BASE_URL = "https://api.anthropic.com";
@@ -29,7 +30,16 @@ const messagesResponseSchema = z.object({
       input: z.unknown().optional(),
     }),
   ),
-  usage: z.object({ input_tokens: z.number(), output_tokens: z.number() }).optional(),
+  // Usage in an unexpected form is not a reason to lose the reply.
+  usage: z
+    .object({
+      input_tokens: z.number(),
+      cache_creation_input_tokens: z.number().nullish(),
+      cache_read_input_tokens: z.number().nullish(),
+      output_tokens: z.number(),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 type MessagesResponse = z.infer<typeof messagesResponseSchema>;
@@ -38,11 +48,20 @@ function textOf(reply: MessagesResponse): string {
   return reply.content.map((block) => (block.type === "text" ? (block.text ?? "") : "")).join("");
 }
 
+/** `input_tokens` leaves out what was read from or written to the cache; both are input too. */
 function usageOf(reply: MessagesResponse): { usage: AiUsage } | object {
   const { usage } = reply;
   return usage === undefined
     ? {}
-    : { usage: { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens } };
+    : {
+        usage: {
+          inputTokens:
+            usage.input_tokens +
+            (usage.cache_creation_input_tokens ?? 0) +
+            (usage.cache_read_input_tokens ?? 0),
+          outputTokens: usage.output_tokens,
+        },
+      };
 }
 
 /** A conversation in the Messages API's form. An empty text block is not accepted, so none is sent. */

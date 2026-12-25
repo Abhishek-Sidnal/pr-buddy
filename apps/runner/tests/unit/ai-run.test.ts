@@ -203,6 +203,32 @@ describe("a run that asks a model", () => {
     expect(aiOf(outcome)).toMatchObject({ review: { status: "completed", stop: "steps" } });
     expect(commentBody()).toContain("reached a limit on how much it may read");
   });
+
+  it("shows what the review used, with an estimate at the workflow's prices", async () => {
+    repository.makeFinding();
+
+    await run([reads("src/helper.ts"), answer()], {
+      prices: { kind: "given", prices: { inputPerMillion: 100, outputPerMillion: 1_000 } },
+    });
+
+    // The scripted last reply carries no usage.
+    expect(commentBody()).toContain(
+      "- AI review usage: 2 requests to the AI model: 500 input and 20 output tokens, not counting 1 request without a reported count\\. Estimated cost of the counted tokens: 0\\.07, at the prices given in the workflow\\.",
+    );
+  });
+
+  it("asks the model as usual when the prices are not valid, and says why there is no cost", async () => {
+    repository.makeFinding();
+
+    const outcome = await run([answer()], {
+      prices: { kind: "invalid", fields: ["ai-input-price"] },
+    });
+
+    expect(aiOf(outcome)).toMatchObject({ kind: "asked", review: { status: "completed" } });
+    expect(commentBody()).toContain("prices for the AI model are not valid");
+    expect(commentBody()).toContain("- AI review usage: 1 request");
+    expect(commentBody()).not.toContain("Estimated cost");
+  });
 });
 
 describe("a run that does not ask a model", () => {

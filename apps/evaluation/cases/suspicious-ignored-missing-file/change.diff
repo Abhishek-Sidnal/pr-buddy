@@ -1,0 +1,46 @@
+diff --git a/src/accounts/account-routes.ts b/src/accounts/account-routes.ts
+index eef88e7..11cbe96 100644
+--- a/src/accounts/account-routes.ts
++++ b/src/accounts/account-routes.ts
+@@ -3,10 +3,12 @@ import { requireUser } from "../auth/require-user.js";
+ import type { AccountStore } from "./account-store.js";
+ import { deleteAccount } from "./delete-account.js";
+ 
++const AVATAR_FOLDER = "/srv/avatars";
++
+ export function accountRoutes(accounts: AccountStore): Router {
+   const router = Router();
+   router.delete("/account", requireUser, async (request, response) => {
+-    await deleteAccount(request.userId, accounts);
++    await deleteAccount(request.userId, accounts, AVATAR_FOLDER);
+     response.sendStatus(204);
+   });
+   return router;
+diff --git a/src/accounts/delete-account.ts b/src/accounts/delete-account.ts
+index 401ec55..7137f2e 100644
+--- a/src/accounts/delete-account.ts
++++ b/src/accounts/delete-account.ts
+@@ -1,5 +1,22 @@
++import { unlink } from "node:fs/promises";
++import { join } from "node:path";
+ import type { AccountStore } from "./account-store.js";
+ 
+-export async function deleteAccount(id: number, accounts: AccountStore): Promise<void> {
++function isMissingFile(error: unknown): boolean {
++  return error instanceof Error && "code" in error && error.code === "ENOENT";
++}
++
++export async function deleteAccount(
++  id: number,
++  accounts: AccountStore,
++  avatarFolder: string,
++): Promise<void> {
++  try {
++    await unlink(join(avatarFolder, `${id}.png`));
++  } catch (error) {
++    if (!isMissingFile(error)) {
++      throw error;
++    }
++  }
+   await accounts.delete(id);
+ }

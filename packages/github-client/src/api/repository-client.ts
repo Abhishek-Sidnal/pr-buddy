@@ -1,3 +1,6 @@
+import type { CodeScanningReport } from "./code-scanning.js";
+import type { DependencyComparison } from "./dependency-review.js";
+
 /** Identifies one repository as seen by one installation of the app. */
 export interface RepositoryTarget {
   readonly installationId: number;
@@ -16,6 +19,8 @@ export interface PullRequestSnapshot {
   readonly isDraft: boolean;
   /** Total files changed, which can exceed the number the API will list. */
   readonly changedFileCount: number;
+  /** GitHub's number for who opened it. Absent when that account no longer exists. */
+  readonly authorId?: number;
   /** True when the head branch is in another repository. GitHub gives such a run no secrets. */
   readonly isFromFork: boolean;
 }
@@ -61,11 +66,18 @@ export interface OwnComment {
   readonly body: string;
 }
 
-/** How much one file differs between two commits. */
+/** How one file differs between two commits, the newer built on the older. */
 export interface FileChange {
+  /** Its path in the newer commit, or in the older one when it was removed. */
   readonly path: string;
+  /** Its path in the older commit, when the file was renamed. */
+  readonly previousPath?: string;
+  /** True when the newer commit no longer has the file. */
+  readonly isRemoved?: boolean;
   readonly additions: number;
   readonly deletions: number;
+  /** Absent when GitHub sent none, as for a very large or binary file, or when it is too long. */
+  readonly patch?: string;
 }
 
 export type FileLookup =
@@ -94,11 +106,23 @@ export interface RepositoryClient {
   /** Finds a comment written by this identity whose body contains `marker`, with its text. */
   getOwnComment(pullRequestNumber: number, marker: string): Promise<OwnComment | undefined>;
   /**
-   * Lists the files that differ between two commits, with how many lines each gained and lost.
-   * Resolves to `undefined` when GitHub cannot compare them, as after a force-push that removed
-   * the older commit, or when the list is too long to be complete.
+   * Lists the files that differ between a commit and a later one built on it.
+   * Resolves to `undefined` when that cannot be told: the older commit is gone, or the newer one
+   * is not its descendant, as after a force-push, or the list may be incomplete.
    */
   compareCommits(baseSha: string, headSha: string): Promise<readonly FileChange[] | undefined>;
+  /**
+   * Asks GitHub which dependency versions that are new at `headSha` have a published advisory.
+   * Needs read access to the repository's contents, which the GitHub App does not have: only
+   * runner mode calls it (D-132). Rejects when GitHub gives no usable answer.
+   */
+  compareDependencies(baseSha: string, headSha: string): Promise<DependencyComparison>;
+  /**
+   * Asks GitHub which code scanning alerts are open on a pull request now, and which commit was
+   * analysed. Needs read access to code scanning alerts, which the GitHub App does not have:
+   * only runner mode calls it (D-139). Rejects when GitHub gives no usable answer.
+   */
+  listCodeScanningAlerts(pullRequestNumber: number, headSha: string): Promise<CodeScanningReport>;
   createComment(pullRequestNumber: number, body: string): Promise<void>;
   updateComment(commentId: number, body: string): Promise<void>;
   /** Lists the comments this app has placed on lines of the pull request. */

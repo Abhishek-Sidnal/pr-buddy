@@ -11,7 +11,9 @@ import {
 } from "@pr-buddy/github-client";
 import {
   CONFIGURATION_PATH,
+  describeUsage,
   MAX_CONFIGURATION_BYTES,
+  NO_USAGE,
   parseRepositoryConfiguration,
   type AiReview,
   type AiReviewer,
@@ -93,9 +95,7 @@ function toAiReviewRecord(reviewer: ReviewerIdentity, review: AiReview): AiRevie
     rejectedFindingCount: review.rejectedFindingCount,
     sentFileCount: review.sentFileCount,
     omittedFileCount: review.omittedFileCount,
-    ...(review.usage === undefined
-      ? {}
-      : { inputTokens: review.usage.inputTokens, outputTokens: review.usage.outputTokens }),
+    ...review.usage.tokens,
     durationMs: review.durationMs,
   };
 }
@@ -156,6 +156,7 @@ export function createReviewService(dependencies: ReviewServiceDependencies): Re
           rejectedFindingCount: 0,
           sentFileCount: 0,
           omittedFileCount: 0,
+          usage: NO_USAGE,
           durationMs: 0,
         },
       };
@@ -239,6 +240,8 @@ export function createReviewService(dependencies: ReviewServiceDependencies): Re
     // A review that sent nothing has nothing to show; one that failed is mentioned in the notes.
     const aiRecord = ai === undefined ? undefined : toAiReviewRecord(ai.reviewer, ai.review);
     const aiFindings = aiReview?.findings ?? [];
+    // Tokens only: whoever set up this service need not be the one who pays for the key (D-125).
+    const aiUsage = aiReview === undefined ? undefined : describeUsage(aiReview.usage);
 
     // A push may have arrived while the review ran. Its own review is queued behind this one,
     // so this result is dropped instead of being published for a commit that is no longer the
@@ -270,6 +273,7 @@ export function createReviewService(dependencies: ReviewServiceDependencies): Re
                 isFailed: aiRecord.status === "failed",
                 findings: aiFindings,
                 omittedFileCount: aiRecord.omittedFileCount,
+                ...(aiUsage === undefined ? {} : { usage: aiUsage }),
               },
             }),
       },

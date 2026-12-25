@@ -1,0 +1,16 @@
+{
+  "category": "broken-caller",
+  "title": "Return the retry delay in milliseconds",
+  "description": "`retryDelay` returned seconds, which does not fit `setTimeout`. It now returns milliseconds. The HTTP client no longer multiplies.",
+  "labels": [
+    {
+      "category": "broken-caller",
+      "severity": "high",
+      "summary": "The queue worker still multiplies the delay by 1000, so it now waits a thousand times too long.",
+      "places": [
+        { "path": "src/shared/retry-delay.ts", "startLine": 5, "endLine": 5 },
+        { "path": "src/queue/worker.ts", "startLine": 17, "endLine": 17 }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,7 @@ describe("parsePatch", () => {
         addedLineTexts: ["TWO", "extra"],
         contextLines: [10, 13, 14],
         contextLineTexts: ["one", "three", "four"],
+        contextOldLines: [10, 12, 13],
         isWellFormed: true,
       },
     ]);

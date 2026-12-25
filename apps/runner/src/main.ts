@@ -25,7 +25,7 @@ function describeOutcome(outcome: RunOutcome): string {
         outcome.ai.kind === "asked"
           ? `AI review ${outcome.ai.review.status}`
           : `no AI review (${outcome.ai.reason})`;
-      return `Reviewed: ${String(outcome.result.findings.length)} finding(s); comment ${outcome.comment}; ${asked}.`;
+      return `Reviewed: ${String(outcome.result.findings.length)} finding(s); comment ${outcome.comment}; dependencies ${outcome.dependencies.kind}; code scanning ${outcome.codeScanning.kind}; ${asked}.`;
     }
   }
 }
@@ -63,12 +63,12 @@ if (!read.ok) {
   process.exit(FAILED);
 }
 
-const { token, owner, repo, pullRequestNumber, ai, workspacePath } = read.environment;
+const { token, owner, repo, pullRequestNumber, ai, aiPrices, workspacePath } = read.environment;
 try {
   const outcome = await runReview({
     client: createWorkflowRepositoryClient({ token, owner, repo }),
     pullRequestNumber,
-    ai: { inputs: ai, workspacePath },
+    ai: { inputs: ai, prices: aiPrices, workspacePath },
   });
   process.stdout.write(`${describeOutcome(outcome)}\n`);
   writeSummary(renderJobSummary(outcome));

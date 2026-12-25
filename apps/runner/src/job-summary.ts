@@ -1,9 +1,29 @@
-import { CONFIGURATION_PATH, type ToolLoopStop } from "@pr-buddy/ai-reviewer";
-import { escapeMarkdown, inlineCode } from "@pr-buddy/github-client";
+import {
+  CONFIGURATION_PATH,
+  describeUsage,
+  type PassReport,
+  type ReviewPass,
+  type ToolLoopStop,
+  type ToolReview,
+} from "@pr-buddy/ai-reviewer";
+import {
+  describeCodeScanning,
+  escapeMarkdown,
+  inlineCode,
+  renderAdvisorySection,
+  renderCodeScanningSection,
+} from "@pr-buddy/github-client";
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
+import { usageTextOf } from "./ai-usage.js";
+import type { CodeScanningOutcome } from "./code-scanning-step.js";
+import type { DependencyOutcome } from "./dependency-step.js";
+import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-review-text.js";
+import { describeEarlier, earlierNotes } from "./earlier/earlier-text.js";
+import { feedbackNotes } from "./feedback/feedback-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
+import { describeLineComments } from "./line-comments/line-comment-text.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
 
 const HEADING = "## PR Buddy";
@@ -51,6 +71,55 @@ const AI_STOPS: Readonly<Record<ToolLoopStop, string | undefined>> = {
   caller: "It reached the limit on how much may be read and was asked for its answer.",
 };
 
+/** Why a conversation with a model came to nothing. An error is given by its name only. */
+function describeFailure({
+  failureReason,
+  errorName,
+}: Pick<ToolReview, "failureReason" | "errorName">): string {
+  switch (failureReason) {
+    case "timeout":
+      return "it ran out of time";
+    case "invalid-response":
+      return "its reply could not be used";
+    default:
+      return `the provider failed (${inlineCode(errorName ?? "Error")})`;
+  }
+}
+
+const PASS_NAMES: Readonly<Record<ReviewPass, string>> = {
+  defects: "Specialist: defects",
+  security: "Specialist: security",
+  lead: "Lead",
+  recheck: "Earlier suggestions",
+};
+
+function describePassResult(report: PassReport): string {
+  switch (report.status) {
+    case "completed": {
+      const stop = report.stop === undefined ? undefined : AI_STOPS[report.stop];
+      return stop === undefined ? "Completed." : `Completed. ${stop}`;
+    }
+    case "failed":
+      return `Not completed: ${describeFailure(report)}.`;
+    case "not-needed":
+      return "Not asked: there was nothing to check.";
+    case "no-budget":
+      return "Not asked: the limits of the review were used up.";
+  }
+}
+
+/** What each pass of a larger review did and used. The total is given above it. */
+function renderPasses(passes: readonly PassReport[]): string {
+  return [
+    "| Pass | Result | Tool calls | Time | Used |",
+    "| --- | --- | --- | --- | --- |",
+    ...passes.map(
+      (report) =>
+        `| ${PASS_NAMES[report.pass]} | ${describePassResult(report)} | ${report.toolCallCount} | ${Math.round(report.durationMs / MS_PER_SECOND)} s | ${describeUsage(report.usage) ?? "—"} |`,
+    ),
+  ].join("\n");
+}
+
 /** What came of the AI review. Counts and fixed words only: nothing a model wrote. */
 function describeAi(ai: AiOutcome): string[] {
   if (ai.kind === "skipped") {
@@ -65,24 +134,34 @@ function describeAi(ai: AiOutcome): string[] {
   if (review.status === "skipped") {
     return [`No AI model was asked: no changed file could be sent to ${model}.`];
   }
-  const tokens =
-    review.usage === undefined
-      ? "The provider reported no token counts."
-      : `${review.usage.inputTokens.toLocaleString("en-US")} input and ${review.usage.outputTokens.toLocaleString("en-US")} output tokens.`;
-  const effort = `${plural(review.requestCount, "request")}, ${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s. ${tokens}`;
+  const { recheck } = ai;
+  const shape = isDeepReview(review)
+    ? [...deepReviewNotes(review), renderPasses(review.passes)]
+    : [
+        "One AI reviewer looked at this change, because it is small or mostly documentation.",
+        ...(recheck === undefined
+          ? []
+          : [...unfinishedPassNotes([recheck.report]), renderPasses([recheck.report])]),
+      ];
+  const usage = usageTextOf(ai);
+  const effort = `${plural(review.toolCallCount, "tool call")}, ${plural(ai.readLineCount, "line")} of ${plural(ai.readFileCount, "file")} given to it, ${Math.round(review.durationMs / MS_PER_SECOND)} s.${usage === undefined ? "" : ` ${usage}`}`;
+  const prices =
+    ai.prices.kind === "invalid"
+      ? [
+          `No cost is estimated: ${ai.prices.fields.map((field) => inlineCode(field)).join(" and ")} must ${ai.prices.fields.length === 1 ? "" : "each "}be a plain decimal number, such as 2.50, and both are needed.`,
+        ]
+      : [];
   if (review.status === "failed") {
-    const why =
-      review.failureReason === "timeout"
-        ? "it ran out of time"
-        : review.failureReason === "invalid-response"
-          ? "its reply could not be used"
-          : `the provider failed (${inlineCode(review.errorName ?? "Error")})`;
     return [
-      `**The AI review by ${model} could not be completed:** ${why}. The rules' result stands.`,
+      `**The AI review by ${model} could not be completed:** ${describeFailure(review)}. The rules' result stands.`,
       effort,
+      ...prices,
+      ...shape,
     ];
   }
-  const stop = review.stop === undefined ? undefined : AI_STOPS[review.stop];
+  // For several passes, the table says which of them a limit cut short.
+  const stop =
+    review.stop === undefined || isDeepReview(review) ? undefined : AI_STOPS[review.stop];
   const dropped =
     review.rejectedFindingCount > 0
       ? ` ${plural(review.rejectedFindingCount, "suggestion")} dropped: malformed, repeated, or about a line it was not given.`
@@ -90,8 +169,56 @@ function describeAi(ai: AiOutcome): string[] {
   return [
     `AI review by ${model}: **${plural(review.findings.length, "suggestion")}**.${dropped}${stop === undefined ? "" : ` ${stop}`}`,
     effort,
+    ...prices,
+    ...shape,
   ];
 }
+
+/** What GitHub said about new dependency versions, in sections of Markdown. */
+function describeDependencies(outcome: DependencyOutcome): string[] {
+  switch (outcome.kind) {
+    case "disabled":
+      return [
+        `Dependencies were not checked against GitHub's advisories: ${inlineCode(CONFIGURATION_PATH)} on the base branch switches that off.`,
+      ];
+    case "failed": {
+      const answer =
+        outcome.httpStatus === undefined ? "" : `GitHub answered ${outcome.httpStatus}, `;
+      return [
+        `Dependencies could not be checked against GitHub's advisories (${answer}${inlineCode(outcome.errorName)}). GitHub offers this for public repositories, and for private ones with GitHub Code Security or Advanced Security, when the dependency graph is on. To stop asking, set ${inlineCode('"dependencies": { "enabled": false }')} on the base branch.`,
+      ];
+    }
+    case "checked":
+      return [
+        outcome.advisories.length === 0
+          ? "GitHub's advisory data lists nothing for the dependency versions this pull request adds or changes to."
+          : renderAdvisorySection(outcome.advisories),
+        ...(outcome.isIncomplete
+          ? ["Not every dependency change could be checked against GitHub's advisories."]
+          : []),
+      ];
+  }
+}
+
+/** What GitHub code scanning had, in sections of Markdown. */
+function describeAlerts(outcome: CodeScanningOutcome): string[] {
+  if (outcome.kind === "disabled") {
+    return [
+      `GitHub code scanning was not asked for alerts: ${inlineCode(CONFIGURATION_PATH)} on the base branch does not turn that on (${inlineCode('"codeScanning": { "enabled": true }')}).`,
+    ];
+  }
+  const { alerts } = outcome.summary;
+  return [
+    ...(alerts.length === 0 ? [] : [renderCodeScanningSection(alerts)]),
+    ...describeCodeScanning(outcome.summary),
+    ...(outcome.kind === "failed"
+      ? [
+          `The request ended with ${inlineCode(outcome.failure.errorName)}${outcome.failure.httpStatus === undefined ? "" : `; GitHub answered ${outcome.failure.httpStatus}`}.`,
+        ]
+      : []),
+  ];
+}
+
 function describeRepush(repush: RepushSize): string | undefined {
   switch (repush.kind) {
     case "first-review":
@@ -203,15 +330,36 @@ export function renderJobSummary(outcome: RunOutcome): string {
           lines.push("", `${plural(result.findings.length - shown.length, "more finding")}.`);
         }
       }
+      for (const section of describeDependencies(outcome.dependencies)) {
+        lines.push("", section);
+      }
+      for (const section of describeAlerts(outcome.codeScanning)) {
+        lines.push("", section);
+      }
       for (const line of describeAi(outcome.ai)) {
         lines.push("", line);
       }
-      if (outcome.ai.kind === "asked" && outcome.ai.review.findings.length > 0) {
+      for (const line of [
+        describeEarlier(outcome.earlier),
+        ...earlierNotes(outcome.earlier),
+        ...feedbackNotes(outcome.feedback, outcome.earlier.repeatedDismissed.length),
+        ...describeLineComments(outcome.lineComments),
+      ]) {
+        if (line !== undefined) {
+          lines.push("", line);
+        }
+      }
+      const { repeatedDismissed } = outcome.earlier;
+      const suggestions =
+        outcome.ai.kind === "asked"
+          ? outcome.ai.review.findings.filter((finding) => !repeatedDismissed.includes(finding))
+          : [];
+      if (suggestions.length > 0) {
         lines.push(
           "",
           "| Severity | Where | AI suggestion |",
           "| --- | --- | --- |",
-          ...outcome.ai.review.findings.map(
+          ...suggestions.map(
             (finding) =>
               `| ${finding.severity} | ${renderLocation(finding)} | ${escapeMarkdown(finding.message)} |`,
           ),

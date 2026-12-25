@@ -74,7 +74,11 @@ describe("a review", () => {
       rejectedFindingCount: 0,
       sentFileCount: 1,
       omittedFileCount: 0,
-      usage: { inputTokens: 420, outputTokens: 61 },
+      usage: {
+        requests: 1,
+        unreportedRequests: 0,
+        tokens: { inputTokens: 420, outputTokens: 61 },
+      },
       durationMs: 250,
     });
     expect(provider.requests).toHaveLength(1);
@@ -196,7 +200,11 @@ describe("a review that goes wrong", () => {
       status: "failed",
       failureReason: "invalid-response",
       findings: [],
-      usage: { inputTokens: 10, outputTokens: 5 },
+      usage: {
+        requests: 1,
+        unreportedRequests: 0,
+        tokens: { inputTokens: 10, outputTokens: 5 },
+      },
     });
   });
 
@@ -231,7 +239,7 @@ describe("a review that goes wrong", () => {
 
     expect(review.status).toBe("completed");
     expect(review.findings).toHaveLength(1);
-    expect(review).not.toHaveProperty("usage");
+    expect(review.usage).toEqual({ requests: 1, unreportedRequests: 1 });
   });
 
   it("reports a provider error by name and never by message", async () => {
@@ -286,7 +294,11 @@ describe("a review that goes wrong", () => {
     const pending = reviewer.review(contextWith());
     await vi.advanceTimersByTimeAsync(5_000);
 
-    expect(await pending).toMatchObject({ status: "failed", failureReason: "timeout" });
+    expect(await pending).toMatchObject({
+      status: "failed",
+      failureReason: "timeout",
+      usage: { requests: 1, unreportedRequests: 1 },
+    });
     expect(signal?.aborted).toBe(true);
   });
 
@@ -302,12 +314,21 @@ describe("a review that goes wrong", () => {
 
 describe("parseAiSettings", () => {
   it("is off when the section is missing or empty", () => {
-    expect(parseAiSettings(undefined)).toEqual({ ok: true, settings: { enabled: false } });
-    expect(parseAiSettings({})).toEqual({ ok: true, settings: { enabled: false } });
+    expect(parseAiSettings(undefined)).toEqual({
+      ok: true,
+      settings: { enabled: false, lineComments: false },
+    });
+    expect(parseAiSettings({})).toEqual({
+      ok: true,
+      settings: { enabled: false, lineComments: false },
+    });
   });
 
   it("is on when enabled", () => {
-    expect(parseAiSettings({ enabled: true })).toEqual({ ok: true, settings: { enabled: true } });
+    expect(parseAiSettings({ enabled: true })).toEqual({
+      ok: true,
+      settings: { enabled: true, lineComments: false },
+    });
   });
 
   it.each([

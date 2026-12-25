@@ -1,0 +1,15 @@
+{
+  "category": "off-by-one",
+  "title": "Show how many pages a list has",
+  "description": "The pager needs the number of pages and the rows of the current one. Pages are counted from 1.",
+  "labels": [
+    {
+      "category": "off-by-one",
+      "severity": "medium",
+      "summary": "Pages count from 1, but the start is `page * size`, so the first page is never shown.",
+      "places": [
+        { "path": "src/lists/paginate.ts", "startLine": 12, "endLine": 12 }
+      ]
+    }
+  ]
+}

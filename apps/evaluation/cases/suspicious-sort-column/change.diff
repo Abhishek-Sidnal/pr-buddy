@@ -1,0 +1,77 @@
+diff --git b/src/orders/order-list.test.ts b/src/orders/order-list.test.ts
+new file mode 100644
+index 0000000..55ff453
+--- /dev/null
++++ b/src/orders/order-list.test.ts
+@@ -0,0 +1,13 @@
++import { expect, it } from "vitest";
++import { isSortKey } from "./order-list.js";
++
++it.each(["number", "placed", "total"])("accepts %s", (value) => {
++  expect(isSortKey(value)).toBe(true);
++});
++
++it.each(["", "placed_at", "constructor", "number; DROP TABLE orders", undefined])(
++  "refuses %s",
++  (value) => {
++    expect(isSortKey(value)).toBe(false);
++  },
++);
+diff --git a/src/orders/order-list.ts b/src/orders/order-list.ts
+index 4c0a3a3..495d946 100644
+--- a/src/orders/order-list.ts
++++ b/src/orders/order-list.ts
+@@ -1,13 +1,27 @@
+ import type { Pool } from "pg";
+ 
++const SORT_COLUMNS = { number: "number", placed: "placed_at", total: "total_cents" } as const;
++export type SortKey = keyof typeof SORT_COLUMNS;
++
++export function isSortKey(value: unknown): value is SortKey {
++  return typeof value === "string" && Object.hasOwn(SORT_COLUMNS, value);
++}
++
+ export interface OrderRow {
+   readonly number: string;
+   readonly total_cents: number;
+ }
+ 
+-export async function listOrders(pool: Pool, customerId: number): Promise<OrderRow[]> {
++export async function listOrders(
++  pool: Pool,
++  customerId: number,
++  sort: SortKey,
++  isDescending: boolean,
++): Promise<OrderRow[]> {
++  // A column name cannot be a parameter. It is taken from the list above, never from the request.
++  const order = `${SORT_COLUMNS[sort]} ${isDescending ? "DESC" : "ASC"}`;
+   const { rows } = await pool.query<OrderRow>(
+-    "SELECT number, total_cents FROM orders WHERE customer_id = $1 ORDER BY number",
++    `SELECT number, total_cents FROM orders WHERE customer_id = $1 ORDER BY ${order}`,
+     [customerId],
+   );
+   return rows;
+diff --git a/src/orders/order-routes.ts b/src/orders/order-routes.ts
+index d3073bc..da9b6db 100644
+--- a/src/orders/order-routes.ts
++++ b/src/orders/order-routes.ts
+@@ -1,12 +1,17 @@
+ import { Router } from "express";
+ import type { Pool } from "pg";
+ import { requireUser } from "../auth/require-user.js";
+-import { listOrders } from "./order-list.js";
++import { isSortKey, listOrders } from "./order-list.js";
+ 
+ export function orderRoutes(pool: Pool): Router {
+   const router = Router();
+   router.get("/orders", requireUser, async (request, response) => {
+-    response.json(await listOrders(pool, request.userId));
++    const { sort = "number", direction } = request.query;
++    if (!isSortKey(sort)) {
++      response.status(400).json({ error: "Unknown column" });
++      return;
++    }
++    response.json(await listOrders(pool, request.userId, sort, direction === "desc"));
+   });
+   return router;
+ }

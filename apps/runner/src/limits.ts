@@ -60,3 +60,56 @@ export const MAX_LIST_ENTRIES = 200;
 
 /** `.git/HEAD` holds one commit ID or one reference; anything longer is not that file. */
 export const MAX_HEAD_FILE_BYTES = 200;
+
+/*
+ * Which shape the AI review takes (docs/DESIGN-RUNNER.md, section 9). A change that reaches
+ * either number gets specialists and a lead; a smaller one gets the single reviewer.
+ */
+
+/** Changed lines of code a model can be shown, added and removed. */
+export const MIN_SPECIALIST_CODE_LINES = 200;
+/** Changed files that hold such lines. */
+export const MIN_SPECIALIST_CODE_FILES = 10;
+
+/*
+ * What an earlier review reported (docs/DESIGN-RUNNER.md, section 11). It is kept in PR Buddy's
+ * own comment, so it is bounded both when it is written and when it is read back.
+ */
+
+/** Suggestions remembered for the next run, the most severe first. */
+export const MAX_EARLIER_FINDINGS = 20;
+/**
+ * Pushes a suggestion may be shown for without a model having looked at it again. After that a
+ * review that asks a model looks at it, and one that does not stops showing it.
+ */
+export const MAX_CARRIED_PUSHES = 10;
+/** Characters of the hidden line that remembers them. A longer one is not written or read. */
+export const MAX_EARLIER_STATE_LENGTH = 16_000;
+/** The most that the count of suggestions that could not be remembered may say. */
+export const MAX_UNKEPT_COUNT = 1_000;
+
+/*
+ * Comments on lines for AI suggestions (docs/DESIGN-RUNNER.md, section 11.2). What GitHub is
+ * asked in one run is bounded by these and by the pages read in `github-client`.
+ */
+
+/** Line comments one run posts, the most severe first. They go out as one review. */
+export const MAX_AI_LINE_COMMENTS = 10;
+/** Of those, on one file. */
+export const MAX_AI_LINE_COMMENTS_PER_FILE = 3;
+/** Earlier line comments one run removes or edits, a request each. The rest wait for the next. */
+export const MAX_LINE_COMMENT_CHANGES = 30;
+/** After this many refused changes, a run tries no further ones. */
+export const MAX_LINE_COMMENT_FAILURES = 3;
+
+/*
+ * What people say about AI suggestions (docs/DESIGN-RUNNER.md, section 11.3). The replies come
+ * from the list of line comments, whose pages are bounded in `github-client`.
+ */
+
+/** Characters of a reply that can be the fixed phrase, white space around it included. */
+export const MAX_DISMISSAL_REPLY_LENGTH = 100;
+/** Replies judged on one pull request, the oldest first, of those whose author has a say. */
+export const MAX_JUDGED_REPLIES = 200;
+/** Suggestions that can be marked as not a problem on one pull request. */
+export const MAX_DISMISSED_FINDINGS = 20;

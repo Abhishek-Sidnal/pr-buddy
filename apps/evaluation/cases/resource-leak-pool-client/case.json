@@ -1,0 +1,16 @@
+{
+  "category": "resource-leak",
+  "title": "Move stock between warehouses",
+  "description": "Adds the transfer the logistics page needs. Both changes happen in one transaction.",
+  "labels": [
+    {
+      "category": "resource-leak",
+      "severity": "high",
+      "summary": "When there is too little stock the function returns early, without ending the transaction or giving the connection back to the pool.",
+      "places": [
+        { "path": "src/stock/transfer-stock.ts", "startLine": 12, "endLine": 12 },
+        { "path": "src/stock/transfer-stock.ts", "startLine": 19, "endLine": 21 }
+      ]
+    }
+  ]
+}

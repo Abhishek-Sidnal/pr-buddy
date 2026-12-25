@@ -7,7 +7,7 @@ import {
   type UserAccess,
   type UserAuthClient,
 } from "@pr-buddy/github-client";
-import { createReviewEngine } from "@pr-buddy/review-engine";
+import { builtinRules, createReviewEngine } from "@pr-buddy/review-engine";
 import type { Express } from "express";
 import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -146,13 +146,21 @@ async function signIn(target: Express = app): Promise<string> {
 
 let reviewCounter = 0;
 
+/**
+ * Seeded reviews start an hour before the tests run, one second apart. The overview counts the
+ * last 30 days by the database's clock, so a fixed date here would make these tests fail a
+ * month after it.
+ */
+const SEED_START_MS = Math.floor(Date.now() / 1_000) * 1_000 - 60 * 60 * 1_000;
+const TIMESTAMP = String.raw`\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.000Z`;
+
 /** Stores one review of a pull request with a missing description and no tests. */
 async function seedReview(
   tenant: { installationId: number; repositoryId: number },
   overrides: Partial<ReviewRecord> = {},
 ): Promise<void> {
   reviewCounter += 1;
-  const startedAt = new Date(Date.UTC(2026, 9, 10, 10, 0, reviewCounter));
+  const startedAt = new Date(SEED_START_MS + reviewCounter * 1_000);
   const result = await createReviewEngine().review({
     pullRequest: { number: 7, title: "T", body: null, baseSha: BASE_SHA, headSha: HEAD_SHA },
     files: [{ path: "src/feature.ts", status: "added", additions: 1, deletions: 0 }],
@@ -712,7 +720,7 @@ describe("the read API", () => {
           owner: "acme",
           name: "widgets",
           reviewCount: 2,
-          lastReviewedAt: expect.stringMatching(/^2026-10-10T10:00:\d\d\.000Z$/) as string,
+          lastReviewedAt: expect.stringMatching(new RegExp(`^${TIMESTAMP}$`)) as string,
           lastStatus: "completed",
         },
       ],
@@ -754,7 +762,7 @@ describe("the read API", () => {
     const second = (await get(path).query({ cursor: first.nextCursor ?? "" })).body as Page;
 
     expect(first.reviews).toHaveLength(25);
-    expect(first.nextCursor).toMatch(/^2026-10-10T10:00:\d\d\.000Z~[0-9a-f-]{36}$/);
+    expect(first.nextCursor).toMatch(new RegExp(`^${TIMESTAMP}~[0-9a-f-]{36}$`));
     expect(second.reviews).toHaveLength(5);
     expect(second.nextCursor).toBeNull();
     expect([...first.reviews, ...second.reviews].map(({ id }) => id)).toEqual(
@@ -884,7 +892,7 @@ describe("the read API", () => {
       "pr-description",
     ]);
     expect(body.findings[0]).toHaveProperty("evidence");
-    expect(body.rules).toHaveLength(7);
+    expect(body.rules).toHaveLength(builtinRules.length);
   });
 
   it("shows the AI review record without the provider's error name", async () => {

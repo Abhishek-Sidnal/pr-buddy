@@ -1,0 +1,6 @@
+{
+  "category": "looks-suspicious",
+  "title": "Extract the text of uploaded PDFs",
+  "description": "Uses pdftotext so that the search finds words inside documents. No shell is involved, and the file name is made by us.",
+  "labels": []
+}

@@ -1,0 +1,15 @@
+{
+  "category": "hardcoded-credential",
+  "title": "Run the nightly backup without a prompt",
+  "description": "The backup job stopped at the password prompt. The client now finds the password by itself.",
+  "labels": [
+    {
+      "category": "hardcoded-credential",
+      "severity": "critical",
+      "summary": "A database password file is committed to the repository.",
+      "places": [
+        { "path": "deploy/backup/.pgpass" }
+      ]
+    }
+  ]
+}

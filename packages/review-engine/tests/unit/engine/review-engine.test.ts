@@ -55,7 +55,9 @@ describe("createReviewEngine", () => {
       expect.objectContaining({ id: "missing-test-changes", enabled: true, severity: "low" }),
       expect.objectContaining({ id: "debug-statements", enabled: true, severity: "low" }),
       expect.objectContaining({ id: "credential-files", enabled: true, severity: "high" }),
+      expect.objectContaining({ id: "hardcoded-secrets", enabled: true, severity: "high" }),
       expect.objectContaining({ id: "sensitive-file-changes", enabled: true, severity: "medium" }),
+      expect.objectContaining({ id: "workflow-risks", enabled: true, severity: "medium" }),
     ]);
   });
 

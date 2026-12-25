@@ -16,6 +16,9 @@ on:
 permissions:
   contents: read
   pull-requests: write
+  # Only to list GitHub code scanning alerts, with "codeScanning": { "enabled": true } in
+  # .github/pr-buddy.json. See docs/RUNNER.md, section 11.
+  # security-events: read
 
 # A newer push replaces an older run of the same pull request.
 concurrency:
@@ -48,3 +51,7 @@ jobs:
           ai-api-key: ${{ secrets.PR_BUDDY_AI_API_KEY }}
           # bedrock also needs:      aws-region: us-east-1
           # azure also needs:        ai-base-url: https://<resource>.openai.azure.com/openai/v1
+          # To see an estimated cost with each review, give your provider's current prices for a
+          # million tokens. PR Buddy knows no prices and names no currency.
+          # ai-input-price: "<price per million input tokens>"
+          # ai-output-price: "<price per million output tokens>"

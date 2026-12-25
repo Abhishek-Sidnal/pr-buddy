@@ -408,3 +408,90 @@ describe("every provider, in a conversation", () => {
     expect(typeof createProvider(settings).converse).toBe("function");
   });
 });
+
+describe("what each provider's usage fields mean", () => {
+  const CHAT = { choices: [{ message: { content: "FINAL" } }] };
+  const MESSAGES = { content: [{ type: "text", text: "FINAL" }] };
+  const CONVERSE = { output: { message: { content: [{ text: "FINAL" }] } } };
+  const anthropic = (answer: unknown): AiToolProvider =>
+    createAnthropicProvider({ model: "m", apiKey: "KEY", fetch: fakeFetch(answer).fetch });
+  const openai = (answer: unknown): AiToolProvider =>
+    createChatCompletionsProvider({
+      dialect: "openai",
+      model: "m",
+      apiKey: "KEY",
+      baseUrl: "https://api.example/v1",
+      fetch: fakeFetch(answer).fetch,
+    });
+  const bedrock = (answer: unknown): AiToolProvider =>
+    createBedrockProvider({
+      model: "m",
+      region: "us-east-1",
+      auth: { apiKey: "KEY" },
+      fetch: fakeFetch(answer).fetch,
+    });
+
+  it.each<[string, AiToolProvider]>([
+    [
+      "adds Anthropic's cached input, which input_tokens leaves out",
+      anthropic({
+        ...MESSAGES,
+        usage: {
+          input_tokens: 50,
+          cache_creation_input_tokens: 200,
+          cache_read_input_tokens: 1_000,
+          output_tokens: 7,
+        },
+      }),
+    ],
+    [
+      "adds Bedrock's cached input, which inputTokens leaves out",
+      bedrock({
+        ...CONVERSE,
+        usage: {
+          inputTokens: 50,
+          cacheReadInputTokens: 1_000,
+          cacheWriteInputTokens: 200,
+          outputTokens: 7,
+          totalTokens: 1_257,
+        },
+      }),
+    ],
+    [
+      "does not add cached input to prompt_tokens, which includes it",
+      openai({
+        ...CHAT,
+        usage: {
+          prompt_tokens: 1_250,
+          completion_tokens: 7,
+          prompt_tokens_details: { cached_tokens: 1_000 },
+        },
+      }),
+    ],
+  ])("%s", async (_name, provider) => {
+    const turn = await provider.converse(conversation());
+
+    expect(turn.usage).toEqual({ inputTokens: 1_250, outputTokens: 7 });
+  });
+
+  it("takes a cache field that is null as no cached input", async () => {
+    const usage = {
+      input_tokens: 5,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: null,
+      output_tokens: 1,
+    };
+
+    const turn = await anthropic({ ...MESSAGES, usage }).converse(conversation());
+
+    expect(turn.usage).toEqual({ inputTokens: 5, outputTokens: 1 });
+  });
+
+  it.each<[string, AiToolProvider]>([
+    ["Anthropic", anthropic({ ...MESSAGES, usage: { input_tokens: "5", output_tokens: 1 } })],
+    ["OpenAI", openai({ ...CHAT, usage: { prompt_tokens: 5 } })],
+    ["Bedrock", bedrock({ ...CONVERSE, usage: { inputTokens: 5, outputTokens: null } })],
+  ])("keeps %s's reply when its usage is malformed, and reports none", async (_name, provider) => {
+    expect(await provider.converse(conversation())).toEqual({ text: "FINAL", toolCalls: [] });
+  });
+});

@@ -1,4 +1,4 @@
-import { createReviewEngine, type ReviewResult } from "@pr-buddy/review-engine";
+import { builtinRules, createReviewEngine, type ReviewResult } from "@pr-buddy/review-engine";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { migrate } from "../../src/database/migrate.js";
 import {
@@ -210,7 +210,7 @@ describe("the PostgreSQL review store", () => {
         }))
         .sort((a, b) => (a.rule_id < b.rule_id ? -1 : 1)),
     );
-    expect(result.rules).toHaveLength(7);
+    expect(result.rules).toHaveLength(builtinRules.length);
     expect(
       await rows(
         "SELECT position, rule_id, severity, confidence, message, evidence FROM findings ORDER BY position",

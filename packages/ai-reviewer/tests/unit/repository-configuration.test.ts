@@ -41,6 +41,54 @@ describe("a repository's configuration", () => {
     expect(configuration).toMatchObject({ mode: "runner", isAiEnabled: true, issues: [] });
   });
 
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, true],
+    ["an empty section", { dependencies: {} }, true],
+    ["on, said out loud", { dependencies: { enabled: true } }, true],
+    ["off", { dependencies: { enabled: false } }, false],
+  ])("checks dependencies unless told not to: %s", (_name, config, isDependencyCheckEnabled) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isDependencyCheckEnabled,
+      issues: [],
+    });
+  });
+
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, false],
+    ["an empty section", { codeScanning: {} }, false],
+    ["off, said out loud", { codeScanning: { enabled: false } }, false],
+    ["on", { codeScanning: { enabled: true } }, true],
+  ])("asks for code scanning alerts only when told to: %s", (_name, config, expected) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isCodeScanningEnabled: expected,
+      issues: [],
+    });
+  });
+
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, false],
+    ["AI review alone", { ai: { enabled: true } }, false],
+    ["on, said out loud", { ai: { enabled: true, lineComments: true } }, true],
+  ])("allows AI line comments only when told to: %s", (_name, config, isAiLineCommentsEnabled) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isAiLineCommentsEnabled,
+      issues: [],
+    });
+  });
+
+  it("does not use a file whose line comment setting is malformed", () => {
+    const configuration = parseRepositoryConfiguration(
+      found({ review: { mode: "runner" }, ai: { enabled: true, lineComments: "yes" } }),
+    );
+
+    expect(configuration).toMatchObject({
+      mode: "hosted",
+      isAiEnabled: false,
+      isAiLineCommentsEnabled: false,
+    });
+    expect(configuration.issues.join()).toContain("ai.lineComments");
+  });
+
   it("uses the engine the file configures", async () => {
     const configuration = parseRepositoryConfiguration(
       found({ review: { mode: "runner" }, rules: { "pr-description": { enabled: false } } }),
@@ -80,6 +128,16 @@ describe("a configuration that is wrong in any part", () => {
       /^ai\.enabled: /,
     ],
     [
+      "is valid about the mode and wrong about dependencies",
+      found({ review: { mode: "runner" }, dependencies: { enabled: "no" } }),
+      /^dependencies\.enabled: /,
+    ],
+    [
+      "is valid about the mode and wrong about code scanning",
+      found({ review: { mode: "runner" }, codeScanning: { enabled: true, tool: "x" } }),
+      /^codeScanning: /,
+    ],
+    [
       "is valid about the mode and wrong about a rule",
       found({ review: { mode: "runner" }, rules: { "no-such-rule": {} } }),
       /no-such-rule/,
@@ -94,6 +152,8 @@ describe("a configuration that is wrong in any part", () => {
 
     expect(configuration.mode).toBe("hosted");
     expect(configuration.isAiEnabled).toBe(false);
+    expect(configuration.isDependencyCheckEnabled).toBe(true);
+    expect(configuration.isCodeScanningEnabled).toBe(false);
     expect(configuration.issues.length).toBeGreaterThan(0);
     expect(configuration.issues.some((text) => issue.test(text))).toBe(true);
   });

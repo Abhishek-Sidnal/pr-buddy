@@ -216,6 +216,87 @@ secrets are never logged.
 A test against the real GitHub API needs a registered app and is a manual step described in
 [GITHUB_APP.md](GITHUB_APP.md).
 
+## 10A. Advisories about dependencies (runner mode)
+
+`RepositoryClient.compareDependencies(base, head)` asks GitHub's
+`GET /repos/{owner}/{repo}/dependency-graph/compare/{base}...{head}` which dependency versions
+differ and which of the new ones have a published advisory (D-130). Only runner mode calls it,
+because the app lacks the permission (D-132).
+
+What GitHub's documentation says, read on 2026-12-25:
+
+| Question            | Answer                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission          | Repository permission "Contents: read", for a GitHub App's installation token. For a workflow, GitHub's own action asks for `contents: read` |
+| Public repositories | Available, with the dependency graph                                                                                                         |
+| Private ones        | `403` when GitHub Advanced Security is not enabled; the action's page also names GitHub Code Security                                        |
+| Forks               | `403` "if used against a fork". Not said: whether that covers a pull request that comes from one                                             |
+| Shape               | A list of changes, `added` or `removed`, each with its manifest, ecosystem, name, version and advisories. An upgrade is one of each          |
+| Pages               | Not documented. GitHub's own action follows pages, so PR Buddy does too                                                                      |
+| Size                | Not documented                                                                                                                               |
+
+| Limit                                    | Value                    | When it is reached                                  |
+| ---------------------------------------- | ------------------------ | --------------------------------------------------- |
+| Time, all pages together                 | 10 seconds, no retry     | The check failed; what earlier pages said is kept   |
+| Bytes, all pages together                | 5 MiB                    | The same                                            |
+| Pages; changes; advisories of one change | 20; 3,000; 100           | The rest are not looked at, and the comment says so |
+| Advisories listed                        | 20, in 10,000 characters | The rest are counted                                |
+
+- Each change is parsed by itself. One that does not fit the schema is dropped, and the comment
+  says that not every change could be checked.
+- The next page is asked for by number. Its address in the reply is never followed.
+- An identifier must have the documented form `GHSA-xxxx-xxxx-xxxx`; the link is built from it.
+- A severity GitHub does not document is shown as "not stated".
+- Room for the section is set aside before the rules' findings are added, so that a pull request
+  with many findings cannot push it out of the comment.
+- An advisory published after a commit was reviewed is not seen until the next push.
+
+## 10B. Code scanning alerts (runner mode)
+
+`RepositoryClient.listCodeScanningAlerts(number, head)` asks what GitHub code scanning has for a pull
+request at that moment (D-137, D-138). Only runner mode calls it, because the app lacks the
+permission (D-139). In order:
+
+1. `GET /repos/{owner}/{repo}/code-scanning/analyses?pr={number}`: the newest 100 analyses, newest
+   first. None, or `404`, means that there is no analysis, and nothing more is asked.
+2. `GET /repos/{owner}/{repo}/code-scanning/alerts?ref={ref}&state=open` for each reference those
+   analyses are stored under: `refs/pull/{number}/merge`, `refs/pull/{number}/head`, or both.
+3. `GET /repos/{owner}/{repo}/git/commits/{sha}` for each analysed commit that is not the head, to see
+   whether it is GitHub's merge of the head.
+
+What GitHub's documentation says, read on 2026-12-25, except where noted:
+
+| Question                 | Answer                                                                                                                       |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| App permission           | "Code scanning alerts: read" for steps 1 and 2, "Contents: read" for step 3                                                  |
+| Workflow permission      | `security-events: read` "permits an action to list the code scanning alerts for the repository"; `contents: read` for step 3 |
+| Not enabled              | `403` "if GitHub Advanced Security is not enabled for this repository"                                                       |
+| No analysis              | Not documented. **Observed** on one public repository: `404` "no analysis found", from both lists                            |
+| Reference                | "To reference a pull request use `refs/pull/<number>/merge`"; the schema also allows `/head`                                 |
+| Analysed commit          | `commit_sha` of an analysis. That it is normally the merge commit is taken from the source of GitHub's CodeQL action         |
+| Severity                 | `security_severity_level` (critical to low, or null) and the rule's `severity` (none, note, warning, error, or null)         |
+| Introduced by the change | No field says so. GitHub's own check compares with the base branch; the list of alerts does not carry the result             |
+
+| Limit                                | Value                    | When it is reached                                          |
+| ------------------------------------ | ------------------------ | ----------------------------------------------------------- |
+| Time, all requests together          | 10 seconds, no retry     | The request failed, or what was read is kept and it says so |
+| Bytes, all requests together         | 5 MiB                    | The same                                                    |
+| Pages of alerts, over all references | 5 of 100                 | The rest are not looked at, and the comment says so         |
+| Analysed commits looked up           | 5                        | For the others the comment says it could not be told        |
+| Alerts listed                        | 20, in 10,000 characters | The rest are counted                                        |
+| Tools named in one sentence          | 5                        | The rest are counted                                        |
+
+- Each entry is parsed by itself. One that does not fit is dropped, and the comment says that not
+  everything could be read. Analyses of which none can be read are a failure, not "no analysis".
+- An analysis for which GitHub reports an error counts as incomplete. Its text is not repeated.
+- When a tool has several configurations, the least good answer about the commit is given for it.
+- Security levels and rule severities are GitHub's; the order between the two kinds is PR Buddy's.
+- Of the alerts read, the runner lists those on an added or context line of the diff (D-138). GitHub
+  says that anyone who can read a repository sees annotations, which are alerts whose lines are all
+  in the diff, and that the list of all alerts needs write access.
+- Reading within a limit on time and bytes is shared with section 10A (`api/bounded-request.ts`), and
+  so is the bounded list (`output/bounded-list.ts`).
+
 ## 11. Comments on lines
 
 A finding that has a verified file and line is posted twice: in the summary comment, which lists

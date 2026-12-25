@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AiMessage, AiResponse, AiToolProvider, AiTurn } from "../provider.js";
+import type { AiUsage } from "../usage.js";
 import { postJson, ProviderResponseError } from "./http.js";
 import { signAwsRequest, type AwsCredentials } from "./sigv4.js";
 
@@ -38,7 +39,16 @@ const converseResponseSchema = z.object({
       ),
     }),
   }),
-  usage: z.object({ inputTokens: z.number(), outputTokens: z.number() }).optional(),
+  // Usage in an unexpected form is not a reason to lose the reply.
+  usage: z
+    .object({
+      inputTokens: z.number(),
+      cacheReadInputTokens: z.number().nullish(),
+      cacheWriteInputTokens: z.number().nullish(),
+      outputTokens: z.number(),
+    })
+    .optional()
+    .catch(undefined),
 });
 
 type ConverseResponse = z.infer<typeof converseResponseSchema>;
@@ -47,8 +57,23 @@ function textOf(reply: ConverseResponse): string {
   return reply.output.message.content.map((block) => block.text ?? "").join("");
 }
 
-function usageOf(reply: ConverseResponse): object {
-  return reply.usage === undefined ? {} : { usage: reply.usage };
+/**
+ * `inputTokens` leaves out what was read from or written to the cache; both are input too. Some
+ * models on Bedrock cache without being asked.
+ */
+function usageOf(reply: ConverseResponse): { usage: AiUsage } | object {
+  const { usage } = reply;
+  return usage === undefined
+    ? {}
+    : {
+        usage: {
+          inputTokens:
+            usage.inputTokens +
+            (usage.cacheReadInputTokens ?? 0) +
+            (usage.cacheWriteInputTokens ?? 0),
+          outputTokens: usage.outputTokens,
+        },
+      };
 }
 
 /** A conversation in Converse's form. An empty text block is not accepted, so none is sent. */

@@ -44,7 +44,9 @@ describe("resolveRules", () => {
       "missing-test-changes",
       "debug-statements",
       "credential-files",
+      "hardcoded-secrets",
       "sensitive-file-changes",
+      "workflow-risks",
     ]);
     expect(rules.every((entry) => entry.enabled)).toBe(true);
     expect(rules.every((entry) => entry.severityOverride === undefined)).toBe(true);
@@ -106,7 +108,7 @@ describe("resolveRules", () => {
     const issues = issuesOf({ rules: { "max-change-files": { enabled: false } } });
 
     expect(issues).toEqual([
-      "rules.max-change-files: unknown rule. Registered rules: pr-description, max-changed-files, max-changed-lines, missing-test-changes, debug-statements, credential-files, sensitive-file-changes",
+      "rules.max-change-files: unknown rule. Registered rules: pr-description, max-changed-files, max-changed-lines, missing-test-changes, debug-statements, credential-files, hardcoded-secrets, sensitive-file-changes, workflow-risks",
     ]);
   });
 
@@ -114,7 +116,8 @@ describe("resolveRules", () => {
     const issues = issuesOf({ rules: { ["x".repeat(10_000)]: {} } });
 
     expect(issues).toHaveLength(1);
-    expect(issues[0]?.length).toBeLessThan(250);
+    // Only the part before the list of rules, which grows with every rule.
+    expect(issues[0]?.split(" Registered rules:")[0]?.length).toBeLessThan(120);
     expect(issues[0]).toContain("Registered rules: pr-description");
   });
 

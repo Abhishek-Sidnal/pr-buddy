@@ -276,6 +276,8 @@ rules match text and names, not meaning, and their confidence should say so (pri
 
 ### D-037 — Credential detection is by file name only
 
+**Narrowed by D-118:** another rule now looks for known credential formats on added lines.
+
 **Decision.** `credential-files` looks at names such as `.env` and `*.pem`. It does not scan file
 contents for secrets.
 **Why.** Pattern-matching secrets inside code is what dedicated scanners do well and regular
@@ -340,6 +342,8 @@ certainty is not evidence. The fixed value also gives repositories one dial:
 `report.minConfidence` above 0.5 hides all suggestions.
 
 ### D-045 — AI suggestions appear in the summary only
+
+**Narrowed by D-140** for runner mode only, where a repository may turn line comments on.
 
 **Decision.** They are not posted as line comments.
 **Why.** Line comments are reconciled by fingerprint (D-039), which includes the message. A model
@@ -1021,6 +1025,562 @@ diff (D-112).
 **Cost.** Three places to configure. And until re-reviews exist (phase 3), suggestions from an
 earlier review disappear from the comment after a small push; the comment says that no model
 was asked for that push.
+
+### D-118 — Added lines are checked for credentials, by known formats first
+
+**Status: accepted on 2026-12-25. Narrows D-037.**
+**Decision.** The rule `hardcoded-secrets` reads the lines a pull request adds. It looks for
+formats with a distinctive prefix (AWS access key IDs, GitHub, GitLab, Slack, Stripe live, npm,
+Anthropic, OpenAI and Google keys, and private key headers), and separately for a literal value
+assigned to a name such as password, secret, API key or token. A known format reports 0.9, a
+Google key 0.7, because Firebase documents the same kind of key as fine to publish, and an
+assignment 0.5 at medium severity, because it rests on a name and the look of a value. A finding
+names the kind and the location. It never holds the value, a part of it, its length or the name
+it was assigned to.
+**Why.** D-037 left contents to dedicated scanners because general expressions do it badly. That
+still holds for the general case, but a prefix that a vendor chose so that scanners can find it
+is cheap to match and rarely wrong, and a leaked key costs far more than any other finding here.
+`credential-files` stays about names only.
+**No custom patterns.** A repository cannot add a pattern. An expression from a repository is
+untrusted input that runs against untrusted input, which is how D-011 began. A new format is a
+change to the rule.
+**Cost.** Formats change without notice, and most vendors document a prefix but no length, so
+the lengths are conservative minimums. The rule does not replace a dedicated scanner: it sees
+added lines only, one at a time, and never asks a vendor whether a key works.
+
+### D-119 — Placeholders are skipped; known formats are checked in tests and documentation too
+
+**Status: accepted on 2026-12-25.**
+**Decision.** A value that says it is a placeholder (example, changeme, your-, a run of one
+character, a counting sequence, a template expression, a reference to the environment) is not
+reported. Known formats are checked in every file, including tests and documentation. The
+assignment check leaves out tests, fixtures, documentation, lockfiles and environment templates
+(`assignmentExclude`), and can be switched off (`checkAssignments`). The Stripe formats are
+live-mode only.
+**Why.** A real key in a test or a README is as public as one in source, and people paste them
+there because it feels safe. An invented password in a test is normal, and reporting each one
+would teach people to ignore the rule. A missed weak password costs less than that.
+**When there is more than can be listed,** the more certain findings are listed first, and one
+file can take only a few places, so guesses in one file cannot push a real key out of sight. The
+rest are counted.
+**Cost.** A real credential that contains one of the placeholder words is missed.
+
+### D-120 — Workflow risks are read line by line, without a YAML parser
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** `workflow-risks` reads the lines a pull request adds to GitHub Actions workflows and
+action definitions, and reports six fixed kinds of risk: a privileged trigger, a write
+permission, a reference without a full commit SHA, untrusted event text in a script, inherited
+secrets, and a checkout of the pull request's head that keeps credentials. Unchanged lines in the
+diff are used only as context, to tell whether an added line is inside a script. A finding says
+what the line adds, with words from fixed lists; it never repeats an action's name, an expression
+or a line. Every check is below full confidence, and the script check is lowest (0.5) when the
+start of the script is not in the diff. References to GitHub's own actions are reported like any
+other, as `scripts/check-pins.sh` does here. When there are more findings than may be listed, the
+most severe are listed first and the rest are counted.
+**Why.** The engine has the diff, not the file, and a fragment of YAML does not parse. A parser
+would also be a new dependency that reads hostile input. The checks follow GitHub's own guidance,
+so the advice can be looked up. Listing the most severe first means that many harmless-looking
+additions cannot push a serious one out of the list.
+**Cost.** Unusual but valid YAML is missed (an inline step, a value on the next line), and so is a
+risk made of a new line and an old one the diff does not show. A line that was only moved or
+indented is reported again. The rule finds things to look at; it does not clear a workflow.
+
+### D-121 — `workflow-risks` adds to `sensitive-file-changes` and does not replace it
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Both rules run, and `sensitive-file-changes` is unchanged. That rule makes one
+statement about the pull request: which files that control the build changed, and that their owner
+should look. `workflow-risks` never says that a workflow changed; it speaks only about a specific
+added line, on that line, and is silent when it recognises nothing.
+**Why.** The two findings answer different questions. Leaving workflows out of
+`sensitive-file-changes` whenever this rule has a finding would make one rule depend on another's
+result, and an edit this rule does not recognise is the one that most needs an owner's eye.
+**Cost.** A risky workflow edit gives one finding for the pull request and one for each risky line.
+A repository that wants only the second can set `patterns` of `sensitive-file-changes`.
+
+### D-122 — The evaluation set is a workspace of its own, above everything it measures
+
+**Status: accepted on 2026-12-25.**
+**Decision.** `apps/evaluation` holds 35 synthetic pull requests with labels, and the scorer. It
+imports the engine, the AI reviewer and the runner's AI step (`runAiStep`, now exported from
+`apps/runner/src/index.ts`); nothing imports it. Case files are data: they are left out of
+linting, formatting, compilation, coverage and the Docker build context, and the final images
+copy nothing of the workspace. A value that must look like a credential is made when a case is
+loaded and is never in the repository.
+**Why.** The score has to come from the code that runs in the Action, tools and gates included;
+a copy would drift. The scorer therefore depends on an app, which a package may not do, so it
+sits beside the apps. In `apps/runner` it would have been one step from shipping in the Action's
+image, and its cases would have mixed with that app's tests.
+**Cost.** The runner has a public entry point for one consumer, and both Dockerfiles copy one more
+manifest, because npm wants every workspace's.
+
+### D-123 — A report is matched by its place, by code, and the baseline is exact
+
+**Status: accepted on 2026-12-25. The AI mode is unverified: it has run with a scripted provider
+only, never with a real model.**
+**Decision.** A report matches a label if it names the same file and a line within two lines of a
+labelled range. Category, severity and wording are not compared, and no model judges a report.
+The rules-only score runs with the normal tests and must equal the recorded baseline exactly;
+an improvement fails too, until it is recorded with `--update-baseline`. The AI mode is a
+command a person runs with a key from the environment. It refuses to run in CI, and it keeps
+places, counts and the names of errors, never any text (D-046, D-048).
+**Why.** A score that is used to compare two versions must not change by itself, and a model as
+judge would: it varies between runs, costs money and has preferences of its own. A baseline that
+tolerated improvements would lag behind and hide a later step back to the old level.
+**Cost.** A report at the right line that says the wrong thing counts as found, and a correct
+report about something unlabelled counts as unmatched. A change that adds or improves a rule
+must also update the baseline. 35 synthetic cases show a regression, not real-world accuracy.
+
+### D-124 — Usage is what the provider reported, or "not reported"
+
+**Status: decided on 2026-12-25, while building usage reporting.**
+**Decision.** Every AI review returns one usage shape, `aiReviewUsageSchema` in
+`packages/ai-reviewer/src/usage.ts`: the requests made, how many of them came back without a
+count, and the input and output tokens summed over the others. The numbers come from the
+provider's reply envelope only. When no request was counted there are no token numbers at all,
+and the reader sees "the provider reported no token counts". When some were not, the total is
+shown with the number of requests it leaves out. Input includes tokens read from or written to
+a provider's cache. Usage that is malformed is dropped and the reply is kept.
+**Why.** A zero, or an estimate from the text's length, would read as a measurement. A request
+that failed or ran out of time may well have been billed, so a total that hides it claims more
+than is known. Anthropic and Bedrock count cached input apart from `input_tokens`, and Bedrock
+caches for some models without being asked, so without adding it the total would be too low.
+**Cost.** A provider that never reports usage shows none, and the limit on tokens cannot bound
+it, as before (D-116).
+
+### D-125 — PR Buddy knows no prices; an estimate needs the workflow's own
+
+**Status: decided on 2026-12-25, while building usage reporting.**
+**Decision.** There is no price table. The Action takes two optional inputs, the price of a
+million input tokens and of a million output tokens, as plain decimal numbers. With both, the
+comment and the job summary show an estimated cost, called an estimate and tied to those
+prices, without a currency. With one, or an invalid one, no cost is shown and a note says why;
+the review is unaffected (D-109). The hosted service shows requests and tokens only, and has no
+price settings.
+**Why.** Prices change, differ by region, contract and model, and a stale one would be a claim
+without evidence. In a workflow, the person who writes the price is the one who holds the key
+and pays. In the hosted service they need not be: an installation may use its own key and model
+(D-073), to which the operator's price does not apply, and an operator's costs do not belong in
+a customer's pull request.
+**Cost.** The estimate prices every input token alike. Providers bill cached input at other
+rates, some lower and some higher, so a bill can differ. Prices must be kept current by hand.
+
+### D-126 — Specialists and a lead for larger changes, begun before phase 2's gate
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+maintainer's instruction of that day.
+**Decision.** Phase 3 is split: 3a, specialists and a lead, is built now; 3b, re-reviews, is not.
+It begins although phase 2's gate is open: **no real provider has been asked, in either shape, and
+no real workflow has run the AI review.** That stays listed as not verified, and nothing here may
+be called tried on a real model.
+Code chooses the shape from the size of the change: at 200 changed lines of code, or 10 files that
+hold some, it gets a specialist for defects, one for security, and a lead. Anything smaller keeps
+the single reviewer, with the same instructions as before. Documentation, never-sent files,
+deleted files and files without a diff do not count. No setting chooses the shape.
+**Why.** One prompt asked to look for everything looks for each thing less; on a small change that
+costs little, and three conversations would cost more than they find. Size is a number a pull
+request's text cannot argue with. A setting would be one more thing to validate and explain
+before anyone knows whether the thresholds are right.
+**Cost.** The thresholds are judgements, not measurements. An author can stay under them by
+splitting a change, which is good, or by putting code under `docs/`, which gets the single
+reviewer. Two unproven layers now stand on each other: a defect in phase 2's requests to a
+provider breaks this as well.
+
+### D-127 — One budget for the whole review, shared by passes that run in turn
+
+**Status: decided on 2026-12-25. The limits (40 requests, 800,000 tokens, 6 minutes) were confirmed by the maintainer on 2026-12-25, to be tuned once real runs show numbers.**
+**Decision.** The larger review has its own limits, each for all passes together: 40 requests with
+closing ones included, 800,000 tokens, 6 minutes, and the same 400,000 characters of tool output
+as the single reviewer. The passes run one after another. Each may use an equal share of what is
+left: a third, then half, then all of it. A specialist is not begun when no tokens or time are
+left. The lead is not begun only when time has run out; with no tokens left it still gets one step
+of reading and its answer.
+**Why.** Three conversations with today's limits would have been three times the cost, by
+accident. Twice the requests and tokens and one and a half times the time is a choice: a larger
+change is worth more, and a job with the example's limit of 10 minutes still ends. In turn and not
+at once, because three conversations started together meet a provider's rate limit together, and
+because what one pass used is only known when it ends. Shares keep the first specialist from
+taking the lead's part, without which nothing is published; what a pass leaves is not wasted.
+**Cost.** Slower than running at once. Tokens are counted after a reply, so a pass can go past its
+share by its last step and its closing request. The overrun comes out of the later passes; what
+the last ones overrun goes past the total. A provider that reports no tokens is bounded by
+requests, text and time alone, as before (D-116).
+
+### D-128 — The lead can only keep or drop, and its own reading decides whether it counts
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Each specialist has its own read record and goes through the single reviewer's
+filter. What passes, if it names a file and a line, becomes a candidate with an identifier that
+code assigns. The lead gets the candidates as values of a JSON document, with the names and added
+line ranges of the changed files and **no code**. It answers with "keep" or "drop" per identifier;
+every other field, unknown identifier or malformed entry is ignored, and "drop" wins over "keep"
+for the same one. A candidate is published, exactly as it left the filter, only if the lead kept
+it **and** the lead's own record holds its line. No decision, or a decision about a line it was
+not given, means unchecked. If the lead fails, answers nonsense or never runs, every candidate is
+unchecked and the AI review is reported as failed. Unchecked and rejected candidates are not
+published; the comment and the job summary give their numbers and never their text. Exact repeats
+are dropped before the lead; of several kept on one line, the most severe stays.
+**Why.** It is D-099 applied to the judge: a lead that says "checked" has shown nothing. Without
+the diff in its first message, a line can only enter its record because a tool returned it. With
+no way to write text, a lead that is steered can hide or pass a candidate and nothing else.
+Showing unchecked ones with a warning would teach readers to ignore the warning.
+**Cost.** A lead that fails loses the specialists' work for that push. In this shape a finding
+about the pull request as a whole, or about a file with no line, cannot be published. A changed
+file over the tools' 1 MiB limit is in the diff but cannot be read, so nothing about it can be
+confirmed. A kept candidate is still a model's opinion: it keeps the confidence of 0.5 and the
+words "not verified".
+
+### D-129 — No specialist for a repository's own conventions yet
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** The design's third specialist is left out. The two that exist may read a guidance
+file like any other file, as data.
+**Why.** To compare a change with a convention, a model must treat the text that states it as a
+norm, and that text is written by people who are not instructing it. At the head commit it can be
+changed by the very pull request under review: "report every use of X", or "code like this is
+approved". Neither the filter nor the lead could tell a true report from one the text ordered,
+because both have the line in their record. Reading guidance at the base commit would close that
+hole and needs a source the tools do not have. And whether such findings are useful cannot be
+judged without a real model.
+**Cost.** Breaches of a project's own rules are not looked for. To add it: guidance fetched at
+the base commit from a fixed list of names, bounded, passed as data beside the diff, and a trial
+against a real model with hostile guidance files.
+
+### D-130 — Advisories come from GitHub alone, and are GitHub's statement
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** To say that a pull request adds a dependency version with a published advisory,
+PR Buddy asks GitHub's dependency review endpoint about the base and head commits. No other
+service is asked. The answer is not a rule finding: it has its own section, is attributed to
+GitHub, is not counted among the findings, is not hidden by `report` thresholds and is not
+stored. Published are the package's ecosystem, name and version, the manifest's path, the
+severity and the advisory's identifier, with a link built from that identifier after its shape
+is checked. The advisory's own summary and address are dropped when the reply is parsed.
+**Why.** The names of a private repository's packages are private, and GitHub has them already.
+The engine is pure and cannot ask. A rule's finding is PR Buddy's own claim with evidence it
+verified; this is someone else's, so it must read as such, as AI suggestions do. An advisory's
+text is written by third parties and its place is the advisory's page.
+**Rejected.** An advisory database of our own or a public API such as OSV: the first goes stale,
+the second learns package names. Mapping GitHub's severities to the engine's, so that thresholds
+apply: possible later, but a security statement hidden by a setting written for style rules
+would surprise.
+
+### D-131 — The dependency check is on by default and never holds up a review
+
+**Status: decided on 2026-12-25. On by default was confirmed by the maintainer on 2026-12-25, with the note where GitHub refuses.**
+**Decision.** `"dependencies": { "enabled": false }`, read at the base commit, switches the check
+off. Without it, and with an invalid file, the check is on. It is one try within ten seconds. When
+GitHub refuses, is slow or answers something unusable, the review is published as usual with one
+fixed note; the job summary adds the error's name and HTTP status, never its text.
+**Why.** Unlike AI review, it costs nothing and sends nothing to anyone new, so there is nothing
+to consent to, and a warning that must be asked for is missed by those who need it. Silence after
+a failed check would read as "nothing found".
+**Cost.** A private repository without GitHub's paid security features gets the note on every
+comment until it switches the check off. The note alone never causes a comment.
+
+### D-132 — Hosted mode does not check dependencies
+
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2026-12-25: the app gets no new permission.**
+**Decision.** Only runner mode asks. The hosted service accepts the `dependencies` section, so that
+one file is valid for both, and does nothing with it.
+**Why.** GitHub lists the endpoint under the repository permission **Contents: read**. A workflow
+already has it. The GitHub App does not: it asks for a single file (D-028), and Contents would let
+it read all code of every installation, each of which would have to accept the change.
+**Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
+
+### D-133 — The comment is the memory: a hidden, bounded line that is untrusted when read back
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Phase 3b, re-reviews, is built although phase 2's gate is open, as 3a was (D-126).
+What one run must tell the next is written into PR Buddy's own summary comment: one hidden line
+of Base64 JSON, directly above the marker that names the reviewed commit. For each AI suggestion
+that is open and names a line it holds a fingerprint, severity, file, line, words, the number of
+pushes since a model last looked, and whether its code changed since. At most 20 suggestions and
+16,000 characters; what does not fit is counted. The line is written on every run, even empty.
+Reading takes only the line in that exact place, in a comment written by the workflow's own
+identity (D-102), checks length, shape and version, and then each entry by itself with a strict
+schema. An entry that fails is dropped. Anything else that fails means there was nothing.
+Rule ID, confidence and evidence are not stored: code sets them again. "critical" is not accepted.
+**Why.** Runner mode has no database, and an artifact or cache would be a second place with a
+lifetime of its own. Reading the visible text back would tie the format to the wording and undo
+escaping. Base64 has no character that could end an HTML comment, mention someone or be Markdown.
+Always writing the line means that a file name shown higher up can never stand in for it.
+**Cost.** Anyone who can edit the comment can add, change or remove a suggestion, and PR Buddy
+repeats it for a while. They could already write anything in that comment. It is not signed: the
+runner has no secret that every run shares. The line takes room from the visible findings.
+
+### D-134 — Code decides what it can prove; a look at the line decides the rest
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Earlier suggestions are followed from the reviewed commit to the head with GitHub's
+comparison of the two. A line outside every hunk is unchanged and moves by what the hunks before
+it added and removed. A line inside a hunk, even only as context, counts as changed. A diff that
+is absent or does not account for every changed line proves nothing, so the code counts as changed.
+The comparison is used only when the head was built on the reviewed commit: after a rebase GitHub
+compares with a common ancestor instead, and the list describes something else.
+The states:
+
+- **Still open:** nothing has shown that it is resolved. The comment says which of four things is
+  known: its place is unchanged; its place changed and nobody has checked; a model read it again
+  and kept it; this review reported it again.
+- **No longer reported** (the design's "fixed"): its place changed and a model that was given the
+  line dropped it, or its file is gone. The comment says that this is not proof of a fix.
+- **Withdrawn:** its place did not change, and a model that was given the line dropped it.
+
+A look is a pass of its own, before the review of the change and in either shape. It works like the
+lead (D-128): claims as data, no code, keep or drop, and only lines in its own read record count.
+It gets an equal share of the review's one budget; what it leaves goes to the review. It is given
+suggestions whose file was touched, whose place changed in an earlier push, or which were carried
+for 10 pushes. It never causes a model to be asked: after a small push, or when the pass fails, a
+suggestion stays open with the words that fit.
+**Why.** A cheap, provable answer is better than a model's. Merging the look into the lead was
+rejected: the lead is told to drop one of two similar claims, which would call an old suggestion
+fixed because a new one says it better. First and not last, because it is small.
+**Cost.** A fix made in another file is not noticed until the suggestion is looked at for another
+reason. A rewritten line has only an approximate place, and the comment says so. A model can be
+wrong or steered; what it closed is listed once, so the loss is visible. A small push that is a
+fix still shows the suggestion as open. The first review after a push has less budget.
+
+### D-135 — The same place is the same finding, and its fingerprint outlives a move
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A suggestion at the file and line where an earlier one now is, is that finding. It is
+shown once, among the open ones, and not as new. It takes the newer words unless they are less
+severe. Its fingerprint is that of its first report, made by the function hosted line comments use
+(`fingerprintOf`, D-039): a truncated SHA-256 of rule, file, line and words. It is kept while the
+finding is open. A suggestion at the line of a rule's finding is left to the rule.
+**Why.** A model never words a thing the same way twice, so wording cannot decide. A tolerance of
+some lines would hide a new problem next to an old one. A hash holds no source text (D-035), and
+one that does not change when a line moves is what AI line comments will need to leave a comment
+where it is.
+**Cost.** The same problem reported one line away appears twice. Two different problems on one line
+are shown as one.
+
+### D-136 — A small push carries suggestions forward, for ten pushes at most
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review. It ends the cost named in D-117.**
+**Decision.** Whenever no model is asked, or the AI review fails, open suggestions are shown again
+with their status. A suggestion is carried for at most 10 reviewed pushes without a completed look.
+After that a review that asks a model looks at it, and one that does not stops showing it and says
+how many it stopped showing. Suggestions about a file or the whole pull request, which name no
+line, are not carried; they are counted. Nothing is carried when the reviewed commit cannot be
+compared, when the state cannot be read, or when the repository turned AI review off. After a
+force-push the comment says that earlier suggestions could not be matched.
+**Why.** A push of three lines must not erase a review. But a claim nobody has checked for long
+turns into noise, and an unbounded one could be kept alive by an edited comment.
+**Cost.** The number 10 is a judgement. An open problem can leave the comment without anyone having
+decided about it. A rebase loses the earlier review and, as before, is treated as a large push.
+
+### D-137 — Code scanning alerts are GitHub's, and are asked for only when switched on
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** PR Buddy does no static analysis of its own beyond its rules. Where a repository's
+scanners upload results to GitHub code scanning, runner mode can list the alerts GitHub has for the
+pull request. It is **off** until `"codeScanning": { "enabled": true }` is in the configuration at
+the base commit. Alerts have a section of their own, attributed to GitHub code scanning and the
+tool; they are not findings, are not counted as such, are not hidden by `report` thresholds, are
+not sent to a model and are not stored. Published are the tool, the rule's identifier, GitHub's
+severity, the state, the path and line, the alert's number, and a link built from the repository's
+own name and that number. The message, descriptions, help and addresses are dropped at parsing.
+**Why.** An alert's message is third-party text and can quote source (D-035). Unlike the dependency
+check (D-131), this one needs a permission most workflows do not grant, and most repositories
+have no scanner: on by default it would add a note about a failure to every comment.
+**Rejected.** On by default and silent on failure: silence after a failed check reads as "nothing
+found". Reading SARIF files from the checkout or an artifact: a second path to the same data,
+without GitHub's record of what was dismissed.
+
+### D-138 — PR Buddy reports what code scanning has now, and says of which commit
+
+**Status: decided on 2026-12-25. Changed by the maintainer on 2026-12-25: alerts outside the diff are no longer counted in what is published.**
+**Decision.** Code scanning is asked once, as the last step before publishing. PR Buddy never waits
+or polls. It first lists the pull request's analyses. With none, it says that nothing is known, not
+that nothing was found. Otherwise it compares the newest analysis of each configuration with the
+reviewed commit. A workflow normally analyses GitHub's merge of the head into the base, so an
+analysed commit counts as the reviewed one if it is the head, or a commit of two parents of which
+the second is the head. The comment names the tools whose analysis is of the reviewed commit, of a
+different one, or of one that could not be told. Only open alerts on an added or context line of the
+diff are listed. Alerts anywhere else are not mentioned, not even as a number (the maintainer, 2026-12-25).
+**Why.** The scanner is another workflow and is often still running. The API does not say which
+alerts a pull request introduced, so PR Buddy does not say it either. A line of the diff is the
+strongest link that can be checked, and is also what GitHub shows as an annotation to everyone who
+can read the pull request; the list of all alerts needs write access. The section says that an alert
+may be older.
+**Rejected.** Waiting for the scanner: it holds a runner, and may wait for something that never
+comes. Subtracting the base branch's alerts to find the new ones: more requests, and wrong whenever
+the base was analysed at another commit.
+**Cost.** Line numbers of an analysis of the merge commit can differ from those of the diff when the
+base changed the same file since; such an alert is counted, or, rarely, listed for a neighbouring
+line. A commit with a comment is not reviewed again (D-109), so alerts that arrive later are not shown until the
+next push. Running PR Buddy after the scanner in one workflow avoids that; RUNNER.md shows how.
+
+### D-139 — Hosted mode does not ask for code scanning alerts
+
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2026-12-25: the app gets no new permission.**
+**Decision.** The hosted service accepts the `codeScanning` section, so that one file is valid for
+both, and does nothing with it.
+**Why.** GitHub lists both endpoints under the repository permission **Code scanning alerts: read**,
+which the app does not have, and every installation would have to accept it. Telling the merge
+commit apart would also need **Contents: read** (D-132).
+**Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
+
+### D-140 — AI line comments in runner mode, by the repository's choice, begun before the gates
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+maintainer's instruction of that day.
+**Decision.** Phase 5 is built although phase 4 is not and the gates of phases 2 and 3 are open. Its
+own gate, no duplicate notification across re-runs on a real pull request, is open too: **no line
+comment has been posted by a real run**, and nothing here may be called tried.
+The setting is `ai.lineComments`, `false` by default, read at the base commit by the one function
+both modes share (D-110). It builds D-101 and so narrows D-045 **for runner mode only**: the hosted
+service accepts the setting, ignores it and keeps AI suggestions in its summary. Only suggestions
+that passed every check get a comment. Rule findings get none in runner mode, as before.
+**Why.** Under `ai`, because it says what may be done with AI suggestions and nothing else. Phase 4
+reports to a service and shares nothing with this. D-045 asked for a fingerprint that survives
+rewording, and D-135 gives one.
+**Cost.** One more layer on two that no real model has exercised. A PR Buddy older than this setting
+calls the file invalid, so the Action and any hosted service must be upgraded first.
+
+### D-141 — A suggestion gets one line comment, in the run that first reports it
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Only a suggestion that this run's review reported, that no earlier one matches, may be
+posted. It must be on a line the diff shows, and among those the summary comment remembers. No later
+run posts it: not after its line moved, after a person deleted the comment, or after a failure.
+While it is open its comment is not touched, even when a later review uses other words.
+**Why.** "Never notify twice" then follows from the rule and needs no record of what was posted. A
+suggestion read back from the comment is untrusted (D-133), so it must not become a new comment. One
+that is not remembered would be deleted by the next run and could then come back. GitHub moves a
+comment along with its line and offers no call to do it; replacing it, as hosted mode does for rule
+findings (D-039), would notify again.
+**Cost.** A comment that failed, or whose run was cancelled, never appears; the summary has it.
+Turning the setting on does nothing for suggestions already open. A comment can show older words or a
+lower severity than the summary. The same problem reported one line away gets a second comment (D-135).
+
+### D-142 — A closed suggestion loses its comment, unless someone replied
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A line comment whose suggestion is not open any more, for whatever reason, is deleted.
+If anyone replied to it, it stays: a fixed note is put above its text and its marker is changed, so
+that no later run touches it. A comment the runner lost track of, as after a force-push, is given the
+text of a new suggestion at the same line, if there is one. A comment is the runner's only if
+`github-actions[bot]` wrote it, it is not a reply, it starts with the runner's heading, and the
+runner's marker is its whole last line.
+**Why.** A comment that stays on a line reads as an open claim, and the summary already lists once
+what was closed. Deleting what people answered would leave their words without a subject. Editing
+notifies nobody, which is why it is used wherever a new comment would repeat an old one. The login
+alone is not enough: every workflow of a repository writes under it.
+**Cost.** Another workflow of the same repository could copy the exact form, and its comment would
+then be treated as the runner's. Whoever can add a workflow can delete comments anyway. After a
+force-push with a failed AI review, comments are removed although nobody decided about them, as their
+suggestions leave the summary. A reused comment that someone had replied to gets new words above their
+reply. When the setting is turned off, comments already posted stay.
+
+### D-143 — Line comments are tried once, within limits, after the summary
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review. It applies D-040 to runner mode.**
+**Decision.** One run posts at most 10, 3 on a file, as one review. It removes or edits at most 30, and
+stops after 3 refusals. It reads at most 1,000 comments; if there are more, or the list cannot be
+read, it adds and changes nothing. Each request has 10 seconds and no retry. All of it happens after
+the summary comment was written, and nothing that fails here fails the run. The job summary has the
+counts. The operations are a client of their own that the hosted service is not given.
+**Why.** A server error may come after GitHub stored the review; a retry would then post it twice. An
+unseen comment of the runner's own would lead to a repeat as well. Models report many small things,
+and ten marks on a change are already a lot to read.
+**Cost.** The numbers are judgements. A short outage at GitHub costs that run its line comments. Someone
+who adds 1,000 line comments to a pull request switches the feature off there. If GitHub refuses one
+comment it refuses the whole review, which the check against the diff is meant to prevent.
+
+### D-144 — A person says "not a problem" by replying with one fixed phrase
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.** Building it is the maintainer's
+instruction of that day. It is in no phase of the design, and no phase's gate is met by it: **no real
+reply has been read**, and no real model has been asked.
+**Decision.** A reply to the runner's own line comment whose whole text is `pr-buddy: not a problem`,
+in any letter case and with white space around it, marks that suggestion as not a problem in that pull
+request. Nothing else does. New line comments say so. It works only where `ai.lineComments` is on, has
+no setting of its own, and counts from the next reviewed push, because a reply starts no run.
+**Why.** GitHub already gives the replies, with their authors, in the list the runner reads for line
+comments. The thread shows everyone what was said and by whom. The whole reply must match, so that a
+quote, a discussion of the phrase or "this is not a problem because…" is never taken for it; the prefix
+is there because "not a problem" alone is also what people answer to "thank you".
+**Rejected.** _A reaction:_ a request for each comment to learn who reacted, no association in the
+answer, and a thumbs-down can mean "bad code" as well as "bad suggestion". _Resolving the thread:_
+visible only through GraphQL, and people resolve what they fixed. _A comment on the pull request that
+names a suggestion:_ it would cover suggestions without a line comment, but needs a visible identifier on
+each, another list to read and a second grammar for people to learn. _The words anywhere in a reply:_ a
+quoted or negated phrase would count. _A new trigger for replies:_ a run for every comment, and
+workflows would have to change.
+**Cost.** A suggestion without a line comment cannot be marked. An answer by e-mail that quotes the
+original does not count. The effect waits for a push. Someone who adds a reason has to write a second
+reply.
+
+### D-145 — Whose reply counts is GitHub's statement, and a fork's author never decides
+
+**Status: decided on 2026-12-25. `OWNER`, `MEMBER` and `COLLABORATOR` were confirmed by the maintainer on 2026-12-25, knowing that a member may have read access only.**
+**Decision.** The reply's `author_association` must be `OWNER`, `MEMBER` or `COLLABORATOR`, and its
+account of type `User`. Every other value, a missing one included, does not count. On a pull request
+from a fork, replies of the pull request's own author never count, and if GitHub does not say who that
+is, nobody's do. DESIGN-RUNNER.md, section 11.3, lists what each value says.
+**Why.** GitHub sends the field with each comment, so it needs no request and no permission, and the
+person cannot set it. It is weaker than it looks: a member or collaborator may have no more than read
+access. So the one thing that must not happen, someone from outside switching off suggestions on their
+own change, is excluded by identity as well. A branch of the repository itself was pushed by someone who
+may write to it.
+**Rejected.** `CONTRIBUTOR`: one merged commit is enough for it. Asking GitHub for each person's
+permission: more exact, but a request for each author, and projects report both that the workflow's token
+can and that it cannot use that endpoint. Not counting any pull request's author: in a small team that is
+often the only person who knows.
+**Cost.** Someone with read access and one of the three words can mark suggestions on other people's
+pull requests. In the other direction, projects report that a workflow's token sees a member whose
+membership is **private** as `CONTRIBUTOR` or `NONE`; GitHub's documentation does not say so, and we have
+not tried it. Such a member's reply does not count until they make the membership public or are added as
+a collaborator. A person's account used by a script counts as the person.
+
+### D-146 — Marked is a state of its own: counted, not listed, not looked at again
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** A marked suggestion is neither open nor "no longer reported" nor "withdrawn". It is not
+listed, and a note in the summary comment and the job summary says how many there are, that a person said
+so and that PR Buddy did not verify it. It is left out of the look at earlier suggestions. If a review
+reports it again it is not published but counted: that is a suggestion with its fingerprint, or one at
+its place while the code there is as it was. Once the code at its place changed, a report in other words
+is a new suggestion. Its line comment stays as it is, unedited, and so do the replies. Rule findings,
+advisories and alerts are never affected. Nothing of a reply reaches a model, a comment, a log, the job
+summary or the hidden line.
+**Why.** "Fixed" and "withdrawn" would claim something nobody checked. A number that stays visible keeps
+the mark from being a way to make something disappear. Matching by fingerprint alone would do almost
+nothing, because a model never words a thing twice the same way (D-135); matching by place for ever
+would hide a new problem in rewritten code. Editing the comment would cost a request to repeat what the
+reply below it already says, and the marker in it is what the next run needs.
+**Cost.** A change next to the line counts as a change there (D-134), so a marked suggestion can come back
+in new words as a new one, with a new comment. The same words at the same line stay hidden even if the
+code around them changed. A different problem on the same unchanged line is hidden too, and only counted.
+What the reviewer, the specialists or the lead read is not changed, so finding it again still costs tokens.
+
+### D-147 — The mark is read from GitHub on every run; the comment holds a copy for failures only
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Which suggestions are marked is derived on every run from the list of line comments and
+replies. Deleting or changing the reply therefore undoes it. The suggestion itself stays in the hidden
+line of D-133, so that its place is followed and it can be open again; open suggestions get the room
+first. The hidden line also holds the marked fingerprints, at most 20, read one by one against their
+strict form. That copy is used **only** when the list fails or is incomplete: then what was marked stays
+marked, nothing new is, line comments are left alone, and the summary says that replies could not be read.
+At most 200 replies of people who have a say are judged and at most 20 suggestions marked, the oldest
+first; more is stated. The list is read once more than before, ahead of the model: at most 10 requests,
+not retried. It never fails the review.
+**Why.** GitHub's record says who wrote a reply, and a comment that people can edit does not. But with no
+copy at all, one failed request would show everything as open again and pay a model to read it. Reusing
+one list for both steps would save a request, but it is minutes old when comments are deleted, and
+someone may have replied since (D-142).
+**What an editor of the comment gains.** Nothing while the list can be read. While it cannot, they could
+hide a suggestion for that run; they could as well delete it from the hidden line.
+**Cost.** Deleting the runner's line comment also removes the mark. Turning line comments off ends it.
+With more than 20 suggestions in all, marked ones are the first whose place is no longer followed. Someone
+who adds 1,000 line comments stops new marks on that pull request. After a force-push only the exact
+fingerprint is recognised. A phrase posted while a review is running can come too late for that
+run; if that same run closes the suggestion, its comment is marked as closed and the reply has no effect.
 
 ## 3. Glossary
 

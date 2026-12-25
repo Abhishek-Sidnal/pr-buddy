@@ -3,7 +3,7 @@
 How to review a repository's pull requests with PR Buddy inside the repository's own CI, with no
 PR Buddy service involved. Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md).
 
-> **Status: phase 1 is released; the AI review of phase 2 is built and has not yet been tried
+> **Status: phase 1 is released; the AI review of phases 2 and 3 is built and has not yet been tried
 > with a real model.** The Action runs PR Buddy's deterministic rules and posts one summary
 > comment. From the next release it can also ask an AI model that reads the repository
 > (section 9). What has been tried on a real repository, and what has not, is in
@@ -52,10 +52,11 @@ select runner mode.
 
 ## 3. Permissions
 
-| Permission             | Why                                                |
-| ---------------------- | -------------------------------------------------- |
-| `contents: read`       | To read `.github/pr-buddy.json` at the base commit |
-| `pull-requests: write` | To read the pull request and write the comment     |
+| Permission              | Why                                                                                |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| `contents: read`        | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
+| `pull-requests: write`  | To read the pull request and write comments                                        |
+| `security-events: read` | Only for code scanning alerts, if you switch them on (section 11)                  |
 
 No other permission is needed. Do not use `pull_request_target`: the Action refuses to run on
 it, because that event gives a repository's secrets to a run that handles code from a fork.
@@ -74,7 +75,7 @@ Each of these ends the run early, with a line in the job summary and a passing j
 
 A push that changes fewer than 50 lines of code since the last review is reported as a small
 re-push. The rules run again anyway: they cost nothing, and the comment must not keep a finding
-the push removed. From the phase that adds AI review, a small re-push will skip the model.
+the push removed. A small re-push asks no AI model; see "After a push" in section 9.
 
 The job **fails** when the configuration at the base commit cannot be read at all, or when
 GitHub refuses a request. It then publishes nothing.
@@ -100,7 +101,10 @@ say that nothing is left.
 | Rules                           | The same                 | The same               |
 | Summary comment                 | Yes, as the PR Buddy app | Yes, as GitHub Actions |
 | Line comments for rule findings | Yes                      | No                     |
+| Line comments for AI findings   | No                       | Optional (section 9)   |
 | AI review                       | Optional, the diff only  | Optional, with reading |
+| Advisories about dependencies   | No                       | Yes (section 10)       |
+| Code scanning alerts            | No                       | Optional (section 11)  |
 | History and dashboard           | Yes                      | No                     |
 | Runs where                      | The service              | The repository's CI    |
 
@@ -156,6 +160,24 @@ which is missing.
    from the pull request's. PR Buddy verifies the checkout and asks no model if it is at any
    other commit.
 
+### One reviewer, or two specialists and a lead
+
+PR Buddy chooses from the size of the change; there is no setting.
+
+| Change                                                                          | Review                           |
+| ------------------------------------------------------------------------------- | -------------------------------- |
+| Fewer than 200 changed lines of code, in fewer than 10 files, or only documents | One reviewer                     |
+| Anything larger                                                                 | Two specialists, and then a lead |
+
+One specialist looks for defects and one for security weaknesses. The lead then reads the line each
+of their suggestions names and tries to prove it wrong. A suggestion is published only if the lead
+kept it **and** was really given that line. The comment says how many the lead decided against and
+how many it did not check; neither kind is shown. If the lead fails, no AI suggestion is published
+for that push.
+
+Documentation, lockfiles, deleted files and files without a diff do not count towards the size.
+Your project's own conventions are not checked.
+
 ### What the model can do
 
 It gets three tools and nothing else: read lines of a file, find lines that contain an exact
@@ -168,22 +190,42 @@ text, and list a folder. It cannot write, run anything or reach the network.
   diff or by a tool. Anything else is dropped and counted.
 
 Its suggestions appear in the summary comment under "AI suggestions", apart from the rules'
-findings and marked as unverified. They are never line comments.
+findings and marked as unverified. They can also be put on their lines: see "Comments on lines" below.
 
 ### What it costs, and what stops it
 
 The model's provider bills the key's owner. PR Buddy bounds each review:
 
-| Limit                           | Value     |
-| ------------------------------- | --------- |
-| Requests to the model           | 20, + 1   |
-| Tokens, as the provider reports | 400,000   |
-| Text returned by tools          | 400,000   |
-| Time                            | 4 minutes |
+| Limit                           | One reviewer | Specialists and lead, together |
+| ------------------------------- | ------------ | ------------------------------ |
+| Requests to the model           | 20, + 1      | 40                             |
+| Tokens, as the provider reports | 400,000      | 800,000                        |
+| Characters returned by tools    | 400,000      | 400,000                        |
+| Time                            | 4 minutes    | 6 minutes                      |
+
+A larger change therefore has about twice the budget of a small one. Tokens are counted
+after each reply, so a review can go past that limit by its last requests.
 
 At a limit on requests, tokens or text, the model is asked for the answer it has, and the
-comment says that it stopped early. The job summary shows requests, tool calls, lines read and
-tokens for every run.
+comment says that it stopped early.
+
+The comment's notes and the job summary say how many requests were made and how many input and
+output tokens the provider reported, for the whole review. The job summary adds tool calls and lines
+read and, for a larger change, what each part used. A request the
+provider gave no count for, such as one that failed, is named as missing from the total. When
+there is nothing to comment on, only the job summary has the numbers.
+
+**To see an estimated cost,** give both prices, for a million tokens, as plain decimal numbers:
+
+| Input             | Meaning                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| `ai-input-price`  | What a million input tokens of your model cost, like `2.50` |
+| `ai-output-price` | What a million output tokens cost, in the same currency     |
+
+PR Buddy knows no prices: take them from your provider and keep them current. The result is an
+estimate and names no currency. It prices all input alike, while providers bill input they
+cached at other rates, so your bill can differ. If a price is missing or invalid the review runs
+as usual, shows no cost and says why.
 
 No model is asked when:
 
@@ -195,7 +237,140 @@ No model is asked when:
 | There is no checkout, or not of the head commit     | Rules only, and the comment says so     |
 | The provider fails, times out or answers unreadably | The rules' result is published as it is |
 
-After a small push the comment is rebuilt from the rules alone, so suggestions from the earlier
-review are no longer shown. Carrying them over is part of a later phase.
+### After a push
+
+AI suggestions of an earlier review are not lost and not repeated. The comment shows them in a
+section of their own:
+
+| Heading            | What it means                                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Still open         | Nothing has shown that it is resolved. Its "Status" says whether the code there changed and whether a model checked again  |
+| No longer reported | The code there changed and a model that read it again did not confirm the problem, or the file is gone. Not proof of a fix |
+| Withdrawn          | The code there did not change, but a model that read it again did not confirm the problem                                  |
+
+- After a small push no model is asked. Suggestions stay, even at a line you just fixed, until a
+  larger push has them checked.
+- A larger push has a model look again at suggestions in files that the push touched, within the same
+  limits. Suggestions in other files stay open, so a fix made elsewhere is not noticed at once.
+- A suggestion is carried for at most 10 pushes without such a look, and at most 20 are carried.
+  Those about a whole file or the whole pull request are not. The notes count what was left out.
+- After a force-push or a rebase the review starts afresh and says so.
+- PR Buddy has no database here: it remembers suggestions in a hidden line at the end of its own
+  comment. If you edit or delete that comment, it forgets them.
+
+### Comments on lines
+
+Built, and not yet tried on a real pull request. To have AI suggestions on their lines as well, on the
+default branch:
+
+```json
+{
+  "review": { "mode": "runner" },
+  "ai": { "enabled": true, "lineComments": true }
+}
+```
+
+No permission is needed beyond section 3. **Upgrade first:** a version of PR Buddy that does not know
+`lineComments` calls the file invalid (see section 10 for what follows).
+
+- The summary comment still lists every suggestion. A line comment is an addition.
+- Only new suggestions on a line that the pull request's diff shows: at most 3 on a file and 10 for each
+  run, the most severe first. They go out together, as one review.
+- Each says that an AI model wrote it and that it is not verified. None offers a change to commit.
+- **After a push,** a suggestion that is still open keeps its comment, and nothing is posted again, even
+  if you deleted the comment. GitHub moves the comment with its line, or marks it as outdated.
+- When a suggestion is no longer reported or withdrawn, its comment is deleted. If someone replied, it
+  stays, with a note that it is closed.
+- After a force-push, a comment at the line of a new suggestion gets the new text. The others are deleted,
+  or marked as closed.
+- PR Buddy changes only its own line comments, never those of people, apps or other workflows.
+- A comment that GitHub refuses is not tried again. The job summary says how many were posted, kept,
+  removed or failed.
+- Suggestions that were open before you turned this on get no line comment. Turning it off leaves the
+  comments that are there; delete them by hand.
+
+### Saying that a suggestion is not a problem
+
+Built, and not yet tried on a real pull request. It needs "Comments on lines" above, and nothing else. Reply
+to PR Buddy's comment on the line with exactly this, and nothing more:
+
+```
+pr-buddy: not a problem
+```
+
+Capital letters do not matter. Any other word, a quote or a full stop makes it an ordinary reply; put your
+reasons in a second one.
+
+- **It counts from the next push that is reviewed.** A reply does not start a run, and running the job again
+  for the same commit does nothing.
+- The suggestion is then no longer listed as open, no model is asked about it again, and it is not reported
+  again in this pull request. The comment and the job summary say how many were marked. PR Buddy does not
+  check whether you are right.
+- **To undo it,** delete or change the reply. From the next reviewed push on, the suggestion is open again.
+- The line comment stays, with your reply. If you delete it, the mark is gone too.
+
+**Who may:** the repository's owner, members of its organisation, and collaborators, as GitHub labels them on
+the comment. These labels do not say that someone may write to the repository. Others, bots, and the author of
+a pull request from a fork are ignored. If your membership of the organisation is private, GitHub may label
+you a contributor for the workflow; then make it public or have yourself added as a collaborator.
+
+**What it does not do:**
+
+- It works for AI suggestions only, never for a rule's finding, an advisory or a code scanning alert.
+- A suggestion without a line comment cannot be marked.
+- If the code at that place changes, a new problem reported there is shown again.
+- After a force-push only a suggestion in the very same words at the same line is recognised.
+- It is not remembered for other pull requests, and PR Buddy does not learn from it.
+- At most 20 suggestions can be marked on one pull request, and 200 replies are looked at.
+- If GitHub does not give the complete list of replies, what was marked before stays marked, nothing new is,
+  and the comment says so.
 
 An AI problem never fails the job.
+
+## 10. Advisories about dependencies
+
+Built, and not yet tried against GitHub's real endpoint. On each review PR Buddy asks GitHub which
+dependency versions the pull request adds or changes to have a published security advisory. The
+comment and the job summary then list, for each: severity, package, version, ecosystem, manifest
+and a link to the advisory. It is GitHub's data, labelled as such, and not a rule's finding.
+
+- **No other service is asked,** and no permission is needed beyond section 3.
+- **Where it works:** public repositories, and private ones with GitHub Code Security or Advanced
+  Security, with the dependency graph on. Elsewhere GitHub refuses, and an existing or needed
+  comment carries one note that the check could not be made. The review is otherwise unchanged.
+- **To switch it off,** on the default branch: `"dependencies": { "enabled": false }`.
+- **Upgrade first.** A version of PR Buddy older than this setting calls the file invalid. An older
+  Action then does nothing, and an older hosted service, if its app is installed too, reviews the
+  repository as before. Move both to a version that knows the setting before adding it.
+- At most 20 advisories are listed; the rest are counted.
+- It says that a version is affected, not that your project uses the affected part. No advisory
+  listed does not mean that a version is safe.
+
+## 11. Code scanning alerts
+
+Built, and not yet tried with a real alert. If the repository runs CodeQL, Semgrep or another scanner
+that uploads its results to GitHub code scanning, PR Buddy can list the open alerts for the pull
+request beside its own review. It runs no scanner itself. **Off by default.** To turn it on:
+
+1. In `.github/pr-buddy.json` on the default branch: `"codeScanning": { "enabled": true }`.
+2. In PR Buddy's workflow, under `permissions`: `security-events: read`.
+
+For each alert the comment and the job summary show the severity, rule, tool, file, line and a link.
+The alert's message is not copied: follow the link. Only alerts on lines of the pull request's diff
+are listed, at most 20, and further ones on the diff are counted. Alerts anywhere else are not
+mentioned, not even as a number. An alert may be older than the pull request: GitHub
+does not say which ones it introduced.
+
+- **Timing.** PR Buddy does not wait for the scanner. It shows what GitHub has at that moment, says
+  whether that is about the reviewed commit, and says so if there is no analysis yet. A commit PR
+  Buddy has commented on is not reviewed again, so results that arrive later appear only after the
+  next push. Without a comment, running the job again asks again. To have them in
+  time, put PR Buddy in the scanner's workflow and let its job wait: `needs: <the scanner's job>`,
+  with `if: ${{ !cancelled() }}` so that it also runs when the scanner fails.
+- **Who can see it.** GitHub shows annotations on a pull request to everyone who can read it, and the
+  list of all alerts only to people with write access. A comment is for everyone who can read the pull
+  request: it lists alerts on the diff, and gives only the number of the others.
+- **Where it works:** public repositories, and private ones with GitHub Code Security or Advanced
+  Security. If GitHub refuses, for example because the permission is missing, the comment carries
+  one note and the review is otherwise unchanged.
+- **Upgrade first**, as in section 10: an older version calls a file with this setting invalid.

@@ -28,3 +28,9 @@ export const LOCKFILE_PATTERNS: readonly string[] = [
   "**/bun.lock",
   "**/bun.lockb",
 ];
+
+/** Where GitHub Actions reads workflows from. It does not look in subfolders. */
+export const WORKFLOW_FILE_PATTERNS: readonly string[] = [".github/workflows/*.{yml,yaml}"];
+
+/** Definitions of composite, JavaScript and container actions, which may be in any folder. */
+export const ACTION_FILE_PATTERNS: readonly string[] = ["**/action.{yml,yaml}"];

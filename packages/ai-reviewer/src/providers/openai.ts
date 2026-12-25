@@ -1,5 +1,6 @@
 import { z } from "zod";
-import type { AiMessage, AiResponse, AiToolProvider, AiTurn, AiUsage } from "../provider.js";
+import type { AiMessage, AiResponse, AiToolProvider, AiTurn } from "../provider.js";
+import type { AiUsage } from "../usage.js";
 import { postJson, ProviderResponseError } from "./http.js";
 
 export const OPENAI_BASE_URL = "https://api.openai.com/v1";
@@ -45,7 +46,11 @@ const chatCompletionSchema = z.object({
       }),
     )
     .min(1),
-  usage: z.object({ prompt_tokens: z.number(), completion_tokens: z.number() }).nullish(),
+  // Usage in an unexpected form is not a reason to lose the reply.
+  usage: z
+    .object({ prompt_tokens: z.number(), completion_tokens: z.number() })
+    .nullish()
+    .catch(undefined),
 });
 
 type ChatCompletion = z.infer<typeof chatCompletionSchema>;
@@ -57,6 +62,7 @@ function authHeaders(dialect: ChatCompletionsDialect, apiKey: string | undefined
   return dialect === "azure" ? { "api-key": apiKey } : { authorization: `Bearer ${apiKey}` };
 }
 
+/** `prompt_tokens` is all of the input: cached tokens are a part of it, not an addition. */
 function usageOf(reply: ChatCompletion): { usage: AiUsage } | object {
   const { usage } = reply;
   return usage === undefined || usage === null

@@ -16,12 +16,101 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   link, and a suggestion is published only if it points at a line the model was given. Each
   review is bounded in requests, tokens, text read and time. See `docs/RUNNER.md`, section 9.
 - The Action's inputs `ai-provider`, `ai-model`, `ai-api-key`, `ai-base-url` and `aws-*`.
+- **What an AI review used.** The summary comment, in both modes, and the job summary say how many
+  requests were made to the model and how many input and output tokens the provider reported, or
+  that it reported none. A failed or shortened review reports what it used too.
+- The Action's optional inputs `ai-input-price` and `ai-output-price`, per million tokens. With both,
+  the estimated cost is shown. PR Buddy has no prices of its own.
+- **Rule `hardcoded-secrets`**, on by default: reports text on added lines that looks like a
+  credential. It knows the formats of AWS, GitHub, GitLab, Slack, Stripe, npm, Anthropic, OpenAI
+  and Google keys and of private keys, and makes a less certain check of values assigned to names
+  such as password or token. The finding names the kind and the line, never the value. Options:
+  `exclude`, `checkAssignments`, `assignmentExclude`, `maxFindings`. It does not replace a
+  dedicated secret scanner. See `docs/RULES.md`.
+- **Rule `workflow-risks`.** It points at lines that add something risky to a GitHub Actions
+  workflow or action: the `pull_request_target` and `workflow_run` triggers, write permissions,
+  actions without a full commit SHA, untrusted event text in a script, `secrets: inherit`, and a
+  checkout of the pull request's head that keeps credentials. It is on by default; single checks
+  can be switched off. See `docs/RULES.md`.
+- **An evaluation set and scorer** for contributors, in `apps/evaluation`: 35 synthetic pull requests
+  with labels, and the share of their problems that PR Buddy reports. The rules-only score is part
+  of the test run and compared with a recorded baseline: today the rules find 3 of 27 problems. A
+  second command scores the AI reviewer and counts its tokens; it has **not been run against a real
+  model**. See `docs/EVALUATION.md`.
+- **Runner mode, phase 3a: specialists and a lead for larger changes.** Built, and not yet tried with
+  a real model. A change with 200 or more changed lines of code, or 10 or more files with code, is
+  reviewed by one AI specialist for defects and one for security. A lead then reads the line each
+  suggestion names and tries to prove it wrong; only what it kept, and was really given, is
+  published. The comment says how many suggestions were rejected or not checked, and the job summary
+  what each part used. Smaller changes keep the single reviewer. Such a review has one budget of 40
+  requests, 800,000 tokens and 6 minutes, about twice that of the single reviewer. See
+  `docs/RUNNER.md`, section 9.
+- **Runner mode, phase 3b: re-reviews.** Built, and not yet tried with a real model or on a real pull
+  request. AI suggestions of an earlier review are kept after a push, small ones included, and shown
+  once as still open, no longer reported or withdrawn. When a model is asked about a push anyway, it
+  first looks again at suggestions in the files that changed, within the same limits. They are
+  remembered in a hidden line of PR Buddy's own comment, for at most 10 pushes without such a look.
+  See `docs/RUNNER.md`, section 9.
+- **Runner mode, phase 5: AI suggestions as line comments.** Built, and not yet tried on a real pull
+  request. Off by default; `"ai": { "enabled": true, "lineComments": true }` in `.github/pr-buddy.json`
+  turns it on. New verified suggestions on a line of the diff also get a comment there, at most 10 for
+  each run and 3 on a file. None is posted twice; one whose suggestion is closed is deleted, or marked
+  as closed if someone replied. The hosted service accepts the setting and ignores it. Upgrade the
+  Action, and any hosted service, before adding the setting: older versions call the file invalid. See
+  `docs/RUNNER.md`, section 9.
+- **Runner mode: "not a problem" for AI suggestions.** Built, and not yet tried on a real pull request.
+  Where AI line comments are on, an owner, member or collaborator can reply to one with exactly
+  `pr-buddy: not a problem`. From the next reviewed push the suggestion is no longer listed as open, no
+  model is asked about it again and it is not reported again in that pull request; the summary says how
+  many were marked. Deleting the reply undoes it. The author of a pull request from a fork cannot do it.
+  Rule findings, advisories and alerts are not affected. See `docs/RUNNER.md`, section 9.
+
+- **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
+  dependency versions a pull request adds or changes to for which GitHub has a published security
+  advisory. Only GitHub is asked, and no new permission is needed. On by default;
+  `"dependencies": { "enabled": false }` in `.github/pr-buddy.json` switches it off. It has not yet
+  been tried against GitHub's real endpoint. See `docs/RUNNER.md`, section 10.
+
+- **Code scanning alerts, in runner mode.** For repositories whose scanners upload to GitHub code
+  scanning, the summary comment and the job summary can list the open alerts on the lines of a pull
+  request's diff, and say which commit was analysed. Off by default: it needs
+  `"codeScanning": { "enabled": true }` in `.github/pr-buddy.json` and `security-events: read` in the
+  workflow. Alerts anywhere else in the repository are not mentioned, not even as a number. PR Buddy
+  does not wait for a scanner. It has not yet been tried with a real alert. See
+  `docs/RUNNER.md`, section 11.
+
+### Upgrade notes
+
+- Before adding a `dependencies` or `codeScanning` section, upgrade everything that reads the file:
+  an older Action or hosted service treats the whole file as invalid.
+- A private repository without GitHub Code Security or Advanced Security gets a note in its
+  comments that dependencies could not be checked, until the check is switched off.
 
 ### Changed
 
 - The example workflow has a checkout step, at the head commit and without stored credentials.
   The rules still need no checkout.
 - The job summary says whether a model was asked, why not if not, and what a review used.
+- Input tokens include those a provider read from or wrote to its cache, which Anthropic and Bedrock
+  report separately. They count towards the limit on tokens.
+
+### Fixed
+
+- A reply from an AI provider is no longer lost when only its token counts are malformed.
+- Runner mode: after a rebase, the size of a push was measured against the wrong commit and could be
+  taken for small. It now counts as unknown, and is reviewed in full.
+
+### Security
+
+- Dependencies with published advisories are updated within their declared ranges: `zod`,
+  `react-router`, `body-parser`, `qs` and `ip-address`. `npm audit` reports nothing for
+  production or development dependencies.
+
+### Fixed
+
+- A dashboard test seeded reviews on a fixed date, and the overview counts the last 30 days, so
+  the test suite began to fail a month after that date. The seed is now relative to the day the
+  tests run.
 
 ## [0.4.0] — 2026-10-11
 

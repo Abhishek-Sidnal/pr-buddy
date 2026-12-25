@@ -67,6 +67,7 @@ describe("a review with tools", () => {
       rejectedFindingCount: 0,
       sentFileCount: 0,
       omittedFileCount: 1,
+      usage: { requests: 0, unreportedRequests: 0 },
       durationMs: 0,
       requestCount: 0,
       toolCallCount: 0,
@@ -134,7 +135,11 @@ describe("a review with tools", () => {
       omittedFileCount: 0,
       rejectedFindingCount: 5,
       suppressedFindingCount: 0,
-      usage: { inputTokens: 300, outputTokens: 60 },
+      usage: {
+        requests: 2,
+        unreportedRequests: 0,
+        tokens: { inputTokens: 300, outputTokens: 60 },
+      },
     });
     expect(review.findings.map((entry) => entry.message).sort()).toEqual([
       "About the whole pull request.",
@@ -227,7 +232,11 @@ describe("a review with tools", () => {
       errorName: "ProviderHttp400",
       requestCount: 2,
       toolCallCount: 1,
-      usage: { inputTokens: 100, outputTokens: 10 },
+      usage: {
+        requests: 2,
+        unreportedRequests: 1,
+        tokens: { inputTokens: 100, outputTokens: 10 },
+      },
     });
   });
 

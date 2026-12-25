@@ -25,10 +25,13 @@ export function sameCommitGate(
   return reviewedCommit === headSha ? "same-commit" : undefined;
 }
 
-const isDocumentation = createPathMatcher(DOCUMENTATION_PATTERNS);
+/** Whether a file is documentation, not code. */
+export const isDocumentation = createPathMatcher(DOCUMENTATION_PATTERNS);
 
 /** Lines added and removed in files that are code, not documentation. */
-export function countCodeLines(changes: readonly FileChange[]): number {
+export function countCodeLines(
+  changes: readonly Pick<FileChange, "path" | "additions" | "deletions">[],
+): number {
   return changes
     .filter((change) => !isDocumentation(change.path))
     .reduce((total, change) => total + change.additions + change.deletions, 0);

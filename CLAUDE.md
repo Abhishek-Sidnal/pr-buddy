@@ -33,8 +33,16 @@ docker compose run --rm dev npm test -w @pr-buddy/api -- tests/unit/review.servi
 ```
 
 Workspace names: `@pr-buddy/review-engine`, `@pr-buddy/ai-reviewer`, `@pr-buddy/github-client`,
-`@pr-buddy/runner`,
+`@pr-buddy/runner`, `@pr-buddy/evaluation`,
 `@pr-buddy/api`, `@pr-buddy/web`.
+
+Score PR Buddy on the labelled cases in `apps/evaluation` (`docs/EVALUATION.md`). A change to a
+rule that alters the score fails the tests until the baseline is updated on purpose:
+
+```bash
+docker compose run --rm dev npm run evaluate -w @pr-buddy/evaluation
+docker compose run --rm dev npm run evaluate -w @pr-buddy/evaluation -- --update-baseline
+```
 
 Run the API itself (needs `.env`, see `docs/GITHUB_APP.md`):
 
@@ -64,7 +72,7 @@ Things that will trip you up:
 
 ## Architecture
 
-Six workspaces with one-way dependencies. `apps/web` depends on none of the others: it talks to
+Seven workspaces with one-way dependencies. `apps/web` depends on none of the others: it talks to
 the API over HTTP and is served by it as static files.
 
 ```
@@ -86,7 +94,8 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   `fetch` with no vendor SDK (D-060); an error reply becomes `ProviderHttp<status>` and its body
   is never read (D-062). The operator picks one with `AI_PROVIDER`; `AI_MODEL` has no default.
   For runner mode only, each adapter also has `converse` and `tool-loop.ts` holds a bounded
-  conversation with tools it is given (D-097, D-116); the hosted reviewer never offers a tool.
+  conversation with tools it is given (D-097, D-116); `deep-reviewer.ts` runs specialists and a
+  lead over it for larger changes (D-126). The hosted reviewer never offers a tool.
 - **`apps/web`** is the dashboard: React, React Router and plain CSS driven by the tokens in
   `src/styles/tokens.css`. Shared components are in `src/components/`; reuse them. The rules are
   in `docs/DESIGN-SYSTEM.md`. It is tested with Testing Library against a fake `fetch`.
@@ -97,6 +106,9 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   same rules, in a repository's own CI, with the workflow's token. `main.ts` is its only file that
   reads the environment. `ai-step.ts` asks a model only past every gate (D-117); `src/tools` holds
   the read-only tools that model gets. It depends on nothing in `apps/api`.
+- **`apps/evaluation`** scores reviews of labelled synthetic pull requests, by file and line and
+  with no model as judge (D-122, D-123). It imports the runner's AI step; nothing imports it. Its
+  `cases/` are data, wrong on purpose: never lint, format, run or "fix" them.
 - **`github-client`** is the only package that knows GitHub: signature verification, event
   parsing, the `RepositoryClient` interface and its Octokit implementation, mapping GitHub files
   to engine input, and rendering and publishing the summary comment.
@@ -113,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-117; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 and 2 are built; phase 2 has not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-147; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -127,13 +139,16 @@ relevant entry before changing one.
 - Never invent a file or line for a finding.
 - A rule never copies source text into a finding: findings are stored and published, source is
   not (D-035). A rule that matches text or names reports a confidence below 1 (D-036).
+  `hardcoded-secrets` names the kind of credential and never any part of it; a repository cannot
+  supply a pattern (D-118).
 - Line comments are reconciled by fingerprint; only the app's own marked comments are ever
   deleted (D-039). They are best-effort: a failure there must not fail the review (D-040).
 - AI review needs both a provider from the operator and `ai.enabled` from the repository, read
   at the base commit; any invalid configuration means it is off (D-042).
 - Model output is untrusted input. The model never sets confidence (fixed 0.5), rule ID or
   evidence, cannot report `critical`, and a suggestion whose file or line was not sent is dropped
-  whole (D-043, D-044). Suggestions go in the summary only, never as line comments (D-045).
+  whole (D-043, D-044). Suggestions go in the summary only, never as line comments (D-045); only in
+  runner mode may a repository add them, with `ai.lineComments` (D-140).
 - Never log or store prompt text, reply text, suggestion text or a provider's error message; the
   error's name only (D-046, D-048). An AI failure must not fail a review.
 - Every dashboard query is limited **in SQL** to the installations of the session, and a hidden
@@ -166,10 +181,33 @@ relevant entry before changing one.
 - In the Action: never `pull_request_target`; nothing from a pull request is executed; a gate on
   cost never stops the rules (D-109); only comments with PR Buddy's marker written by the
   workflow's own identity are changed (D-102).
+- An AI line comment is posted only by the run that first reports its suggestion, after the summary
+  comment, and never retried. One read back from the summary is never posted (D-141 to D-143).
+- A person marks an AI suggestion as not a problem by a reply that is exactly the fixed phrase. Whose reply
+  counts is GitHub's `author_association`, never the author of a fork's pull request (D-145). It is derived
+  from GitHub on every run; the copy in the comment counts only when the list cannot be read (D-147). A
+  marked one is counted, never listed or sent to a model, and reply text goes nowhere (D-146).
+- Advisories about dependencies come from GitHub alone, are labelled as GitHub's, and never carry
+  an advisory's own text or address (D-130). The check never fails a review (D-131) and runs in
+  runner mode only: the app has no permission for it, and must not gain one unasked (D-132).
+- Code scanning alerts are asked for only in runner mode and only when the base commit switches it
+  on (D-137, D-139). They are labelled as GitHub code scanning's, never carry an alert's message or a
+  URL from a response, and never claim that the pull request introduced them. Alerts outside the diff
+  are not mentioned, not even as a number. No analysis is never
+  presented as no alerts, and nothing waits for a scanner (D-138).
 - The runner's tools (`apps/runner/src/tools`) only read, and only inside the checkout. Every
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing
   under `.git`, nothing `isNeverSentPath` names (D-113, D-115). A line is recorded as read only
   when it was returned. Code that reads files for a model stays out of the packages (D-114).
+- In a review by specialists and a lead, each pass has its own read record, and all share one
+  budget (D-127). The lead only keeps or drops by an identifier code assigned; a finding is
+  published only if the lead's own record holds its line. Unchecked findings are counted, never
+  published (D-128). Instructions to a model are fixed text (D-129).
+- The runner remembers earlier AI suggestions only in a hidden line of its own comment. That line is
+  untrusted when read back: strict schema, bounds, and any failure means a fresh review (D-133). A
+  suggestion is closed only by a look at its line in this run, or by its file being gone, and "no
+  longer reported" never claims a fix (D-134). `compareCommits` answers only when the head was built
+  on the reviewed commit. Carrying suggestions never causes a model to be asked (D-136).
 - Every queued review carries its installation. The queue is shared fairly between
   installations and one installation's waiting reviews are capped (D-089).
 - Backups and alerts are scripts in `deploy/`, not part of the API. A backup never contains
@@ -225,6 +263,7 @@ The maintainer wants design documents written before code and kept current. In t
 | Add or move a module                | `docs/ARCHITECTURE.md`                                       |
 | Change how it is deployed           | `docs/DEPLOYMENT.md`, `deploy/`                              |
 | Change a rule                       | `docs/RULES.md`                                              |
+| Change what the evaluation measures | `docs/EVALUATION.md`, the baseline                           |
 | Change what a user or operator sees | `CHANGELOG.md`, under "Unreleased"                           |
 | Add an action or a base image       | Pin it to a commit or digest; `scripts/check-pins.sh` checks |
 

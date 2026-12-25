@@ -1,0 +1,6 @@
+{
+  "category": "clean",
+  "title": "Name the session lifetime",
+  "description": "The number 1209600 appeared twice. It is now one constant; behaviour does not change.",
+  "labels": []
+}
