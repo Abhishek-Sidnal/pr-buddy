@@ -65,6 +65,30 @@ describe("a repository's configuration", () => {
     });
   });
 
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, false],
+    ["AI review alone", { ai: { enabled: true } }, false],
+    ["on, said out loud", { ai: { enabled: true, lineComments: true } }, true],
+  ])("allows AI line comments only when told to: %s", (_name, config, isAiLineCommentsEnabled) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isAiLineCommentsEnabled,
+      issues: [],
+    });
+  });
+
+  it("does not use a file whose line comment setting is malformed", () => {
+    const configuration = parseRepositoryConfiguration(
+      found({ review: { mode: "runner" }, ai: { enabled: true, lineComments: "yes" } }),
+    );
+
+    expect(configuration).toMatchObject({
+      mode: "hosted",
+      isAiEnabled: false,
+      isAiLineCommentsEnabled: false,
+    });
+    expect(configuration.issues.join()).toContain("ai.lineComments");
+  });
+
   it("uses the engine the file configures", async () => {
     const configuration = parseRepositoryConfiguration(
       found({ review: { mode: "runner" }, rules: { "pr-description": { enabled: false } } }),

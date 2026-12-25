@@ -314,12 +314,21 @@ describe("a review that goes wrong", () => {
 
 describe("parseAiSettings", () => {
   it("is off when the section is missing or empty", () => {
-    expect(parseAiSettings(undefined)).toEqual({ ok: true, settings: { enabled: false } });
-    expect(parseAiSettings({})).toEqual({ ok: true, settings: { enabled: false } });
+    expect(parseAiSettings(undefined)).toEqual({
+      ok: true,
+      settings: { enabled: false, lineComments: false },
+    });
+    expect(parseAiSettings({})).toEqual({
+      ok: true,
+      settings: { enabled: false, lineComments: false },
+    });
   });
 
   it("is on when enabled", () => {
-    expect(parseAiSettings({ enabled: true })).toEqual({ ok: true, settings: { enabled: true } });
+    expect(parseAiSettings({ enabled: true })).toEqual({
+      ok: true,
+      settings: { enabled: true, lineComments: false },
+    });
   });
 
   it.each([

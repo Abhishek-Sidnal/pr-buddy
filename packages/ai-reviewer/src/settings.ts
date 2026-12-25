@@ -5,11 +5,16 @@ import { MAX_SETTINGS_ISSUE_LENGTH } from "./limits.js";
 export const aiSettingsSchema = z.strictObject({
   /** Whether pull requests of this repository may be sent to the operator's AI provider. */
   enabled: z.boolean().default(false),
+  /**
+   * Whether verified AI suggestions may also be comments on lines. Only runner mode acts on it:
+   * the hosted service never posts them (D-045, D-140).
+   */
+  lineComments: z.boolean().default(false),
 });
 
 export type AiSettings = z.infer<typeof aiSettingsSchema>;
 
-export const AI_DISABLED: AiSettings = { enabled: false };
+export const AI_DISABLED: AiSettings = { enabled: false, lineComments: false };
 
 export type ParsedAiSettings =
   | { readonly ok: true; readonly settings: AiSettings }

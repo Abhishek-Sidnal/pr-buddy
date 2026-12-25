@@ -111,7 +111,8 @@ validate each finding → verify each location against the diff → deduplicate 
 packages/github-client/src/
 ├── index.ts          Public API
 ├── webhook/          Signature verification; pull request event parsing
-├── api/              RepositoryClient interface; its Octokit implementation; retry; dependency review; code scanning
+├── api/              RepositoryClient interface; its Octokit implementation; retry; dependency review; code scanning;
+│                     runner mode's line comments
 ├── mapping/          GitHub pull request data → review engine input
 ├── output/           Summary and line comments as safe Markdown; publishing and reconciling
 └── oauth/            Sign-in: code exchange, identity and accessible installations
@@ -239,6 +240,12 @@ apps/runner/src/
 │   ├── track-findings.ts   Where a line is in the head commit, as far as a diff proves it
 │   ├── reconcile.ts        Still open, no longer reported or withdrawn; what to look at again
 │   └── earlier-text.ts     Notes for the comment and the job summary
+├── line-comments/   Phase 5: AI suggestions as comments on lines, if the repository asks
+│   ├── line-comment-body.ts   The text and marker of a comment; which comments are the runner's
+│   ├── plan-line-comments.ts  What to post, keep, reuse, delete or mark as closed; pure
+│   ├── line-comment-step.ts   Asks GitHub, within limits; never fails the review
+│   └── line-comment-text.ts   Counts for the job summary
+├── http-status.ts   Reads the status of a GitHub error
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds
 └── tools/           Phase 2: what a model may read of the checkout

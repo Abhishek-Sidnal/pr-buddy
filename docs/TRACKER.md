@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,868 tests (engine 718, AI reviewer 327, GitHub client 377, runner 367, evaluation 55, API 741, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
@@ -67,8 +68,8 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R22 and R28 to R31. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
-Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). No real model has been asked in any phase.
+Threats R1 to R22, R28 to R31 and R36 to R39. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). No real model has been asked in any phase.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -78,12 +79,12 @@ Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b,
 | 3a    | Two specialists and a lead for larger changes                   | 🚧     |
 | 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
 | 4     | Optional reporting to a service; then usage views               | ⬜     |
-| 5     | AI line comments, off by default                                | ⬜     |
+| 5     | AI line comments, off by default                                | 🚧     |
 | 6     | Optional notifications; a measure of findings acted on          | ⬜     |
 
 A phase starts only when the one before it has passed its gate (DESIGN-RUNNER.md, section 18).
-Two recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), and
-phase 3a with the whole of phase 2's gate open (D-126).
+Recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), phases 3a and 3b
+with the whole of phase 2's gate open (D-126, D-133), and phase 5 before phase 4 (D-140).
 
 ### Phase 0 — design and security baseline
 
@@ -277,6 +278,32 @@ re-reviews seen on real pull requests, is open.**
 | How often a real model reports one problem a line apart | Only the exact line counts as the same place, so such a repeat is shown twice                                                  |
 | Whether a real model's second look is right             | The tests show what code does with its decisions                                                                               |
 | The limits of 20 suggestions, 10 pushes, 16,000 chars   | Judgements                                                                                                                     |
+
+### Phase 5 — AI line comments
+
+Built on 2026-12-25 on the maintainer's instruction, before phase 4 and with the gates of phases 2 and
+3 open (D-140). Decisions D-140 to D-143 await the maintainer's review. Design: DESIGN-RUNNER.md,
+section 11.2. **The gate, no duplicate notification across re-runs on a real pull request, is open.**
+
+| Task                                                                               | Status |
+| ---------------------------------------------------------------------------------- | ------ |
+| `ai.lineComments`, off by default, read at the base commit                         | ✅     |
+| Only this run's verified suggestions, on a line of the diff, within limits         | ✅     |
+| One comment for each suggestion, kept while it is open and never posted again      | ✅     |
+| Closed ones deleted, or marked as closed when someone replied                      | ✅     |
+| Only the runner's own comments touched; failures counted and never fail the review | ✅     |
+| A real pull request: a first run, a re-run, a push, a force-push                   | ⬜     |
+
+| Not verified in phase 5                                        | Why                                                                             |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| **Any line comment on a real pull request**                    | No key was available, and no workflow ran it                                    |
+| That one review sends one notification, and an edit sends none | Expected from how GitHub works; not observed                                    |
+| That GitHub moves a comment with its line, or reports no line  | The same. Reuse after a force-push depends on it                                |
+| That GitHub accepts every line PR Buddy's check allows         | One refused comment loses all of that run's line comments; the summary has them |
+| That the workflow's token may delete and edit its own comments | Follows from the documented permission `pull-requests: write`                   |
+| How a deleted, answered or closed comment looks to people      | Not looked at                                                                   |
+| The limits of 10, 3, 30 and 1,000                              | Judgements                                                                      |
+| How often a real model reports one problem a line apart        | It would then get a second comment (D-135)                                      |
 
 ### Token and cost reporting
 

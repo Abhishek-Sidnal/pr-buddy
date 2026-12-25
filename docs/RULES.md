@@ -81,6 +81,10 @@ is sent, what never is, and how replies are checked: [DESIGN-AI.md](DESIGN-AI.md
 
 No provider is included yet, so today this setting has no effect.
 
+`"lineComments": true` beside `enabled` also puts verified suggestions on their lines. It is off by
+default and works **in runner mode only**: the hosted service accepts it and does nothing with it.
+See [RUNNER.md](RUNNER.md), section 9.
+
 ### Who reviews
 
 ```json

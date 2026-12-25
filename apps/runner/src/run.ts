@@ -11,7 +11,7 @@ import {
   SUMMARY_MARKER,
   toReviewContext,
   type PublishAction,
-  type RepositoryClient,
+  type WorkflowRepositoryClient,
 } from "@pr-buddy/github-client";
 import { parseReviewContext, type ReviewResult } from "@pr-buddy/review-engine";
 import { runAiStep, type AiDependencies, type AiOutcome, type AiSkipReason } from "./ai-step.js";
@@ -30,6 +30,8 @@ import {
   showOpenFindings,
   type EarlierOutcome,
 } from "./earlier/reconcile.js";
+import { hasStatus } from "./http-status.js";
+import { runLineCommentStep, type LineCommentOutcome } from "./line-comments/line-comment-step.js";
 import { classifyRepush, sameCommitGate, stateGate, type Gate, type RepushSize } from "./gates.js";
 import { readReviewedCommit, renderReviewedMarker } from "./markers.js";
 
@@ -70,6 +72,8 @@ export type RunOutcome =
       readonly earlier: EarlierOutcome;
       /** What GitHub code scanning had for the pull request at the time of the run. */
       readonly codeScanning: CodeScanningOutcome;
+      /** What became of comments on lines, if the repository turned them on. */
+      readonly lineComments: LineCommentOutcome;
       readonly isFromFork: boolean;
       /** Files left out because their paths could not be handled safely. */
       readonly skippedFileCount: number;
@@ -81,7 +85,7 @@ export type RunOutcome =
 
 export interface RunDependencies {
   /** Acts with the workflow's own token. */
-  readonly client: RepositoryClient;
+  readonly client: WorkflowRepositoryClient;
   /** Taken from the event. It is only a pointer: what is reviewed is fetched from GitHub. */
   readonly pullRequestNumber: number;
   /** The provider the workflow configured, and its checkout. Absent means rules only. */
@@ -125,12 +129,6 @@ function aiCommentNotes(ai: AiOutcome): readonly string[] {
 }
 
 const FORBIDDEN = 403;
-
-function hasStatus(error: unknown, status: number): boolean {
-  return (
-    typeof error === "object" && error !== null && "status" in error && error.status === status
-  );
-}
 
 /**
  * Reviews one pull request with PR Buddy's deterministic rules, inside the repository's own CI,
@@ -181,6 +179,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
 
   const files = await client.listPullRequestFiles(pullRequestNumber, REVIEW_FILE_LIMITS);
   const { context, skippedFileCount, omittedPatchCount } = toReviewContext(pullRequest, files);
+  const reviewContext = parseReviewContext(context);
   const result = await configuration.engine.review(context);
   const unlistedFileCount = Math.max(0, pullRequest.changedFileCount - files.length);
 
@@ -208,7 +207,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     ai: dependencies.ai,
     isAiEnabled: configuration.isAiEnabled,
     headSha: pullRequest.headSha,
-    context: parseReviewContext(context),
+    context: reviewContext,
     ruleFindings: result.findings,
     thresholds: configuration.engine.thresholds,
     repush,
@@ -304,6 +303,18 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     }
   }
 
+  // Last, because everything these say is in the summary comment already.
+  const lineComments = await runLineCommentStep({
+    client,
+    isEnabled: configuration.isAiLineCommentsEnabled,
+    canWrite: comment !== "not-permitted",
+    pullRequestNumber,
+    headSha: pullRequest.headSha,
+    files: reviewContext.files,
+    earlier,
+    remembered: readEarlierState(body),
+  });
+
   return {
     kind: "reviewed",
     result,
@@ -313,6 +324,7 @@ export async function runReview(dependencies: RunDependencies): Promise<RunOutco
     dependencies: advisoryCheck,
     earlier,
     codeScanning,
+    lineComments,
     isFromFork: pullRequest.isFromFork,
     skippedFileCount,
     omittedPatchCount,

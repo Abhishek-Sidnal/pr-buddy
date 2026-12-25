@@ -1,12 +1,12 @@
 # Design: runner mode
 
 How PR Buddy can review a pull request with the whole repository in view, without ever holding
-a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117, D-124 to D-129 and D-133 to D-136); threats and controls
+a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117, D-124 to D-129, D-133 to D-136 and D-140 to D-143); threats and controls
 in [SECURITY.md](SECURITY.md), section 6G.
 
 **Status on 2026-10-11: phase 1 is released in `v0.4.0`; phase 2 is built and has not passed its
 gate.** Phase 3a, specialists and a lead, was built on 2026-12-25 on the maintainer's instruction
-with that gate still open (D-126), and so was phase 3b, re-reviews (D-133). All three changes of phase 2 exist and are tested: the tools, the loop with each
+with that gate still open (D-126), and so were phase 3b, re-reviews (D-133), and phase 5, AI line comments (D-140). All three changes of phase 2 exist and are tested: the tools, the loop with each
 provider's adapter, and the reviewer with its filter, wired into the Action. **No real provider
 has been asked and no real workflow has run it**; that is the gate (section 18). Phase 2 began
 on the maintainer's instruction with two items of phase 1's gate still unverified (D-111). What
@@ -156,6 +156,7 @@ Never `pull_request_target`.
 | 2     | (none added)            | The checkout uses `contents: read`                     |
 | 2     | `security-events: read` | Only when code scanning alerts are switched on (D-137) |
 | 4     | `id-token: write`       | Only when reporting to a service is turned on          |
+| 5     | (none added)            | Line comments use `pull-requests: write`               |
 
 No other permission is asked for, and none is widened to make a fork's pull request work.
 
@@ -378,10 +379,8 @@ people to assess.
   [DESIGN-GITHUB.md](DESIGN-GITHUB.md), section 10B.
 - **The marker names the head commit** that was reviewed. That is what the "same commit" gate
   reads, so running twice for one commit publishes once.
-- **Line comments for AI findings (phase 5)** are off unless the repository turns them on. Only
-  findings that passed every check of section 10, on a line of the diff, up to a limit. A
-  stable fingerprint per finding keeps a re-run from notifying twice. Only line comments the
-  runner's own identity created are reconciled.
+- **Line comments for AI findings (phase 5)** are off unless the repository turns them on: section
+  11.2.
 - **On a re-review (phase 3b),** what became of earlier AI suggestions is said once, in a section
   of its own: section 11.1.
 - **Suggested code changes** are not published. They need their own design for formatting,
@@ -450,13 +449,60 @@ shown again with their status. The rules run as always.
 
 **The same finding.** A suggestion of the new review at the file and line where an earlier one now
 is, is that one: shown once, among the open ones. It keeps the fingerprint of its first report, so
-that line comments (phase 5) can recognise it after its line moved.
+that line comments (section 11.2) can recognise it after its line moved.
 
 **What is not carried,** and is counted in the notes: suggestions that name no line, those that do
 not fit the limits, and those carried for 10 pushes that no model looked at. One at the line of a
 rule's finding, or below the repository's thresholds, is left out. If the commits cannot be compared,
 the comment says that earlier suggestions could not be matched. If AI review is turned off for the
 repository, none are shown.
+
+### 11.2 Line comments for AI suggestions
+
+Built as phase 5 (D-140 to D-143) and tested with a scripted model and an in-memory GitHub only. **No
+line comment has been posted on a real pull request**, and phase 5's gate is open. Rule findings get
+no line comments in runner mode; that has not changed.
+
+**Turning them on.** At the base commit, in `.github/pr-buddy.json`:
+
+```json
+{ "review": { "mode": "runner" }, "ai": { "enabled": true, "lineComments": true } }
+```
+
+Off by default, and then GitHub is asked nothing about line comments. The hosted service accepts the
+setting and ignores it. A file with a malformed value is invalid as a whole (section 4).
+
+**Which suggestions.** Those that this run's own review reported for the first time, after every check
+of section 10, on a line that the pull request's diff shows, and that the summary comment remembers
+for the next run. The most severe first, at most 3 on a file and 10 in all. The summary comment is
+written first and holds every suggestion, so a line comment never says something that it does not.
+
+**One comment for each suggestion, posted at most once.** It carries the fingerprint of section 11.1 in
+a hidden last line, and is never posted by a later run: not when its line moved, not when a person
+deleted it, not when GitHub refused it.
+
+| What became of the suggestion                     | Its line comment                                                   |
+| ------------------------------------------------- | ------------------------------------------------------------------ |
+| Still open, at the same line                      | Left as it is, also when a later review words it differently       |
+| Still open, its line moved                        | Left: GitHub moves a comment with its line, and has no call for it |
+| Still open, its line was rewritten                | Left: GitHub marks it as outdated                                  |
+| No longer reported, or withdrawn                  | Deleted. If someone replied, kept and marked as closed             |
+| No longer shown (carried too long, not matched)   | The same                                                           |
+| Not known any more, and reported at the same line | Reused: its text is replaced, which notifies nobody                |
+| A second comment for the same suggestion          | Deleted, or marked as closed if someone replied                    |
+
+"Not known any more" is what a force-push or a deleted summary comment leads to: the runner has lost
+what it remembered, but its comments are still there.
+
+**Whose comments.** GitHub's API says who wrote each. A comment is the runner's only if all of this
+holds: written as `github-actions[bot]`, not a reply, starting with the runner's fixed heading, and
+with the runner's marker as its whole last line. The marker differs from the hosted app's. Other
+workflows of a repository write under the same name; what they quote does not have that form.
+
+**Failure.** Everything here runs after the summary comment and is never retried. If the comments
+already there cannot be listed completely, none is added or changed. New ones go out as one review,
+so GitHub sends one notification, or refuses all of them. The job summary gives counts: posted, kept,
+reused, removed, marked as closed, failed, left for a later run, and in the summary only.
 
 ## 12. Keys and forks
 
@@ -496,7 +542,11 @@ in the phase that builds it.
 | Earlier suggestions carried            | 20            | The least severe are counted, not carried      |
 | Hidden line that remembers them        | 16,000 chars  | The same; a longer one is not read             |
 | Pushes carried without a look          | 10            | Looked at, or no longer shown (D-136)          |
-| Findings, and AI line comments         | phases 2c, 5  | The rest are counted, not published            |
+| New AI line comments of one run        | 10, 3 a file  | The rest are in the summary only               |
+| Line comments removed or edited        | 30            | The rest wait for the next run                 |
+| Refused changes to line comments       | 3             | The run tries no more changes                  |
+| Line comments read, on a pull request  | 1,000         | None is added or changed                       |
+| One request about line comments        | 10 seconds    | It counts as failed; there is no retry         |
 
 The ceiling is in tokens, which every provider reports, not in money, which depends on a price
 PR Buddy does not know (D-125).
@@ -583,6 +633,8 @@ last column is filled in only by a real request.
 | The reviewed commit cannot be compared          | A fresh review; the comment says so if there were earlier suggestions   |
 | The look at earlier suggestions fails           | They stay open, marked as not checked; the comment says so              |
 | The comment cannot be written                   | The job fails; the job summary still holds the result                   |
+| A line comment cannot be posted or changed      | Counted in the job summary; the review and its comment stand            |
+| The existing line comments cannot be listed     | None is added or changed; the job summary says so                       |
 | The dependency check fails                      | The review is published with one fixed note (D-131)                     |
 | Code scanning cannot be asked                   | The review is published with one fixed note (D-137)                     |
 | Code scanning has no analysis yet               | The comment, if there is one, says nothing is known (D-138)             |
@@ -629,8 +681,9 @@ own, with its tests, and with the tracker updated in the same change.
 | 5     | AI line comments, off by default                                        | No duplicate notification across re-runs on a real pull request                                                                                                                                                     |
 | 6     | Optional notifications; a measure of findings acted on                  | To be defined when it is designed                                                                                                                                                                                   |
 
-Three starts are recorded exceptions to the rule above: phase 2 (D-111), phase 3a (D-126) and phase
-3b (D-133). Phase 3 is built and tested with a scripted model; its gate, both shapes and re-reviews
+Four starts are recorded exceptions to the rule above: phase 2 (D-111), phase 3a (D-126), phase 3b
+(D-133) and phase 5 (D-140), which was also built before phase 4. Phase 5's gate is open: no line
+comment has been seen on a real pull request. Phase 3 is built and tested with a scripted model; its gate, both shapes and re-reviews
 seen on real pull requests, is open. So is phase 2's: a real request to a provider, which now covers
 both shapes and the look at earlier suggestions.
 

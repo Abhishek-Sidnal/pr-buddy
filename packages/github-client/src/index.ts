@@ -27,12 +27,14 @@ export {
   type GitHubAppCredentials,
   type OctokitClientOptions,
   type WorkflowClientOptions,
+  type WorkflowRepositoryClient,
 } from "./api/octokit-client.js";
 export type {
   CodeScanningAlert,
   CodeScanningReport,
   CodeScanningTool,
 } from "./api/code-scanning.js";
+export type { LineCommentClient, OwnLineComment, OwnLineCommentList } from "./api/line-comments.js";
 export type { DependencyAdvisory, DependencyComparison } from "./api/dependency-review.js";
 export {
   DEFAULT_RETRY,

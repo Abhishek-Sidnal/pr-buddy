@@ -5,7 +5,8 @@ import type {
   FileLookup,
   PullRequestFile,
   PullRequestSnapshot,
-  RepositoryClient,
+  OwnLineComment,
+  WorkflowRepositoryClient,
 } from "@pr-buddy/github-client";
 
 export const BASE_SHA = "a".repeat(40);
@@ -16,6 +17,11 @@ export const NEWER_SHA = "d".repeat(40);
 interface StoredComment {
   id: number;
   body: string;
+  /** Whether the workflow's own identity wrote it. */
+  isOwn: boolean;
+}
+
+interface StoredLineComment extends OwnLineComment {
   /** Whether the workflow's own identity wrote it. */
   isOwn: boolean;
 }
@@ -54,6 +60,9 @@ export class FakeRepository {
   };
 
   comments: StoredComment[] = [];
+  lineComments: StoredLineComment[] = [];
+  /** Set to false for a pull request with more line comments than are read. */
+  isLineCommentListComplete = true;
   readonly comparisons = new Map<string, readonly FileChange[]>();
   /** What GitHub says about the pull request's dependencies. */
   dependencies: DependencyComparison = { advisories: [], isIncomplete: false };
@@ -62,13 +71,15 @@ export class FakeRepository {
   /** Every call, in order, as "method" or "method argument". */
   readonly calls: string[] = [];
   /** Makes a method fail: the error is thrown each time it is called. */
-  readonly failures = new Map<keyof RepositoryClient, Error>();
+  readonly failures = new Map<keyof WorkflowRepositoryClient, Error>();
   /** Runs before a call returns, to change the scenario mid-run. */
-  beforeCall: (method: keyof RepositoryClient, callNumber: number) => void = () => undefined;
+  beforeCall: (method: keyof WorkflowRepositoryClient, callNumber: number) => void = () =>
+    undefined;
 
   #counts = new Map<string, number>();
+  #lastLineCommentId = 100;
 
-  #enter(method: keyof RepositoryClient, detail?: string): void {
+  #enter(method: keyof WorkflowRepositoryClient, detail?: string): void {
     this.calls.push(detail === undefined ? method : `${method} ${detail}`);
     const count = (this.#counts.get(method) ?? 0) + 1;
     this.#counts.set(method, count);
@@ -96,11 +107,31 @@ export class FakeRepository {
     this.pullRequest = { ...this.pullRequest, body: null };
   }
 
+  addLineComment(comment: Partial<StoredLineComment>): number {
+    this.#lastLineCommentId += 1;
+    const id = this.#lastLineCommentId;
+    this.lineComments.push({
+      path: "src/feature.ts",
+      body: "",
+      hasReplies: false,
+      isOwn: true,
+      ...comment,
+      id,
+    });
+    return id;
+  }
+
+  changeLineComment(id: number, change: Partial<StoredLineComment>): void {
+    this.lineComments = this.lineComments.map((comment) =>
+      comment.id === id ? { ...comment, ...change } : comment,
+    );
+  }
+
   get ownComments(): StoredComment[] {
     return this.comments.filter((comment) => comment.isOwn);
   }
 
-  readonly client: RepositoryClient = {
+  readonly client: WorkflowRepositoryClient = {
     getPullRequest: () => {
       this.#enter("getPullRequest");
       return Promise.resolve(this.pullRequest);
@@ -160,6 +191,30 @@ export class FakeRepository {
     },
     deleteReviewComment: () => {
       this.#enter("deleteReviewComment");
+      return Promise.resolve();
+    },
+    listOwnLineComments: () => {
+      this.#enter("listOwnLineComments");
+      return Promise.resolve({
+        comments: this.lineComments.filter(({ isOwn }) => isOwn),
+        isComplete: this.isLineCommentListComplete,
+      });
+    },
+    postLineComments: (_number, commitId, comments) => {
+      this.#enter("postLineComments", commitId);
+      for (const comment of comments) {
+        this.addLineComment(comment);
+      }
+      return Promise.resolve();
+    },
+    editLineComment: (commentId, body) => {
+      this.#enter("editLineComment", String(commentId));
+      this.changeLineComment(commentId, { body });
+      return Promise.resolve();
+    },
+    removeLineComment: (commentId) => {
+      this.#enter("removeLineComment", String(commentId));
+      this.lineComments = this.lineComments.filter(({ id }) => id !== commentId);
       return Promise.resolve();
     },
   };

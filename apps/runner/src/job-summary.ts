@@ -22,6 +22,7 @@ import { deepReviewNotes, isDeepReview, unfinishedPassNotes } from "./deep-revie
 import { describeEarlier, earlierNotes } from "./earlier/earlier-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
+import { describeLineComments } from "./line-comments/line-comment-text.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
 
 const HEADING = "## PR Buddy";
@@ -337,7 +338,11 @@ export function renderJobSummary(outcome: RunOutcome): string {
       for (const line of describeAi(outcome.ai)) {
         lines.push("", line);
       }
-      for (const line of [describeEarlier(outcome.earlier), ...earlierNotes(outcome.earlier)]) {
+      for (const line of [
+        describeEarlier(outcome.earlier),
+        ...earlierNotes(outcome.earlier),
+        ...describeLineComments(outcome.lineComments),
+      ]) {
         if (line !== undefined) {
           lines.push("", line);
         }

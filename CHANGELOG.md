@@ -51,6 +51,13 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   first looks again at suggestions in the files that changed, within the same limits. They are
   remembered in a hidden line of PR Buddy's own comment, for at most 10 pushes without such a look.
   See `docs/RUNNER.md`, section 9.
+- **Runner mode, phase 5: AI suggestions as line comments.** Built, and not yet tried on a real pull
+  request. Off by default; `"ai": { "enabled": true, "lineComments": true }` in `.github/pr-buddy.json`
+  turns it on. New verified suggestions on a line of the diff also get a comment there, at most 10 for
+  each run and 3 on a file. None is posted twice; one whose suggestion is closed is deleted, or marked
+  as closed if someone replied. The hosted service accepts the setting and ignores it. Upgrade the
+  Action, and any hosted service, before adding the setting: older versions call the file invalid. See
+  `docs/RUNNER.md`, section 9.
 
 - **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
   dependency versions a pull request adds or changes to for which GitHub has a published security

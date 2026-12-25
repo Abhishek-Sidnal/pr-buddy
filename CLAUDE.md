@@ -125,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-139; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 are built; phases 2 and 3 have not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-143; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2 and 3 have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -147,7 +147,8 @@ relevant entry before changing one.
   at the base commit; any invalid configuration means it is off (D-042).
 - Model output is untrusted input. The model never sets confidence (fixed 0.5), rule ID or
   evidence, cannot report `critical`, and a suggestion whose file or line was not sent is dropped
-  whole (D-043, D-044). Suggestions go in the summary only, never as line comments (D-045).
+  whole (D-043, D-044). Suggestions go in the summary only, never as line comments (D-045); only in
+  runner mode may a repository add them, with `ai.lineComments` (D-140).
 - Never log or store prompt text, reply text, suggestion text or a provider's error message; the
   error's name only (D-046, D-048). An AI failure must not fail a review.
 - Every dashboard query is limited **in SQL** to the installations of the session, and a hidden
@@ -180,6 +181,8 @@ relevant entry before changing one.
 - In the Action: never `pull_request_target`; nothing from a pull request is executed; a gate on
   cost never stops the rules (D-109); only comments with PR Buddy's marker written by the
   workflow's own identity are changed (D-102).
+- An AI line comment is posted only by the run that first reports its suggestion, after the summary
+  comment, and never retried. One read back from the summary is never posted (D-141 to D-143).
 - Advisories about dependencies come from GitHub alone, are labelled as GitHub's, and never carry
   an advisory's own text or address (D-130). The check never fails a review (D-131) and runs in
   runner mode only: the app has no permission for it, and must not gain one unasked (D-132).
