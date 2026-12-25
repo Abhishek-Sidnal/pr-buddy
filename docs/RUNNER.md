@@ -182,8 +182,24 @@ The model's provider bills the key's owner. PR Buddy bounds each review:
 | Time                            | 4 minutes |
 
 At a limit on requests, tokens or text, the model is asked for the answer it has, and the
-comment says that it stopped early. The job summary shows requests, tool calls, lines read and
-tokens for every run.
+comment says that it stopped early.
+
+The comment's notes and the job summary say how many requests were made and how many input and
+output tokens the provider reported. The job summary adds tool calls and lines read. A request the
+provider gave no count for, such as one that failed, is named as missing from the total. When
+there is nothing to comment on, only the job summary has the numbers.
+
+**To see an estimated cost,** give both prices, for a million tokens, as plain decimal numbers:
+
+| Input             | Meaning                                                     |
+| ----------------- | ----------------------------------------------------------- |
+| `ai-input-price`  | What a million input tokens of your model cost, like `2.50` |
+| `ai-output-price` | What a million output tokens cost, in the same currency     |
+
+PR Buddy knows no prices: take them from your provider and keep them current. The result is an
+estimate and names no currency. It prices all input alike, while providers bill input they
+cached at other rates, so your bill can differ. If a price is missing or invalid the review runs
+as usual, shows no cost and says why.
 
 No model is asked when:
 

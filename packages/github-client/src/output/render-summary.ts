@@ -44,6 +44,8 @@ export interface AiSummary {
   readonly source?: "diff" | "checkout";
   /** True when a limit ended the model's reading before it said it was done. */
   readonly isStoppedEarly?: boolean;
+  /** What the review used, in one line of plain text. Absent when no request was made. */
+  readonly usage?: string;
 }
 
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
@@ -133,6 +135,9 @@ function renderNotes(result: ReviewResult, notes: SummaryNotes): string[] {
     lines.push(
       "- The AI review reached a limit on how much it may read and stopped early, so it may have missed something.",
     );
+  }
+  if (notes.ai?.usage !== undefined) {
+    lines.push(`- AI review usage: ${escapeMarkdown(notes.ai.usage)}`);
   }
   for (const note of notes.extraNotes ?? []) {
     lines.push(`- ${note}`);

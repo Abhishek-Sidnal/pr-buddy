@@ -1022,6 +1022,40 @@ diff (D-112).
 earlier review disappear from the comment after a small push; the comment says that no model
 was asked for that push.
 
+### D-124 — Usage is what the provider reported, or "not reported"
+
+**Status: decided on 2026-12-25, while building usage reporting.**
+**Decision.** Every AI review returns one usage shape, `aiReviewUsageSchema` in
+`packages/ai-reviewer/src/usage.ts`: the requests made, how many of them came back without a
+count, and the input and output tokens summed over the others. The numbers come from the
+provider's reply envelope only. When no request was counted there are no token numbers at all,
+and the reader sees "the provider reported no token counts". When some were not, the total is
+shown with the number of requests it leaves out. Input includes tokens read from or written to
+a provider's cache. Usage that is malformed is dropped and the reply is kept.
+**Why.** A zero, or an estimate from the text's length, would read as a measurement. A request
+that failed or ran out of time may well have been billed, so a total that hides it claims more
+than is known. Anthropic and Bedrock count cached input apart from `input_tokens`, and Bedrock
+caches for some models without being asked, so without adding it the total would be too low.
+**Cost.** A provider that never reports usage shows none, and the limit on tokens cannot bound
+it, as before (D-116).
+
+### D-125 — PR Buddy knows no prices; an estimate needs the workflow's own
+
+**Status: decided on 2026-12-25, while building usage reporting.**
+**Decision.** There is no price table. The Action takes two optional inputs, the price of a
+million input tokens and of a million output tokens, as plain decimal numbers. With both, the
+comment and the job summary show an estimated cost, called an estimate and tied to those
+prices, without a currency. With one, or an invalid one, no cost is shown and a note says why;
+the review is unaffected (D-109). The hosted service shows requests and tokens only, and has no
+price settings.
+**Why.** Prices change, differ by region, contract and model, and a stale one would be a claim
+without evidence. In a workflow, the person who writes the price is the one who holds the key
+and pays. In the hosted service they need not be: an installation may use its own key and model
+(D-073), to which the operator's price does not apply, and an operator's costs do not belong in
+a customer's pull request.
+**Cost.** The estimate prices every input token alike. Providers bill cached input at other
+rates, some lower and some higher, so a bill can differ. Prices must be kept current by hand.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

@@ -17,8 +17,18 @@ export type {
   AiToolProvider,
   AiTurn,
   AiTurnRequest,
-  AiUsage,
 } from "./provider.js";
+export {
+  addUsage,
+  aiPricesSchema,
+  aiReviewUsageSchema,
+  describeUsage,
+  estimateCost,
+  NO_USAGE,
+  type AiPrices,
+  type AiReviewUsage,
+  type AiUsage,
+} from "./usage.js";
 export {
   CLOSING_MESSAGE,
   runToolLoop,

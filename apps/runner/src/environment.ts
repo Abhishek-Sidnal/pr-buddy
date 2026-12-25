@@ -1,4 +1,9 @@
-import { providerSettingsSchema, type ProviderSettings } from "@pr-buddy/ai-reviewer";
+import {
+  aiPricesSchema,
+  providerSettingsSchema,
+  type AiPrices,
+  type ProviderSettings,
+} from "@pr-buddy/ai-reviewer";
 import { z } from "zod";
 import { MAX_EVENT_BYTES } from "./limits.js";
 
@@ -14,6 +19,7 @@ export interface RunnerEnvironment {
   /** Where the workflow checked the repository out, if it did. */
   readonly workspacePath: string | undefined;
   readonly ai: AiInputs;
+  readonly aiPrices: AiPriceInputs;
 }
 
 export type EnvironmentResult =
@@ -65,6 +71,42 @@ export function readAiInputs(variables: Readonly<Record<string, string | undefin
       : "ai-provider";
   });
   return { kind: "invalid", fields: [...new Set(fields)].sort() };
+}
+
+/** What the workflow said the model's tokens cost. */
+export type AiPriceInputs =
+  | { readonly kind: "none" }
+  | { readonly kind: "given"; readonly prices: AiPrices }
+  /** `fields` names the inputs that are missing or wrong. It never holds a value. */
+  | { readonly kind: "invalid"; readonly fields: readonly string[] };
+
+const INPUT_PRICE = "INPUT_AI-INPUT-PRICE";
+const OUTPUT_PRICE = "INPUT_AI-OUTPUT-PRICE";
+
+/**
+ * Reads the prices from the Action's inputs. A problem here costs the estimate and nothing
+ * else: it is not a reason to skip a review (D-109, D-125).
+ */
+export function readAiPrices(
+  variables: Readonly<Record<string, string | undefined>>,
+): AiPriceInputs {
+  const input = variables[INPUT_PRICE] ?? "";
+  const output = variables[OUTPUT_PRICE] ?? "";
+  if (input === "" && output === "") {
+    return { kind: "none" };
+  }
+  const parsed = aiPricesSchema.safeParse({ inputPerMillion: input, outputPerMillion: output });
+  if (parsed.success) {
+    return { kind: "given", prices: parsed.data };
+  }
+  const wrong = new Set(parsed.error.issues.map((issue) => issue.path[0]));
+  return {
+    kind: "invalid",
+    fields: [
+      ...(wrong.has("inputPerMillion") ? ["ai-input-price"] : []),
+      ...(wrong.has("outputPerMillion") ? ["ai-output-price"] : []),
+    ],
+  };
 }
 
 /** How an input named `github-token` reaches a container action. */
@@ -143,6 +185,7 @@ export function readEnvironment(
       summaryPath: summaryPath === undefined || summaryPath === "" ? undefined : summaryPath,
       workspacePath: variables["GITHUB_WORKSPACE"],
       ai: readAiInputs(variables),
+      aiPrices: readAiPrices(variables),
     },
   };
 }

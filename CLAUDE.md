@@ -113,7 +113,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-117; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 and 2 are built; phase 2 has not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-125; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 and 2 are built; phase 2 has not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.

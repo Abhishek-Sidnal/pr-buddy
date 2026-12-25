@@ -16,12 +16,23 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   link, and a suggestion is published only if it points at a line the model was given. Each
   review is bounded in requests, tokens, text read and time. See `docs/RUNNER.md`, section 9.
 - The Action's inputs `ai-provider`, `ai-model`, `ai-api-key`, `ai-base-url` and `aws-*`.
+- **What an AI review used.** The summary comment, in both modes, and the job summary say how many
+  requests were made to the model and how many input and output tokens the provider reported, or
+  that it reported none. A failed or shortened review reports what it used too.
+- The Action's optional inputs `ai-input-price` and `ai-output-price`, per million tokens. With both,
+  the estimated cost is shown. PR Buddy has no prices of its own.
 
 ### Changed
 
 - The example workflow has a checkout step, at the head commit and without stored credentials.
   The rules still need no checkout.
 - The job summary says whether a model was asked, why not if not, and what a review used.
+- Input tokens include those a provider read from or wrote to its cache, which Anthropic and Bedrock
+  report separately. They count towards the limit on tokens.
+
+### Fixed
+
+- A reply from an AI provider is no longer lost when only its token counts are malformed.
 
 ### Security
 

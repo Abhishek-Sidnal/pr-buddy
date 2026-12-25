@@ -2,7 +2,7 @@
 
 How PR Buddy asks a language model for review suggestions, and how it keeps that optional,
 bounded and clearly separate from its deterministic checks. Decisions are recorded in
-[BRAIN.md](BRAIN.md) (D-041 to D-048); threats and controls are in [SECURITY.md](SECURITY.md).
+[BRAIN.md](BRAIN.md) (D-041 to D-048, D-124 and D-125); threats and controls are in [SECURITY.md](SECURITY.md).
 
 > This document describes **hosted mode**: one request, from the diff, on the service. A second
 > way to run PR Buddy, in a repository's own CI with read-only tools over the checkout, is
@@ -172,12 +172,31 @@ Rules that hold for every adapter:
 - A reply that is not `2xx` becomes an error named after its status, such as `ProviderHttp429`.
   The body of an error reply is never read into the error: it can echo the prompt.
 - The request's abort signal and output-token limit are passed on.
-- Token usage is read when the service reports it.
+- Token usage is read when the service reports it. See "Token usage" below.
 - Credentials are read from the environment once, are redacted in logs, and are not part of any
   error.
 
 A setting that does not fit the chosen provider stops the service at start-up with a message that
 names the variable, like every other setting.
+
+### Token usage
+
+Every review returns `usage`: requests, requests without a count, and the tokens summed over the
+others (D-124). It is read from the reply's envelope, never from the model's text.
+
+| API                | Input tokens                                                               | Output tokens       |
+| ------------------ | -------------------------------------------------------------------------- | ------------------- |
+| Anthropic Messages | `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens` | `output_tokens`     |
+| Bedrock Converse   | `inputTokens` + `cacheReadInputTokens` + `cacheWriteInputTokens`           | `outputTokens`      |
+| Chat Completions   | `prompt_tokens`, of which cached tokens are a part                         | `completion_tokens` |
+
+PR Buddy asks no provider to cache, but some cache on their own. A missing cache field means no
+cached input. Usage in any other unexpected form is dropped and the reply is kept.
+
+The summary comment's notes give requests and tokens in one line, also when the review failed
+after a request. A provider that reports nothing is shown as having reported nothing. The hosted
+service shows no cost and has no setting for one: the person who pays for an installation's own
+key is not the operator (D-125).
 
 ### Bedrock
 

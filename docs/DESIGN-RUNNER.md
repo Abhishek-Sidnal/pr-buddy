@@ -1,7 +1,7 @@
 # Design: runner mode
 
 How PR Buddy can review a pull request with the whole repository in view, without ever holding
-a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117); threats and controls
+a customer's code. Decisions are in [BRAIN.md](BRAIN.md) (D-096 to D-117, D-124 and D-125); threats and controls
 in [SECURITY.md](SECURITY.md), section 6G.
 
 **Status on 2026-10-11: phase 1 is released in `v0.4.0`; phase 2 is built and has not passed its
@@ -372,7 +372,24 @@ in the phase that builds it.
 | Findings, and AI line comments         | phases 2c, 5  | The rest are counted, not published            |
 
 The ceiling is in tokens, which every provider reports, not in money, which depends on a price
-PR Buddy does not know.
+PR Buddy does not know (D-125).
+
+### 13.1 Reporting what a review used
+
+The comment's notes and the job summary give one line: requests, input tokens and output tokens,
+summed over the whole conversation, the closing request included. They are the provider's own
+numbers (D-124):
+
+- A review that stopped early, timed out or failed still reports what was counted until then.
+- A request with no count, such as one that failed, is counted as a request and named as missing
+  from the total. With no count at all the line says that none was reported, never zero.
+- `addUsage` adds two parts of a review together, so several passes (phase 3) give one line.
+
+A cost appears only when the workflow gives both `ai-input-price` and `ai-output-price`: plain
+decimal numbers, per million tokens, at most 100,000, with at most six decimals. It is called an
+estimate, names no currency, and prices cached input like any other. If either is missing or
+invalid, no cost is shown, the comment says so and the job summary names the input. It never
+decides whether a model is asked (D-109).
 
 ## 14. Providers
 

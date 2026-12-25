@@ -48,3 +48,8 @@ export const MAX_TOOL_RESULT_LENGTH = 50_000;
 /** A provider's identifier for a tool request, and a tool's name, as accepted from a reply. */
 export const MAX_TOOL_CALL_ID_LENGTH = 200;
 export const MAX_TOOL_NAME_LENGTH = 64;
+
+/** Prices are given for this many tokens. */
+export const TOKENS_PER_PRICE = 1_000_000;
+/** A higher price per million tokens is a mistake in the workflow, not a price. */
+export const MAX_PRICE_PER_MILLION = 100_000;

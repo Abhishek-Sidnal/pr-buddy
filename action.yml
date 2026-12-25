@@ -45,6 +45,14 @@ inputs:
   aws-session-token:
     description: For bedrock with temporary credentials; from a secret.
     required: false
+  ai-input-price:
+    description: >-
+      What a million input tokens of the model cost you, as a plain decimal number such as 2.50.
+      With ai-output-price, the review shows an estimated cost. PR Buddy knows no prices itself.
+    required: false
+  ai-output-price:
+    description: What a million output tokens cost you, in the same currency as ai-input-price.
+    required: false
 
 runs:
   using: docker
