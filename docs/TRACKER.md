@@ -20,7 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
-| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,662 tests (engine 718, AI reviewer 311, GitHub client 288, runner 268, evaluation 55, API 739, web 283) |
+| 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,713 tests (engine 718, AI reviewer 316, GitHub client 324, runner 277, evaluation 55, API 740, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,282 tests (engine 474, AI reviewer 254, GitHub client 287, runner 245, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,239 tests (engine 474, AI reviewer 246, GitHub client 284, runner 213, API 739, web 283) |
 | 2026-10-11 | `docker compose run --rm dev npm run check` | Passed: 2,204 tests (engine 474, AI reviewer 211, GitHub client 284, runner 213, API 739, web 283) |
@@ -288,6 +288,28 @@ Guide: [EVALUATION.md](EVALUATION.md). Decisions D-122 and D-123.
 
 Rules-only baseline: 3 of 27 problems found (with `hardcoded-secrets` and `workflow-risks` in place), 15 reports that match no known problem (14 of them
 `missing-test-changes`), and 2 of the 8 cases without a problem got a report.
+
+### Dependency advisories
+
+D-130 to D-132, awaiting the maintainer's review. Design: DESIGN-GITHUB.md, section 10A.
+
+| Task                                                                         | Status |
+| ---------------------------------------------------------------------------- | ------ |
+| GitHub's dependency comparison read within limits; a section of its own      | ✅     |
+| Runner mode: comment, job summary, `dependencies.enabled` at the base commit | ✅     |
+| **Hosted mode: needs the maintainer's decision**                             | ⬜     |
+
+Hosted mode would need the app to ask for **Contents: read**, which lets it read all code, and
+every installation would have to accept that. Nothing was added (D-132).
+
+| Not verified                                             | Why                                                                                          |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| **Any real request to the endpoint**                     | None was made. Tests use a fake `fetch` shaped after GitHub's documentation                  |
+| That a workflow's `contents: read` is enough             | Read from the example in GitHub's own action, and from the permission listed for app tokens  |
+| A pull request from a fork                               | The documentation says `403` "if used against a fork" and does not say which side it means   |
+| How the endpoint pages, and what it counts per page      | Not documented. That it pages is taken from the source of GitHub's own action                |
+| How long it takes for a large lockfile                   | Not documented; ten seconds is a guess                                                       |
+| Right after a push, whether GitHub's graph is up to date | Not looked into. GitHub's action has an option to wait for snapshots; PR Buddy does not wait |
 
 ## Milestone 6 — running it day to day
 

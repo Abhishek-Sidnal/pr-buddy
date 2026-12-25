@@ -216,6 +216,41 @@ secrets are never logged.
 A test against the real GitHub API needs a registered app and is a manual step described in
 [GITHUB_APP.md](GITHUB_APP.md).
 
+## 10A. Advisories about dependencies (runner mode)
+
+`RepositoryClient.compareDependencies(base, head)` asks GitHub's
+`GET /repos/{owner}/{repo}/dependency-graph/compare/{base}...{head}` which dependency versions
+differ and which of the new ones have a published advisory (D-130). Only runner mode calls it,
+because the app lacks the permission (D-132).
+
+What GitHub's documentation says, read on 2026-12-25:
+
+| Question            | Answer                                                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permission          | Repository permission "Contents: read", for a GitHub App's installation token. For a workflow, GitHub's own action asks for `contents: read` |
+| Public repositories | Available, with the dependency graph                                                                                                         |
+| Private ones        | `403` when GitHub Advanced Security is not enabled; the action's page also names GitHub Code Security                                        |
+| Forks               | `403` "if used against a fork". Not said: whether that covers a pull request that comes from one                                             |
+| Shape               | A list of changes, `added` or `removed`, each with its manifest, ecosystem, name, version and advisories. An upgrade is one of each          |
+| Pages               | Not documented. GitHub's own action follows pages, so PR Buddy does too                                                                      |
+| Size                | Not documented                                                                                                                               |
+
+| Limit                                    | Value                    | When it is reached                                  |
+| ---------------------------------------- | ------------------------ | --------------------------------------------------- |
+| Time, all pages together                 | 10 seconds, no retry     | The check failed; what earlier pages said is kept   |
+| Bytes, all pages together                | 5 MiB                    | The same                                            |
+| Pages; changes; advisories of one change | 20; 3,000; 100           | The rest are not looked at, and the comment says so |
+| Advisories listed                        | 20, in 10,000 characters | The rest are counted                                |
+
+- Each change is parsed by itself. One that does not fit the schema is dropped, and the comment
+  says that not every change could be checked.
+- The next page is asked for by number. Its address in the reply is never followed.
+- An identifier must have the documented form `GHSA-xxxx-xxxx-xxxx`; the link is built from it.
+- A severity GitHub does not document is shown as "not stated".
+- Room for the section is set aside before the rules' findings are added, so that a pull request
+  with many findings cannot push it out of the comment.
+- An advisory published after a commit was reviewed is not seen until the next push.
+
 ## 11. Comments on lines
 
 A finding that has a verified file and line is posted twice: in the summary comment, which lists

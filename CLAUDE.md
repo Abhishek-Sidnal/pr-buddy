@@ -125,7 +125,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-129; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1, 2 and 3a are built; phases 2 and 3a have not been tried with a real model). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-132; D-096 onward are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1, 2 and 3a are built; phases 2 and 3a have not been tried with a real model). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -180,6 +180,9 @@ relevant entry before changing one.
 - In the Action: never `pull_request_target`; nothing from a pull request is executed; a gate on
   cost never stops the rules (D-109); only comments with PR Buddy's marker written by the
   workflow's own identity are changed (D-102).
+- Advisories about dependencies come from GitHub alone, are labelled as GitHub's, and never carry
+  an advisory's own text or address (D-130). The check never fails a review (D-131) and runs in
+  runner mode only: the app has no permission for it, and must not gain one unasked (D-132).
 - The runner's tools (`apps/runner/src/tools`) only read, and only inside the checkout. Every
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing
   under `.git`, nothing `isNeverSentPath` names (D-113, D-115). A line is recorded as read only

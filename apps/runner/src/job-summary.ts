@@ -6,11 +6,12 @@ import {
   type ToolLoopStop,
   type ToolReview,
 } from "@pr-buddy/ai-reviewer";
-import { escapeMarkdown, inlineCode } from "@pr-buddy/github-client";
+import { escapeMarkdown, inlineCode, renderAdvisorySection } from "@pr-buddy/github-client";
 import type { ReviewFinding } from "@pr-buddy/review-engine";
 import type { AiOutcome, AiSkipReason } from "./ai-step.js";
 import { usageTextOf } from "./ai-usage.js";
 import { deepReviewNotes, isDeepReview } from "./deep-review-text.js";
+import type { DependencyOutcome } from "./dependency-step.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
@@ -156,6 +157,32 @@ function describeAi(ai: AiOutcome): string[] {
   ];
 }
 
+/** What GitHub said about new dependency versions, in sections of Markdown. */
+function describeDependencies(outcome: DependencyOutcome): string[] {
+  switch (outcome.kind) {
+    case "disabled":
+      return [
+        `Dependencies were not checked against GitHub's advisories: ${inlineCode(CONFIGURATION_PATH)} on the base branch switches that off.`,
+      ];
+    case "failed": {
+      const answer =
+        outcome.httpStatus === undefined ? "" : `GitHub answered ${outcome.httpStatus}, `;
+      return [
+        `Dependencies could not be checked against GitHub's advisories (${answer}${inlineCode(outcome.errorName)}). GitHub offers this for public repositories, and for private ones with GitHub Code Security or Advanced Security, when the dependency graph is on. To stop asking, set ${inlineCode('"dependencies": { "enabled": false }')} on the base branch.`,
+      ];
+    }
+    case "checked":
+      return [
+        outcome.advisories.length === 0
+          ? "GitHub's advisory data lists nothing for the dependency versions this pull request adds or changes to."
+          : renderAdvisorySection(outcome.advisories),
+        ...(outcome.isIncomplete
+          ? ["Not every dependency change could be checked against GitHub's advisories."]
+          : []),
+      ];
+  }
+}
+
 function describeRepush(repush: RepushSize): string | undefined {
   switch (repush.kind) {
     case "first-review":
@@ -266,6 +293,9 @@ export function renderJobSummary(outcome: RunOutcome): string {
         if (shown.length < result.findings.length) {
           lines.push("", `${plural(result.findings.length - shown.length, "more finding")}.`);
         }
+      }
+      for (const section of describeDependencies(outcome.dependencies)) {
+        lines.push("", section);
       }
       for (const line of describeAi(outcome.ai)) {
         lines.push("", line);

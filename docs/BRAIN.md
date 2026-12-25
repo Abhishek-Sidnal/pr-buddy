@@ -1245,6 +1245,48 @@ judged without a real model.
 the base commit from a fixed list of names, bounded, passed as data beside the diff, and a trial
 against a real model with hostile guidance files.
 
+### D-130 — Advisories come from GitHub alone, and are GitHub's statement
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** To say that a pull request adds a dependency version with a published advisory,
+PR Buddy asks GitHub's dependency review endpoint about the base and head commits. No other
+service is asked. The answer is not a rule finding: it has its own section, is attributed to
+GitHub, is not counted among the findings, is not hidden by `report` thresholds and is not
+stored. Published are the package's ecosystem, name and version, the manifest's path, the
+severity and the advisory's identifier, with a link built from that identifier after its shape
+is checked. The advisory's own summary and address are dropped when the reply is parsed.
+**Why.** The names of a private repository's packages are private, and GitHub has them already.
+The engine is pure and cannot ask. A rule's finding is PR Buddy's own claim with evidence it
+verified; this is someone else's, so it must read as such, as AI suggestions do. An advisory's
+text is written by third parties and its place is the advisory's page.
+**Rejected.** An advisory database of our own or a public API such as OSV: the first goes stale,
+the second learns package names. Mapping GitHub's severities to the engine's, so that thresholds
+apply: possible later, but a security statement hidden by a setting written for style rules
+would surprise.
+
+### D-131 — The dependency check is on by default and never holds up a review
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** `"dependencies": { "enabled": false }`, read at the base commit, switches the check
+off. Without it, and with an invalid file, the check is on. It is one try within ten seconds. When
+GitHub refuses, is slow or answers something unusable, the review is published as usual with one
+fixed note; the job summary adds the error's name and HTTP status, never its text.
+**Why.** Unlike AI review, it costs nothing and sends nothing to anyone new, so there is nothing
+to consent to, and a warning that must be asked for is missed by those who need it. Silence after
+a failed check would read as "nothing found".
+**Cost.** A private repository without GitHub's paid security features gets the note on every
+comment until it switches the check off. The note alone never causes a comment.
+
+### D-132 — Hosted mode does not check dependencies
+
+**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Decision.** Only runner mode asks. The hosted service accepts the `dependencies` section, so that
+one file is valid for both, and does nothing with it.
+**Why.** GitHub lists the endpoint under the repository permission **Contents: read**. A workflow
+already has it. The GitHub App does not: it asks for a single file (D-028), and Contents would let
+it read all code of every installation, each of which would have to accept the change.
+**Open.** Whether that is worth it is the maintainer's decision; it is in the tracker.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

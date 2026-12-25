@@ -95,6 +95,19 @@ GitHub Action in the repository's own CI does, and the service then leaves the r
 setting is read at the pull request's base commit, and a file that is invalid anywhere means
 `hosted`.
 
+### Dependency advisories
+
+```json
+{
+  "dependencies": { "enabled": false }
+}
+```
+
+On by default, and **in runner mode only**: the hosted service accepts the setting and does not
+check. PR Buddy asks GitHub which dependency versions the pull request adds or changes to have a
+published advisory, and lists them in their own section. This is not a rule: `rules` and
+`report` do not apply to it. What it needs and shows: [RUNNER.md](RUNNER.md), section 10.
+
 ### Glob patterns
 
 Options that select files take glob patterns matched against the path from the repository root,

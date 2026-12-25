@@ -361,6 +361,22 @@ reading, one that answers nonsense, and a budget that runs out midway. All with 
 | R21 | Several conversations multiply the cost of a review                                    | One budget for all passes, shared in code; the shape follows from the change's size by fixed thresholds, with no setting a pull request could touch (D-126, D-127)                                                                                                                                                           |
 | R22 | A repository's guidance file becomes an instruction                                    | No pass is told to follow or enforce one; a conventions specialist is left out until that can be made safe (D-129)                                                                                                                                                                                                           |
 
+### The dependency check
+
+D-130 to D-132. Built, tested with a fake `fetch`; no request was made to the real endpoint.
+
+| #   | Threat                                                                      | Control                                                                                                                                                                |
+| --- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R23 | Third-party or contributor text from GitHub's reply reaches the comment     | An advisory's summary and address are dropped at parsing; the link is built from a checked identifier; severity is one of fixed words; names and paths are inline code |
+| R24 | A contributor switches the check off for their own pull request             | The setting is read at the base commit, and an invalid file leaves the check on                                                                                        |
+| R25 | The names of a private repository's packages leave GitHub                   | Only GitHub is asked, with commit IDs alone; names are never logged; the comment and job summary are as visible as the repository's own pull requests and runs         |
+| R26 | A huge or slow reply, or a manifest of thousands, blocks or floods a review | One time limit, no retry, limits on bytes, pages, changes and listed advisories; the section's length is bounded for any names                                         |
+| R27 | A failed check is taken for a clean one                                     | A failed or partial check is stated in a fixed note; GitHub's error text is never quoted                                                                               |
+
+**Known limits.** GitHub's data is taken as it is: an ecosystem or manifest its dependency graph
+does not read is not reported, and nothing marks that. A listed version is affected; whether the
+project uses the affected part is not known.
+
 ## 8. What PR Buddy does not claim
 
 PR Buddy holds no security certification. It is not a replacement for dedicated secret scanning,

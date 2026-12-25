@@ -41,6 +41,18 @@ describe("a repository's configuration", () => {
     expect(configuration).toMatchObject({ mode: "runner", isAiEnabled: true, issues: [] });
   });
 
+  it.each<[string, unknown, boolean]>([
+    ["no section", {}, true],
+    ["an empty section", { dependencies: {} }, true],
+    ["on, said out loud", { dependencies: { enabled: true } }, true],
+    ["off", { dependencies: { enabled: false } }, false],
+  ])("checks dependencies unless told not to: %s", (_name, config, isDependencyCheckEnabled) => {
+    expect(parseRepositoryConfiguration(found(config))).toMatchObject({
+      isDependencyCheckEnabled,
+      issues: [],
+    });
+  });
+
   it("uses the engine the file configures", async () => {
     const configuration = parseRepositoryConfiguration(
       found({ review: { mode: "runner" }, rules: { "pr-description": { enabled: false } } }),
@@ -80,6 +92,11 @@ describe("a configuration that is wrong in any part", () => {
       /^ai\.enabled: /,
     ],
     [
+      "is valid about the mode and wrong about dependencies",
+      found({ review: { mode: "runner" }, dependencies: { enabled: "no" } }),
+      /^dependencies\.enabled: /,
+    ],
+    [
       "is valid about the mode and wrong about a rule",
       found({ review: { mode: "runner" }, rules: { "no-such-rule": {} } }),
       /no-such-rule/,
@@ -94,6 +111,7 @@ describe("a configuration that is wrong in any part", () => {
 
     expect(configuration.mode).toBe("hosted");
     expect(configuration.isAiEnabled).toBe(false);
+    expect(configuration.isDependencyCheckEnabled).toBe(true);
     expect(configuration.issues.length).toBeGreaterThan(0);
     expect(configuration.issues.some((text) => issue.test(text))).toBe(true);
   });

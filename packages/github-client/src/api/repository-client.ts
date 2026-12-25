@@ -1,3 +1,5 @@
+import type { DependencyComparison } from "./dependency-review.js";
+
 /** Identifies one repository as seen by one installation of the app. */
 export interface RepositoryTarget {
   readonly installationId: number;
@@ -99,6 +101,12 @@ export interface RepositoryClient {
    * the older commit, or when the list is too long to be complete.
    */
   compareCommits(baseSha: string, headSha: string): Promise<readonly FileChange[] | undefined>;
+  /**
+   * Asks GitHub which dependency versions that are new at `headSha` have a published advisory.
+   * Needs read access to the repository's contents, which the GitHub App does not have: only
+   * runner mode calls it (D-132). Rejects when GitHub gives no usable answer.
+   */
+  compareDependencies(baseSha: string, headSha: string): Promise<DependencyComparison>;
   createComment(pullRequestNumber: number, body: string): Promise<void>;
   updateComment(commentId: number, body: string): Promise<void>;
   /** Lists the comments this app has placed on lines of the pull request. */

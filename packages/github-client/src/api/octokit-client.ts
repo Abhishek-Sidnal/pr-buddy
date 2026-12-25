@@ -1,5 +1,6 @@
 import { createAppAuth } from "@octokit/auth-app";
 import { Octokit } from "@octokit/rest";
+import { compareDependencies } from "./dependency-review.js";
 import type {
   FileLookup,
   PullRequestFile,
@@ -222,6 +223,10 @@ function createRepositoryClient(
         deletions: file.deletions,
       }));
     },
+
+    compareDependencies: (baseSha, headSha) =>
+      // Not retried: the check is an extra, and waiting for it would hold up the review.
+      compareDependencies(octokit, { owner, repo, baseSha, headSha }),
 
     async createComment(pullRequestNumber, body) {
       await call(() =>
