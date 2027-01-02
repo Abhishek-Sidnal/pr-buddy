@@ -138,13 +138,14 @@ Not tried: Bedrock and OpenAI itself in runner mode; `azure` through a workflow,
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
 | 3a    | Two specialists and a lead for larger changes                   | 🚧     |
 | 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
-| 4     | Optional reporting to a service; then usage views               | ⬜     |
+| 4     | Optional reporting to a service; then usage views               | 🚧     |
 | 5     | AI line comments, off by default                                | 🚧     |
 | 6     | Optional notifications; a measure of findings acted on          | ⬜     |
 
 A phase starts only when the one before it has passed its gate (DESIGN-RUNNER.md, section 18).
 Recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), phases 3a and 3b
-with the whole of phase 2's gate open (D-126, D-133), and phase 5 before phase 4 (D-140).
+with the whole of phase 2's gate open (D-126, D-133), phase 5 before phase 4 (D-140), and phase 4
+with parts of the gates of phases 2, 3 and 5 open (D-157).
 
 ### Phase 0 — design and security baseline
 
@@ -338,6 +339,21 @@ re-reviews seen on real pull requests, is open.**
 | How often a real model reports one problem a line apart | Only the exact line counts as the same place, so such a repeat is shown twice                                                  |
 | Whether a real model's second look is right             | The tests show what code does with its decisions                                                                               |
 | The limits of 20 suggestions, 10 pushes, 16,000 chars   | Judgements                                                                                                                     |
+
+### Phase 4 — reporting to a service, and usage views
+
+Started on 2027-01-02 on the maintainer's instruction (D-157). Decisions D-157 to D-164; design in
+DESIGN-RUNNER.md, section 16; threats R44 to R50. Four changes, each reviewable on its own.
+
+| Change | Delivers                                                                                        | Status |
+| ------ | ----------------------------------------------------------------------------------------------- | ------ |
+| 4a     | The design, the decisions, the threats                                                          | ✅     |
+| 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch | ⬜     |
+| 4c     | The Action: the input, the identity token, the report, the job summary                          | ⬜     |
+| 4d     | Usage: requests in storage, `GET /api/usage`, the Usage page, runner reviews marked as such     | ⬜     |
+
+Gate: the endpoint tested for forged, replayed and cross-tenant reports. Not possible at present:
+a report from a real run to a real service, because no service is running.
 
 ### Phase 5 — AI line comments
 

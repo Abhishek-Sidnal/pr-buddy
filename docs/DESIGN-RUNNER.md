@@ -731,20 +731,156 @@ An AI problem never fails a review whose rules ran, as in hosted mode (D-048).
 
 ## 16. Reporting to a PR Buddy service (phase 4, optional)
 
-Not started until phases 1 to 3 have passed their gates and the Action has shown useful results
-on real pull requests (D-106). It stays optional: with no service address configured, nothing
-changes for the runner.
+Started on the maintainer's instruction of 2027-01-02, while parts of the gates of phases 2, 3 and
+5 are open (D-157). It is optional three times over: the operator of a service switches the
+endpoint on, an owner of an installation turns reporting on for it, and a repository's workflow
+gives the service's address. Where any of the three is missing, nothing is sent or nothing is
+stored, and a review is the same as before.
 
-- The run obtains GitHub's signed identity token for the service. The service verifies its
-  signature, issuer and audience, and takes the repository and the run from its claims (D-103).
-- A record is accepted only for a repository of a known installation that has turned reporting
-  on.
-- What is sent: identifiers, validated findings, counts, timings and token use. Never files,
-  diffs, titles, descriptions, tool output or the conversation with the model.
-- The endpoint validates everything, limits size and rate, and keeps tenants apart as the rest
-  of the service does.
+### 16.1 The path of one report
 
-Usage views in the dashboard come only after the endpoint itself has been tested.
+1. The workflow gives the Action the input `report-url`, the address of a PR Buddy service, and
+   the job has the permission `id-token: write`.
+2. The run reviews as always. After the summary comment and the line comments, and only for a run
+   that reviewed and could write its comment, it asks GitHub for an identity token whose audience
+   is that address.
+3. It sends one `POST <report-url>/runner/reports`, with the token as a bearer credential and the
+   report as JSON.
+4. The service verifies the token, finds the repository's installation, checks that reporting is
+   on for it, validates the report and stores it as a review whose source is `runner`.
+5. The job summary says in one fixed sentence what became of the report.
+
+A report never changes the outcome of a run. It is tried once, with a time limit of 10 seconds;
+the answer's status is read and its body is not; a redirect is refused, so that the token goes to
+no other address (D-163).
+
+### 16.2 The identity token (D-103, D-158)
+
+GitHub signs a short-lived token for a job that asks for one. The service accepts it only when
+all of this holds, and answers `401` without saying which check failed:
+
+| Check     | Rule                                                                                       |
+| --------- | ------------------------------------------------------------------------------------------ |
+| Form      | Three parts; header and claims are JSON objects; at most 8 KB                              |
+| Algorithm | `RS256`, and no other value                                                                |
+| Key       | The header's `kid` names an RSA signing key in GitHub's published key set                  |
+| Signature | Valid for that key over the first two parts as they were sent                              |
+| Issuer    | Exactly `https://token.actions.githubusercontent.com`                                      |
+| Audience  | Exactly the service's own public address (`PUBLIC_URL`), as one string                     |
+| Time      | Not expired; not used before `nbf`; issued at most 15 minutes ago; 60 seconds of tolerance |
+| Event     | `event_name` is `pull_request`, and `ref` is `refs/pull/<number>/merge`                    |
+| Claims    | `repository_id`, `repository`, `repository_owner`, `run_id` and `run_attempt` are present  |
+
+The key set is read from `https://token.actions.githubusercontent.com/.well-known/jwks`, a fixed
+address, with a time limit and a size limit. It is kept for an hour. A `kid` that is not in it
+causes one new read, and at most one such read a minute, so tokens with invented key names cannot
+make the service send requests. The verification is PR Buddy's own code over Node's `crypto`
+(D-158). GitHub Enterprise Server, which has its own issuer, is not supported.
+
+### 16.3 What the token says, and what the report says
+
+| Taken from the token only                    | Taken from the report                                   |
+| -------------------------------------------- | ------------------------------------------------------- |
+| The repository: its ID, owner and name       | The head and base commit that were reviewed             |
+| The pull request's number, from `ref`        | When the run started and ended                          |
+| The run and its attempt                      | The rules' results and findings, counts, the AI figures |
+| That the event was `pull_request`, not a tag | What was done with the summary comment                  |
+
+A report cannot name a repository, a pull request or a run: the schema has no field for them. So
+a run can only ever write into the history of its own repository (D-159). What it says there is
+the statement of that repository's workflow about its own pull request. The service cannot check
+a finding, and does not pretend to: a stored report is shown as reported by a runner.
+
+### 16.4 The report
+
+One JSON document, checked by one schema that the Action and the service share
+(`runnerReportSchema` in `packages/github-client`). Unknown fields make it invalid.
+
+| Field                                   | Content                                                                                   |
+| --------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `version`                               | `1`                                                                                       |
+| `headSha`, `baseSha`                    | 40 hexadecimal characters each                                                            |
+| `startedAt`, `completedAt`              | Times of the run; the end not before the start, both in the day before the report arrives |
+| `comment`                               | `created`, `updated` or `none`                                                            |
+| `skippedFileCount`, `omittedPatchCount` | Counts                                                                                    |
+| `suppressedFindingCount`                | Count                                                                                     |
+| `findings`                              | The rules' findings, each valid by the engine's own schema; at most the engine's          |
+| `rules`                                 | For each rule: ID, version, status, number of findings, duration                          |
+| `ai`, when a model was asked            | Provider, model, status, why it failed, the error's name, counts, requests, tokens        |
+
+It holds what the service stores for a hosted review, plus the number of requests to the model.
+It never holds a file's content, a diff, a title, a description, a tool's output, the
+conversation with a model or an AI suggestion's text: AI suggestions are counted, as they are in
+hosted mode (D-046, D-162). A rule's finding names a file and a line, as it does in hosted mode.
+
+### 16.5 Who may report (D-160)
+
+- **The operator.** The endpoint exists only when `RUNNER_REPORTS` is `on` and the dashboard is
+  configured, which gives it a database and a public address. Otherwise the path answers `404`.
+- **The installation.** Reporting is off for every installation until one of its owners turns it
+  on in the dashboard. That is the second thing the dashboard can change, with the same checks
+  as the first (D-072, D-075), and each change is written to the audit table.
+- **The repository.** Its ID must belong to a repository the service knows, under that
+  installation, with the owner and name the token gives. The service knows a repository from
+  the first pull request event it received for it, which means the app is installed on it.
+
+A report that fails any of these is answered `404`, like any row a caller may not see (D-054).
+
+### 16.6 A report is stored once (D-161)
+
+The repository, the run and its attempt are unique among stored reports. A second report for the
+same attempt is answered `409` and changes nothing, so a token and a report that were copied
+cannot be sent again, and neither can a second report under a token that is still valid.
+
+### 16.7 Answers and limits
+
+| Answer | When                                                                           |
+| ------ | ------------------------------------------------------------------------------ |
+| `201`  | Stored                                                                         |
+| `401`  | No token, or one that fails a check of 16.2                                    |
+| `404`  | Reporting is off, or the repository is not known under an installation with it |
+| `409`  | This run attempt has reported already                                          |
+| `413`  | The body is larger than 256 KB                                                 |
+| `415`  | The body is not JSON                                                           |
+| `422`  | The report is not valid                                                        |
+| `429`  | Too many requests from one address: 60 a minute                                |
+
+No answer has a body that says more than its status. The service logs the repository's ID, the
+run and the outcome, and never the token, a finding or a file name. Stored reports are deleted
+with their installation (D-069) and after the retention period (D-068), like hosted reviews.
+
+### 16.8 In the Action
+
+| Situation                                              | What the run does, and says in the job summary           |
+| ------------------------------------------------------ | -------------------------------------------------------- |
+| No `report-url`                                        | Nothing, and says nothing                                |
+| `report-url` is not an `https` address without a path  | Reviews; says that the input is not valid                |
+| The job may not ask for an identity token              | Reviews; says that `id-token: write` is missing          |
+| The run did not review, or could not write its comment | Does not report                                          |
+| The service answered `201`                             | Says that the review was reported                        |
+| The service answered `404`                             | Says that reporting is not turned on for this repository |
+| Any other answer, no answer in time, or a redirect     | Says that the report was not accepted, and the status    |
+
+A pull request from a fork gets no identity token from GitHub and is not reported. The token is
+never printed and is registered with the runner as a value to mask.
+
+### 16.9 Usage views (D-164)
+
+They follow the endpoint, in a change of their own.
+
+- `ai_reviews` gains the number of requests and of requests without a token count, for both
+  modes (the next step of D-124).
+- `GET /api/usage` answers, for the installations of the session and the last 30 days: reviews,
+  AI reviews, requests, input and output tokens, as totals, by day, by repository and by model,
+  each split by source.
+- A page "Usage" shows them. It shows tokens, not money: the service holds no price list, and a
+  number it cannot back is not shown (D-058).
+- A review that a runner reported is marked as such in every list and on its own page.
+
+### 16.10 Not in this phase
+
+A report of a run that did not review; AI suggestions' text; anything sent from the service to a
+runner; a stored key reaching a runner (D-104); GitHub Enterprise Server.
 
 ## 17. Notifications and measuring outcomes (phase 6, optional)
 
@@ -768,8 +904,8 @@ own, with its tests, and with the tracker updated in the same change.
 | 5     | AI line comments, off by default                                        | No duplicate notification across re-runs on a real pull request                                                                                                                                                     |
 | 6     | Optional notifications; a measure of findings acted on                  | To be defined when it is designed                                                                                                                                                                                   |
 
-Four starts are recorded exceptions to the rule above: phase 2 (D-111), phase 3a (D-126), phase 3b
-(D-133) and phase 5 (D-140), which was also built before phase 4. Phase 5's gate is open: no line
+Five starts are recorded exceptions to the rule above: phase 2 (D-111), phase 3a (D-126), phase 3b
+(D-133), phase 5 (D-140), which was also built before phase 4, and phase 4 itself (D-157). Phase 5's gate is open: no line
 comment has been seen on a real pull request. "Not a problem" (section 11.3) was in no phase; it was added on
 the maintainer's instruction of 2026-12-25 and meets no gate (D-144). Phase 3 is built and tested with a scripted model; its gate, both shapes and re-reviews
 seen on real pull requests, is open. So is phase 2's: a real request to a provider, which now covers
