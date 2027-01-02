@@ -95,6 +95,14 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
 
       <SplitSection id="stored-heading" title="What is stored">
         <DataHandling />
+        <p>
+          A repository can run PR Buddy in its own CI and report the result. Where this service
+          accepts such reports, an owner has allowed them for the account and the repository&apos;s
+          workflow sends them, each report is stored like a review made here: repository name, pull
+          request number, commit IDs, the run&apos;s number, the fixed rules&apos; findings with
+          file paths, counts, timings, and the AI model&apos;s name with its request and token
+          counts. A report never contains the text of AI suggestions, files or diffs.
+        </p>
       </SplitSection>
 
       <SplitSection id="kept-heading" title="How long it is kept">
@@ -104,7 +112,7 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           </li>
           <li>
             Uninstalling the app from an account deletes that account&apos;s review history, its
-            stored AI key and its members&apos; sessions.
+            settings, stored AI key and its members&apos; sessions.
           </li>
           <li>Removing a repository from the app deletes that repository&apos;s history.</li>
           <li>A session ends after eight hours, or when you sign out.</li>

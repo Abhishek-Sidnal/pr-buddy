@@ -223,6 +223,36 @@ describe("loadConfig for the dashboard", () => {
     );
   });
 
+  it("takes reports from runs only when it is told to", () => {
+    const accepts = (value?: string): boolean | undefined =>
+      loadConfig(
+        environment({ ...DASHBOARD, ...(value === undefined ? {} : { RUNNER_REPORTS: value }) }),
+      ).dashboard?.acceptsRunnerReports;
+
+    expect(accepts()).toBe(false);
+    expect(accepts("off")).toBe(false);
+    expect(accepts("on")).toBe(true);
+  });
+
+  it.each(["", "true", "ON", "1"])("refuses RUNNER_REPORTS set to %j", (value) => {
+    const issues = issuesOf({ ...DASHBOARD, RUNNER_REPORTS: value });
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatch(/^RUNNER_REPORTS: /);
+  });
+
+  it("does not take reports without the dashboard", () => {
+    const expected = [
+      "RUNNER_REPORTS: needs the dashboard, which GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, PUBLIC_URL turn on",
+    ];
+
+    expect(issuesOf({ RUNNER_REPORTS: "on" })).toEqual(expected);
+    expect(issuesOf({ RUNNER_REPORTS: "on", DATABASE_URL: DASHBOARD.DATABASE_URL })).toEqual(
+      expected,
+    );
+    expect(loadConfig(environment({ RUNNER_REPORTS: "off" }))).not.toHaveProperty("dashboard");
+  });
+
   it("has no operators unless they are listed", () => {
     expect(loadConfig(environment(DASHBOARD)).dashboard?.operatorUserIds).toEqual([]);
   });
@@ -360,6 +390,7 @@ describe("loadConfig for the dashboard", () => {
       clientId: "Iv1.abcdef",
       clientSecret: "CLIENT-SECRET-CANARY",
       publicUrl: "https://buddy.example",
+      acceptsRunnerReports: false,
       operator: { name: null, contact: null, privacyUrl: null, termsUrl: null },
       operatorUserIds: [],
     });

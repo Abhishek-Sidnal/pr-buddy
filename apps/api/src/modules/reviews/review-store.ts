@@ -2,6 +2,9 @@ import type { PublishAction } from "@pr-buddy/github-client";
 import type { AiFailureReason, AiReviewStatus } from "@pr-buddy/ai-reviewer";
 import type { ReviewResult } from "@pr-buddy/review-engine";
 
+/** Who made a review: this service, or a run in a repository's own CI that reported it. */
+export type ReviewSource = "hosted" | "runner";
+
 export type SkipReason = "closed" | "draft" | "stale" | "runner";
 
 /**
@@ -12,16 +15,19 @@ export interface AiReviewRecord {
   readonly provider: string;
   readonly model: string;
   readonly status: AiReviewStatus;
-  readonly failureReason?: AiFailureReason;
+  readonly failureReason?: AiFailureReason | undefined;
   /** The name of the provider's error, never its message. */
-  readonly errorName?: string;
+  readonly errorName?: string | undefined;
   readonly findingCount: number;
   readonly suppressedFindingCount: number;
   readonly rejectedFindingCount: number;
   readonly sentFileCount: number;
   readonly omittedFileCount: number;
-  readonly inputTokens?: number;
-  readonly outputTokens?: number;
+  /** Requests to the model, and those without a token count. Filled for reported reviews only. */
+  readonly requestCount?: number;
+  readonly unreportedRequestCount?: number;
+  readonly inputTokens?: number | undefined;
+  readonly outputTokens?: number | undefined;
   readonly durationMs: number;
 }
 
@@ -32,7 +38,7 @@ export type RecordedOutcome =
       readonly skippedFileCount: number;
       readonly omittedPatchCount: number;
       /** Findings and rule executions. Titles, bodies and patches are not part of it. */
-      readonly result: ReviewResult;
+      readonly result: Pick<ReviewResult, "findings" | "rules" | "suppressedFindingCount">;
       /** Present when an AI model was asked. */
       readonly aiReview?: AiReviewRecord;
     }

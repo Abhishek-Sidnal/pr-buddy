@@ -29,24 +29,33 @@ only wants comments on pull requests needs nothing more than the three GitHub se
 ```
 repositories ──< reviews ──< findings
                     ├──────< rule_executions
-                    └─────── ai_reviews (at most one)
+                    ├─────── ai_reviews (at most one)
+                    └─────── runner_reports (at most one)
 
 webhook_deliveries
 schema_migrations
 ```
 
-| Table                  | One row per                             | Key columns                                                                        |
-| ---------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `repositories`         | GitHub repository PR Buddy has seen     | `id` (GitHub's), `installation_id`, `owner`, `name`                                |
-| `reviews`              | review attempt                          | `repository_id`, `pull_request_number`, `head_sha`, `status`, timings, counts      |
-| `findings`             | finding of a completed review           | `review_id`, `rule_id`, `severity`, `confidence`, `message`, `evidence`            |
-| `rule_executions`      | rule in a completed review              | `review_id`, `rule_id`, `rule_version`, `status`                                   |
-| `ai_reviews`           | review in which a model was asked       | `review_id`, `provider`, `model`, `status`, counts, token usage, duration          |
-| `webhook_deliveries`   | delivery accepted in the last day       | `delivery_id`, `received_at`                                                       |
-| `sessions`             | signed-in browser, for 8 hours          | `token_hash`, `user_id`, `login`, `installation_ids`, `expires_at`                 |
-| `installation_ai_keys` | installation that stored its own AI key | `installation_id`, `provider`, `model`, `resource`, encrypted key, last four chars |
-| `audit_events`         | change to an AI key                     | `installation_id`, `user_id`, `action`, `occurred_at`                              |
-| `schema_migrations`    | applied migration                       | `name`, `checksum`                                                                 |
+| Table                   | One row per                             | Key columns                                                                        |
+| ----------------------- | --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `repositories`          | GitHub repository PR Buddy has seen     | `id` (GitHub's), `installation_id`, `owner`, `name`                                |
+| `reviews`               | review attempt                          | `repository_id`, `pull_request_number`, `head_sha`, `status`, timings, counts      |
+| `findings`              | finding of a completed review           | `review_id`, `rule_id`, `severity`, `confidence`, `message`, `evidence`            |
+| `rule_executions`       | rule in a completed review              | `review_id`, `rule_id`, `rule_version`, `status`                                   |
+| `ai_reviews`            | review in which a model was asked       | `review_id`, `provider`, `model`, `status`, counts, token usage, duration          |
+| `runner_reports`        | review that a run reported              | `review_id`, and unique together: `repository_id`, `run_id`, `run_attempt`         |
+| `webhook_deliveries`    | delivery accepted in the last day       | `delivery_id`, `received_at`                                                       |
+| `sessions`              | signed-in browser, for 8 hours          | `token_hash`, `user_id`, `login`, `installation_ids`, `expires_at`                 |
+| `installation_ai_keys`  | installation that stored its own AI key | `installation_id`, `provider`, `model`, `resource`, encrypted key, last four chars |
+| `installation_settings` | installation with changed settings      | `installation_id`, `runner_reports` (off unless a row says on), `updated_at`       |
+| `audit_events`          | change to an AI key or a setting        | `installation_id`, `user_id`, `action`, `occurred_at`                              |
+| `schema_migrations`     | applied migration                       | `name`, `checksum`                                                                 |
+
+`reviews.source` is `hosted` for a review this service made and `runner` for one that a repository's
+own CI reported ([DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16). Both have the same rows in the
+same tables (D-162), so one filter by installation, one retention and one deletion cover both.
+`ai_reviews.request_count` and `unreported_request_count` are filled for reported reviews only so
+far; they are empty for hosted ones.
 
 `reviews.suppressed_finding_count` records how many findings a repository's reporting thresholds
 hid from that review.
@@ -65,6 +74,7 @@ chain is what later lets a query be limited to the installations a signed-in use
 | Pull request number, base and head commit IDs                  | Patches and file contents            |
 | Findings: rule, severity, message, evidence, file path, line   | Rule error messages                  |
 | Counts, timings, the comment action taken                      | Tokens, secrets, webhook bodies      |
+| For a reported review: the run's ID and attempt                | The identity token and the report    |
 | AI review: provider, model, status, counts, token usage        | The text of AI suggestions           |
 | An installation's AI key, encrypted under a key held elsewhere | Any AI key in clear                  |
 
@@ -199,6 +209,8 @@ verified like every webhook and carry only IDs (D-069).
 | `installation` `suspend`                        | Ended                               | Kept                              |
 | `installation_repositories` `removed`           | Ended                               | Deleted, for those repositories   |
 | Anything else, including `created`, `unsuspend` | Untouched                           | Untouched                         |
+
+Uninstalling also deletes the installation's AI key and its settings; removing one repository does not.
 
 A person whose session is ended signs in again and sees whatever GitHub lists for them then.
 Losing access in a way GitHub does not announce to the app, such as leaving an organisation,

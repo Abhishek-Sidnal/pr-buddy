@@ -37,12 +37,15 @@ import { deleteExpiredData } from "./modules/reviews/retention.js";
 import { createReviewQueue } from "./modules/reviews/review-queue.js";
 import { createDiscardingReviewStore, type ReviewStore } from "./modules/reviews/review-store.js";
 import { createReviewService } from "./modules/reviews/review.service.js";
+import { createGitHubKeySource } from "./modules/runner-reports/key-source.js";
+import { createPostgresRunnerReportStore } from "./modules/runner-reports/runner-report-store.js";
 
 /** How long running reviews are given to finish after a shutdown signal. */
 const SHUTDOWN_GRACE_MS = 25_000;
 /** Requests allowed per minute from one client address. */
 const AUTH_RATE_LIMIT = 30;
 const API_RATE_LIMIT = 300;
+const RUNNER_REPORT_RATE_LIMIT = 60;
 /** The built web application, next to the API in the image: apps/web/dist. */
 const WEB_ROOT = fileURLToPath(new URL("../../web/dist", import.meta.url));
 /** How often data past its keeping time is deleted. */
@@ -144,6 +147,9 @@ function buildDashboard(): DashboardDependencies | undefined {
       "The operator view is on for the listed GitHub users",
     );
   }
+  if (config.dashboard.acceptsRunnerReports) {
+    logger.info({}, "Runs in runner mode may report, for installations whose owner allows it");
+  }
   return {
     authClient: createUserAuthClient({
       clientId: config.dashboard.clientId,
@@ -167,6 +173,15 @@ function buildDashboard(): DashboardDependencies | undefined {
     authRateLimit: AUTH_RATE_LIMIT,
     apiRateLimit: API_RATE_LIMIT,
     ...(aiKeyStore === undefined ? {} : { aiKeys: { aiKeyStore } }),
+    ...(config.dashboard.acceptsRunnerReports
+      ? {
+          runnerReports: {
+            runnerReportStore: createPostgresRunnerReportStore(database),
+            keySource: createGitHubKeySource({ logger }),
+            rateLimit: RUNNER_REPORT_RATE_LIMIT,
+          },
+        }
+      : {}),
   };
 }
 const dashboard = buildDashboard();

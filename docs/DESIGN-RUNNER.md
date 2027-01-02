@@ -761,9 +761,9 @@ all of this holds, and answers `401` without saying which check failed:
 
 | Check     | Rule                                                                                       |
 | --------- | ------------------------------------------------------------------------------------------ |
-| Form      | Three parts; header and claims are JSON objects; at most 8 KB                              |
+| Form      | Three parts; header and claims are JSON objects; at most 8 KB; no `crit` in the header     |
 | Algorithm | `RS256`, and no other value                                                                |
-| Key       | The header's `kid` names an RSA signing key in GitHub's published key set                  |
+| Key       | The header's `kid` names an RSA signing key of 2,048 bits or more in GitHub's key set      |
 | Signature | Valid for that key over the first two parts as they were sent                              |
 | Issuer    | Exactly `https://token.actions.githubusercontent.com`                                      |
 | Audience  | Exactly the service's own public address (`PUBLIC_URL`), as one string                     |
@@ -772,9 +772,11 @@ all of this holds, and answers `401` without saying which check failed:
 | Claims    | `repository_id`, `repository`, `repository_owner`, `run_id` and `run_attempt` are present  |
 
 The key set is read from `https://token.actions.githubusercontent.com/.well-known/jwks`, a fixed
-address, with a time limit and a size limit. It is kept for an hour. A `kid` that is not in it
-causes one new read, and at most one such read a minute, so tokens with invented key names cannot
-make the service send requests. The verification is PR Buddy's own code over Node's `crypto`
+address, with a time limit of 5 seconds and a size limit of 64 KB. It is kept for an hour. A `kid`
+that is not in it causes one new read. There is at most one read a minute for any reason, so tokens
+with invented key names cannot make the service send requests. A read that fails keeps the old keys;
+when there are none yet, reports are answered `401` until a read succeeds. The verification is PR
+Buddy's own code over Node's `crypto`
 (D-158). GitHub Enterprise Server, which has its own issuer, is not supported.
 
 ### 16.3 What the token says, and what the report says
@@ -800,7 +802,7 @@ One JSON document, checked by one schema that the Action and the service share
 | --------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `version`                               | `1`                                                                                       |
 | `headSha`, `baseSha`                    | 40 hexadecimal characters each                                                            |
-| `startedAt`, `completedAt`              | Times of the run; the end not before the start, both in the day before the report arrives |
+| `startedAt`, `completedAt`              | Times of the run, in order; from a day before the report arrives until 5 minutes after it |
 | `comment`                               | `created`, `updated` or `none`                                                            |
 | `skippedFileCount`, `omittedPatchCount` | Counts                                                                                    |
 | `suppressedFindingCount`                | Count                                                                                     |
@@ -812,6 +814,10 @@ It holds what the service stores for a hosted review, plus the number of request
 It never holds a file's content, a diff, a title, a description, a tool's output, the
 conversation with a model or an AI suggestion's text: AI suggestions are counted, as they are in
 hosted mode (D-046, D-162). A rule's finding names a file and a line, as it does in hosted mode.
+
+The service also refuses what its database could not hold: a rule listed twice, a line without a
+file, a NUL character or half a surrogate pair in a text, and a line number beyond 2,147,483,647.
+The engine makes none of these.
 
 ### 16.5 Who may report (D-160)
 
@@ -841,12 +847,14 @@ cannot be sent again, and neither can a second report under a token that is stil
 | `404`  | Reporting is off, or the repository is not known under an installation with it |
 | `409`  | This run attempt has reported already                                          |
 | `413`  | The body is larger than 256 KB                                                 |
-| `415`  | The body is not JSON                                                           |
+| `415`  | The body is not JSON, by its content type or its text, or is compressed        |
 | `422`  | The report is not valid                                                        |
 | `429`  | Too many requests from one address: 60 a minute                                |
 
-No answer has a body that says more than its status. The service logs the repository's ID, the
-run and the outcome, and never the token, a finding or a file name. Stored reports are deleted
+The token is checked before the body is read, so without a valid one the answer is `401` whatever
+the body is. No answer has a body that says more than its status. The service logs the repository's
+ID, the run and the outcome, and for a refused token a fixed word for the check that failed. It
+never logs the token, a finding or a file name. Stored reports are deleted
 with their installation (D-069) and after the retention period (D-068), like hosted reviews.
 
 ### 16.8 In the Action

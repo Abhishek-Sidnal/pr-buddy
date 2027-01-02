@@ -158,6 +158,7 @@ apps/api/src/
     ├── reviews/      Review queue; review service; review store; pending reviews; retention
     ├── auth/         Sign-in with GitHub; session store and cookie
     ├── ai-keys/      An installation's own AI key: encryption, store, routes
+    ├── runner-reports/  Reports of runs in runner mode: GitHub's identity token, store, routes
     ├── history/      Read API over stored reviews, limited to the session
     ├── operator/     Figures across every installation, for the operator only
     ├── app-registration/  The manifest, the two pages and the environment file of `register-app`
