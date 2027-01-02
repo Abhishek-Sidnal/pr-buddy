@@ -269,6 +269,12 @@ send the pull request ──► reply asks for tools? ──no──► that rep
 - **The closing request.** When steps, tokens or the tool budget run out, the model is asked
   once more, with a fixed sentence, for the answer it can give from what it has read. A tool
   request in that reply is ignored. So a limit costs depth, not the whole review (D-116).
+- **A reply that says nothing.** A reply with neither text nor a tool request is not an answer.
+  The same request is made once more, as one more step. If the conversation still ends on such
+  a reply, it has failed as `invalid-response` (D-156).
+- **A model's reasoning.** Where a provider returns reasoning blocks that it wants back, the
+  adapter sends them back unchanged with the reply they came in. Only Anthropic's adapter does
+  this today. They are never logged, stored or published (D-156).
 - **When time runs out, or the provider fails or answers malformed,** there is no answer. The
   result says which, by a fixed word and the error's name; nothing of a reply or of an error's
   message is kept.

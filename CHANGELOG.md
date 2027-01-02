@@ -14,6 +14,14 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - The evaluation set has been run once with a real model. The run was incomplete; its figures and
   limits are in `docs/EVALUATION.md`.
 
+### Fixed
+
+- **Runner mode: an AI review no longer fails when a model answers with nothing.** Seen with
+  Claude: after several steps with tools, a reply came back empty and the whole review ended as
+  `invalid-response`. PR Buddy now sends Claude's reasoning back with the conversation, as
+  Anthropic's API asks, and asks once more after an empty reply. A review that still gets no
+  answer fails as before; it is never shown as a review without suggestions (D-156).
+
 ### Security
 
 - `minimatch`, a development dependency, is updated within its declared range for a published

@@ -105,6 +105,73 @@ describe("the tool loop", () => {
     expect(provider.turnRequests[0]?.messages).toHaveLength(1);
   });
 
+  it("hands a reply's replay back to the provider, and only with that reply", async () => {
+    const replay = [{ type: "thinking", signature: "SIGNATURE" }];
+    const provider = createScriptedToolProvider([
+      { text: "", toolCalls: [call("1")], replay },
+      asks(call("2")),
+      "FINAL",
+    ]);
+
+    const result = await runToolLoop({ ...base, provider, tools: [echoTool()] });
+
+    expect(result.status).toBe("completed");
+    const sent = provider.turnRequests[2]?.messages;
+    expect(sent?.[1]).toEqual({ role: "assistant", text: "", toolCalls: [call("1")], replay });
+    expect(sent?.[3]).toEqual({ role: "assistant", text: "", toolCalls: [call("2")] });
+  });
+
+  it("asks again, with the same request, after a reply that says nothing", async () => {
+    const provider = createScriptedToolProvider([asks(call("1")), asks(), "   \n", "FINAL"]);
+    const tool = echoTool();
+
+    const result = await runToolLoop({ ...base, provider, tools: [tool] });
+
+    // The reply of spaces is the second empty one: the first was asked again, this one is not.
+    expect(result).toMatchObject({
+      status: "failed",
+      failureReason: "invalid-response",
+      requestCount: 3,
+      toolCallCount: 1,
+    });
+    expect(provider.turnRequests[2]?.messages).toEqual(provider.turnRequests[1]?.messages);
+    expect(provider.turnRequests[2]?.toolChoice).toBe("auto");
+  });
+
+  it("takes the answer that follows a reply that says nothing", async () => {
+    const provider = createScriptedToolProvider([asks(call("1")), asks(), "FINAL"]);
+
+    const result = await runToolLoop({ ...base, provider, tools: [echoTool()] });
+
+    expect(result).toMatchObject({
+      status: "completed",
+      text: "FINAL",
+      stop: "answered",
+      requestCount: 3,
+      toolCallCount: 1,
+    });
+    // The empty reply left no trace in the conversation.
+    expect(provider.turnRequests[2]?.messages).toHaveLength(3);
+  });
+
+  it("counts a repeated request as a step, and fails when the closing reply says nothing", async () => {
+    const provider = createScriptedToolProvider([asks(), ""]);
+
+    const result = await runToolLoop({
+      ...base,
+      provider,
+      tools: [echoTool()],
+      limits: { maxSteps: 1 },
+    });
+
+    expect(result).toMatchObject({
+      status: "failed",
+      failureReason: "invalid-response",
+      requestCount: 2,
+    });
+    expect(provider.turnRequests[1]?.toolChoice).toBe("none");
+  });
+
   it("refuses a tool it does not have, and survives a tool that fails", async () => {
     const failing: AiTool = {
       name: "broken",

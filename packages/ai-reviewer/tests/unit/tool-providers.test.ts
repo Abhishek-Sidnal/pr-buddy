@@ -119,7 +119,6 @@ describe("the Anthropic provider, with tools", () => {
   it("reads text, requests for tools and usage from a reply", async () => {
     const { provider } = build({
       content: [
-        { type: "thinking", thinking: "…" },
         { type: "text", text: "Let me " },
         { type: "text", text: "check." },
         { type: "tool_use", id: "tu-1", name: "search", input: { query: "total" } },
@@ -128,10 +127,72 @@ describe("the Anthropic provider, with tools", () => {
       usage: { input_tokens: 12, output_tokens: 3 },
     });
 
+    // No `replay`: without reasoning, the conversation's own form says all there is to say.
     expect(await provider.converse(conversation())).toEqual({
       text: "Let me check.",
       toolCalls: [{ id: "tu-1", name: "search", input: { query: "total" } }],
       usage: { inputTokens: 12, outputTokens: 3 },
+    });
+  });
+
+  it("keeps a reply's reasoning whole and in its place, to send it back", async () => {
+    const thinking = { type: "thinking", thinking: "", signature: "SIGNATURE" };
+    const redacted = { type: "redacted_thinking", data: "OPAQUE" };
+    const { provider } = build({
+      content: [
+        thinking,
+        { type: "text", text: "Let me check." },
+        { type: "text", text: "" },
+        redacted,
+        { type: "tool_use", id: "tu-1", name: "search", input: { query: "total" }, caller: "x" },
+        { type: "tool_use", name: "search", input: {} },
+        { type: "some_new_block", value: 1 },
+      ],
+    });
+
+    const turn = await provider.converse(conversation());
+
+    expect(turn.text).toBe("Let me check.");
+    expect(turn.toolCalls).toEqual([{ id: "tu-1", name: "search", input: { query: "total" } }]);
+    // Reasoning as it came; text and tool requests as the loop uses them; nothing else.
+    expect(turn.replay).toEqual([
+      thinking,
+      { type: "text", text: "Let me check." },
+      redacted,
+      { type: "tool_use", id: "tu-1", name: "search", input: { query: "total" } },
+    ]);
+  });
+
+  it("sends a reply's reasoning back unchanged with the conversation", async () => {
+    const { provider, bodies } = build({ content: [{ type: "text", text: "FINAL" }] });
+    const replay = [
+      { type: "thinking", thinking: "", signature: "SIGNATURE" },
+      { type: "tool_use", id: "call-1", name: "read_file", input: { path: "a.ts" } },
+    ];
+    const request = conversation();
+    const [first, asked, ...rest] = request.messages;
+
+    await provider.converse({
+      ...request,
+      messages: [
+        ...(first === undefined ? [] : [first]),
+        ...(asked?.role === "assistant" ? [{ ...asked, replay }] : []),
+        ...rest,
+      ],
+    });
+
+    expect(bodies[0]).toMatchObject({
+      messages: [
+        { role: "user", content: "USER TEXT" },
+        { role: "assistant", content: replay },
+        { role: "user" },
+        // A reply that had no reasoning is sent in the usual form.
+        {
+          role: "assistant",
+          content: [{ type: "tool_use", id: "call-2", name: "read_file", input: null }],
+        },
+        { role: "user" },
+      ],
     });
   });
 

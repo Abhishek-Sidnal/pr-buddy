@@ -1698,6 +1698,42 @@ asked. The key pays for every review of this repository's own branches.
 **Rejected.** The hosted service for this repository: nothing runs it at present. Line comments
 (`ai.lineComments`): the summary is enough until the suggestions have been read for a while.
 
+### D-156 — A model's reasoning goes back to it unchanged, and an empty reply is not an answer
+
+**Status: decided on 2027-01-02, after the first evaluation run with a real model.**
+**Context.** Two of 35 reviews of that run ended as `invalid-response`. One was reproduced, and
+the shape of each reply was looked at, never its text. After five steps with tools, the sixth
+reply held no block at all: stop reason `tool_use`, 24 output tokens, nothing to read and
+nothing to run. The loop took "no tool request" for the answer, and an empty answer is not JSON.
+The first reply of that conversation had held a reasoning block, which the adapter left out when
+it sent the conversation back. The second failure did not happen again and is not explained.
+**Decision.** Two changes, each enough on its own for the case that was seen.
+
+1. The Anthropic adapter sends a reply's reasoning blocks (`thinking`, `redacted_thinking`) back
+   exactly as they came and in their place. They travel with the reply as `AiTurn.replay`, which
+   the loop hands back and which only the adapter that made it reads.
+2. The loop does not take a reply with neither text nor a tool request for an answer. It makes
+   the same request once more (`MAX_EMPTY_TURN_RETRIES`), as one more step inside the same limits.
+   A conversation that still ends on such a reply, the closing one included, has failed as
+   `invalid-response`.
+
+**Why.** Anthropic's API asks for reasoning blocks to be passed back unchanged with the rest of
+the turn. A model that is shown its own turn without them goes on from an incomplete record. And
+an empty reply cost a whole review where one more request, of a few dozen tokens, gets an answer.
+**What this does not change.** The blocks are held in memory for one conversation, like the rest
+of it, and are never logged, stored or published (D-046). Nothing already sent is changed later:
+those blocks are only valid in a conversation that is only added to, and the loop was already
+that. The limits on steps, tokens and time are the same.
+**Cost.** At most one more request in a conversation. A provider's adapter now has a way to carry
+something the loop does not understand; it stays out of every type that is stored or published.
+**Not done.** Amazon Bedrock's API has the same kind of block, and its adapter still leaves it
+out: no Bedrock credential is at hand to try a change against, and a wrong guess would break a
+provider that works. The adapter does not read the stop reason, so a reply cut off by the limit
+on output still ends as `invalid-response` without saying why.
+**Rejected.** Reading an empty reply as "no suggestions": a failure would look like a clean
+review. Going straight to the closing request: it ends the model's reading early for a fault
+that is not its own.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |
