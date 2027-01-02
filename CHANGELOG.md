@@ -91,6 +91,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ### Changed
 
+- The API image and the development image are built on Node.js 26 (was 24 and 25). CI now runs
+  the checks on Node.js 22, 24 and 26.
 - **The dashboard and the front page have a new design, Console:** dark first with a light theme, a
   sidebar with the account in it, and new fonts (Geist, bundled). Findings open in place, with the
   facts about the review beside them. Lists, figures and findings stand on panels, and the scrollbar is drawn in the dashboard's own colours. Tables become

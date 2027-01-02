@@ -273,6 +273,6 @@ The maintainer wants design documents written before code and kept current. In t
 ## Git
 
 Work on a branch and open a pull request; `main` is the default branch. CI (`.github/workflows/ci.yml`)
-runs the same steps as `npm run check` on Node.js 22 and 24, audits production dependencies and
+runs the same steps as `npm run check` on Node.js 22, 24 and 26, audits production dependencies and
 builds the API image. A second workflow, `publish-image.yml`, pushes that image to GitHub's container
 registry for `main` and version tags only (D-082); it is the only job that may write anything.
