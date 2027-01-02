@@ -75,6 +75,7 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 | [GITHUB_APP.md](GITHUB_APP.md)             | Registering the app and running the API                           |
 | [DEPLOYMENT.md](DEPLOYMENT.md)             | Running on a server over HTTPS; upgrade, backup, what is exposed  |
 | [DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)     | An installation's own AI key: who may set it, encryption, routes  |
+| [DESIGN-CONTROL.md](DESIGN-CONTROL.md)     | Proposed: settings for an organisation, a status. Nothing built   |
 | [RULES.md](RULES.md)                       | Reference for each built-in review rule                           |
 | [EVALUATION.md](EVALUATION.md)             | The labelled set of pull requests and how reviews are scored      |
 | [SECURITY.md](SECURITY.md)                 | Threat model and controls                                         |
