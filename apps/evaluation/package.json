@@ -1,6 +1,6 @@
 {
   "name": "@pr-buddy/evaluation",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "A labelled set of small pull requests, and a scorer for PR Buddy's reviews of them.",
   "license": "MIT",
@@ -18,9 +18,9 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@pr-buddy/ai-reviewer": "0.4.0",
-    "@pr-buddy/review-engine": "0.4.0",
-    "@pr-buddy/runner": "0.4.0",
+    "@pr-buddy/ai-reviewer": "0.5.0",
+    "@pr-buddy/review-engine": "0.5.0",
+    "@pr-buddy/runner": "0.5.0",
     "zod": "^4.6.5"
   }
 }

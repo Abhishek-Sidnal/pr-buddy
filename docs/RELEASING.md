@@ -23,7 +23,7 @@ docker compose up -d postgres
 git archive --format=tar HEAD | docker run --rm -i \
   --network prbuddy_default \
   -e TEST_DATABASE_URL=postgres://prbuddy:prbuddy@postgres:5432/prbuddy \
-  node:24-alpine \
+  node:26-alpine \
   sh -c 'mkdir /release && cd /release && tar -x && npm ci && npm run check \
          && npm audit --omit=dev && npm audit signatures && sh scripts/check-pins.sh' \
   2>&1 | tee release-check.log

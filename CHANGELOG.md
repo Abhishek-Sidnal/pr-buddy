@@ -6,6 +6,12 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ## [Unreleased]
 
+## [0.5.0] — 2027-01-02
+
+In runner mode PR Buddy can ask an AI model that reads the repository, follows its suggestions from
+push to push and can put them on their lines. There are two new rules, for credentials and for
+risky workflow lines, and the dashboard has a new design.
+
 ### Added
 
 - **Runner mode, phase 2: an AI review that can read the repository.** Tried on real pull requests
@@ -68,8 +74,9 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - **Advisories about dependencies, in runner mode.** The summary comment and the job summary list
   dependency versions a pull request adds or changes to for which GitHub has a published security
   advisory. Only GitHub is asked, and no new permission is needed. On by default;
-  `"dependencies": { "enabled": false }` in `.github/pr-buddy.json` switches it off. It has not yet
-  been tried against GitHub's real endpoint. See `docs/RUNNER.md`, section 10.
+  `"dependencies": { "enabled": false }` in `.github/pr-buddy.json` switches it off. No real advisory
+  has been seen yet: the one repository it ran on is private, and GitHub refused. See
+  `docs/RUNNER.md`, section 10.
 
 - **Code scanning alerts, in runner mode.** For repositories whose scanners upload to GitHub code
   scanning, the summary comment and the job summary can list the open alerts on the lines of a pull
@@ -81,13 +88,6 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 - **A command palette in the dashboard.** Ctrl+K or Cmd+K, or the "Commands" button, opens a list of
   the pages, the themes and "Sign out". It does not search reviews.
-
-### Upgrade notes
-
-- Before adding a `dependencies` or `codeScanning` section, upgrade everything that reads the file:
-  an older Action or hosted service treats the whole file as invalid.
-- A private repository without GitHub Code Security or Advanced Security gets a note in its
-  comments that dependencies could not be checked, until the check is switched off.
 
 ### Changed
 
@@ -116,6 +116,9 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - A reply from an AI provider is no longer lost when only its token counts are malformed.
 - Runner mode: after a rebase, the size of a push was measured against the wrong commit and could be
   taken for small. It now counts as unknown, and is reviewed in full.
+- A dashboard test seeded reviews on a fixed date, and the overview counts the last 30 days, so
+  the test suite began to fail a month after that date. The seed is now relative to the day the
+  tests run.
 
 ### Security
 
@@ -123,11 +126,54 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   `react-router`, `body-parser`, `qs` and `ip-address`. `npm audit` reports nothing for
   production or development dependencies.
 
-### Fixed
+### Upgrade notes
 
-- A dashboard test seeded reviews on a fixed date, and the overview counts the last 30 days, so
-  the test suite began to fail a month after that date. The seed is now relative to the day the
-  tests run.
+- **More findings without any change to a repository:** `hardcoded-secrets` and `workflow-risks`
+  are on by default, in the hosted service and in the Action.
+- Before adding `ai.lineComments`, or a `dependencies` or `codeScanning` section, upgrade everything
+  that reads the file: an older Action or hosted service treats the whole file as invalid.
+- A private repository without GitHub Code Security or Advanced Security gets a note in its
+  comments that dependencies could not be checked, until the check is switched off.
+- With the `openai` or `azure` provider, one hosted review can be charged for up to 8,000 output
+  tokens instead of 2,000.
+- The API image runs on Node.js 26. Nothing has to be configured, and the database is unchanged:
+  this release has no migration.
+- The Action is still used by a full commit SHA; the commit of this release is on its page.
+
+### Verified, and not
+
+Verified on 2027-01-02, on a private test repository with files whose defects were planted, and
+with models deployed on one Azure AI Foundry resource:
+
+- **The hosted AI review** on a developer's machine, through a webhook tunnel: `gpt-5` with the
+  `azure` provider, and `claude-sonnet-5-5` and `claude-opus-5-5` with the `anthropic` provider
+  and the resource's address. Each named the five planted defects.
+- **The Action's AI review** with `claude-sonnet-5-5`, pinned to a commit: one reviewer on a small
+  change; specialists and a lead on 241 lines; nine line comments, three on a file; a
+  "not a problem" reply; a small push, for which no model was asked; and a larger push, after
+  which earlier suggestions were looked at again, the comments of closed ones deleted and none
+  posted twice. The figures are in `docs/TRACKER.md`, "Live runs with a real model".
+- **The dashboard's new design** in one browser, in both themes, from 375 to 1920 pixels wide.
+- **The checks on Node.js 22, 24 and 26**, and the clean-checkout check of `docs/RELEASING.md` on
+  the released commit.
+
+Not verified:
+
+- **This version on a server.** The public deployment is stopped, so the published image of this
+  version has not been run anywhere but a developer's machine.
+- OpenAI itself, Bedrock and a compatible server, in either mode; any provider but Anthropic's API
+  in runner mode.
+- In runner mode: a pull request from a fork, a force-push or rebase, a closed suggestion whose
+  comment has a reply, the limit of ten pushes, a real advisory, a code scanning alert, and hostile
+  text in a pull request. Covered by tests only. The job summaries were not read.
+- How good the suggestions are on real code. The test changes were small and their defects
+  planted. The evaluation's AI mode has not been run against a real model.
+- The dashboard in Firefox or Safari, on a real phone and with a screen reader; its loading, error
+  and empty states in a browser; the operator's page in the new design.
+
+Known limits: the Action runs on Linux runners only and its image is built at the start of every
+run; an AI review by specialists and a lead costs several times a single reviewer's, and no
+setting chooses between them.
 
 ## [0.4.0] — 2026-10-11
 
@@ -431,6 +477,7 @@ Not verified against real services, and covered by automated tests only:
 None: this is the first release. From this version on, reviews older than
 `REVIEW_RETENTION_DAYS` (365 unless set) are deleted at start-up and daily.
 
+[0.5.0]: https://github.com/Abhishek-Sidnal/pr-buddy/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Abhishek-Sidnal/pr-buddy/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Abhishek-Sidnal/pr-buddy/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Abhishek-Sidnal/pr-buddy/releases/tag/v0.2.0

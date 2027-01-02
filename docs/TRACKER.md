@@ -98,7 +98,7 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 ## Milestone 7 — runner mode
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
-Threats R1 to R22, R28 to R31 and R36 to R43. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
+Threats R1 to R22, R28 to R31 and R36 to R43. Phase 1 is released in `v0.4.0`; phases 2, 3 and 5 in `v0.5.0`. Phase 2 is D-111 to D-117. Usage reporting is D-124 and D-125.
 Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). So is "not a problem" for AI suggestions, outside the phases (D-144 to D-147). A real model was first asked on 2027-01-02: see "Live runs with a real model" below. Rows further down that say nothing was tried with a real model are the record of when each part was accepted.
 
 ### Live runs with a real model, 2027-01-02
@@ -977,3 +977,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-12-25 | Dashboard redesigned as Console: enforced tokens, new shell and front page, command palette, small screens        |
 | 2027-01-02 | OpenAI and Azure get room for a reasoning model's thinking (D-154); `gpt-5` on Azure retested live                |
 | 2027-01-02 | Runner mode's AI review tried live with one model; 22 decisions confirmed; images on Node.js 26                   |
+| 2027-01-02 | `v0.5.0` prepared: runner mode's AI review, two rules, the new dashboard                                          |

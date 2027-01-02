@@ -3,10 +3,10 @@
 How to review a repository's pull requests with PR Buddy inside the repository's own CI, with no
 PR Buddy service involved. Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md).
 
-> **Status: phase 1 is released; the AI review of phases 2, 3 and 5 is built, not yet released, and
-> was tried on a real repository with one model on 2027-01-02.** The Action runs PR Buddy's deterministic rules and posts one summary
-> comment. From the next release it can also ask an AI model that reads the repository
-> (section 9). What has been tried on a real repository, and what has not, is in
+> **Status: phase 1 was released in `v0.4.0`, and the AI review of phases 2, 3 and 5 in `v0.5.0`. The
+> AI review was tried on a real repository with one model on 2027-01-02.** The Action runs PR Buddy's
+> deterministic rules and posts one summary comment. It can also ask an AI model that reads the
+> repository (section 9). What has been tried on a real repository, and what has not, is in
 > [TRACKER.md](TRACKER.md) under Milestone 7. It is not yet described as generally available:
 > see the open checks in DESIGN-RUNNER.md, section 19.
 
@@ -117,7 +117,7 @@ say that nothing is left.
 
 ## 9. AI review (optional)
 
-Built, and not yet released. Tried on real pull requests with one model on 2027-01-02. With it, a model reviews the pull
+Released in `v0.5.0`. Tried on real pull requests with one model on 2027-01-02. With it, a model reviews the pull
 request and may **read the rest of the repository** to check what a diff cannot show: who calls
 something that changed, or how something that is used is defined.
 
