@@ -1,0 +1,4 @@
+{
+  "review": { "mode": "runner" },
+  "ai": { "enabled": true }
+}

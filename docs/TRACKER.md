@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2027-01-02 | The clean-checkout check of RELEASING.md on `661f5e3` (`v0.5.0`), Node.js 26.12.0 | Passed: 3,022 tests, no vulnerability reported, registry signatures verified. The first attempt failed while downloading packages |
 | 2027-01-02 | `docker compose run --rm dev npm run check` | Passed: 3,022 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 330) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 3,022 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 330) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
@@ -113,9 +114,10 @@ On `Abhishek-Sidnal/pr-buddy-test`, with files whose defects were planted on pur
 | Runner, specialists and a lead, with `ai.lineComments`, `#12` (3 files, 241 lines)          | Completed: 4 requests, 29,443 input and 3,893 output tokens, 18 suggestions published, 9 line comments, 3 on each file                                                                                                                                                                                                                                                                         |
 | A reply `pr-buddy: not a problem` by the owner, then a push of 43 changed lines             | No model asked (`small-repush`). 17 suggestions shown as still open, 1 counted as marked, no line comment posted again                                                                                                                                                                                                                                                                         |
 | A push of 75 changed lines that fixes two of the three files                                | Completed: 7 requests, 48,021 input and 3,614 output tokens. 3 new suggestions with 3 line comments, 4 still open, 12 no longer reported, the lead decided against 1 of 9, 1 not carried for room. The 6 line comments of closed suggestions were deleted, those of open ones were left, the marked one and its reply stayed, and the marked problem reported again was counted and not listed |
+| A force-push that replaced the branch of `#11` with one new commit                          | Completed: 1 request. The comment says an earlier AI review could not be matched, as after a force-push; 4 suggestions, none about the three defects the new commit fixed; still one summary comment                                                                                                                                                                                           |
 | Dependency advisories, on every run                                                         | "Could not be checked": the repository is private without GitHub's paid security features. The review was not failed by it                                                                                                                                                                                                                                                                     |
 
-Not tried: any other provider in runner mode; OpenAI itself; a pull request from a fork; a force-push or rebase; a closed suggestion whose comment has a reply; the limit of 10 pushes; a real advisory; code scanning alerts; hostile text in a pull request; the evaluation's AI mode. The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
+Not tried: any other provider in runner mode; OpenAI itself; a pull request from a fork; a closed suggestion whose comment has a reply; the limit of 10 pushes; a real advisory; code scanning alerts; hostile text in a pull request. The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -409,7 +411,9 @@ Guide: [EVALUATION.md](EVALUATION.md). Decisions D-122 and D-123.
 | The scorer: found, missed and unmatched, as a table and as JSON          | ✅     |
 | Rules only, in the normal test run, compared with a recorded baseline    | ✅     |
 | With the AI reviewer, as a command: tested with a scripted provider only | 🟡     |
-| A first score of the AI reviewer with a real model                       | ⬜     |
+| A first score of the AI reviewer with a real model                       | 🟡     |
+
+First run with a real model, 2027-01-02 (`claude-sonnet-5-5`, once): 24 of 27 problems found, 32 reports that match no known problem (17 by the model), 3 of 8 cases without a problem reported. **Incomplete:** 2 of 35 AI reviews ended as `invalid-response`, which is not yet explained. 327,721 input and 21,830 output tokens. Details in EVALUATION.md.
 
 Rules-only baseline: 3 of 27 problems found (with `hardcoded-secrets` and `workflow-risks` in place), 15 reports that match no known problem (14 of them
 `missing-test-changes`), and 2 of the 8 cases without a problem got a report.
@@ -978,3 +982,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2027-01-02 | OpenAI and Azure get room for a reasoning model's thinking (D-154); `gpt-5` on Azure retested live                |
 | 2027-01-02 | Runner mode's AI review tried live with one model; 22 decisions confirmed; images on Node.js 26                   |
 | 2027-01-02 | `v0.5.0` prepared: runner mode's AI review, two rules, the new dashboard                                          |
+| 2027-01-02 | `v0.5.0` released. First evaluation run with a real model. PR Buddy reviews this repository (D-155)               |

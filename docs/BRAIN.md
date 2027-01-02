@@ -1679,6 +1679,25 @@ Reading the model's name to guess whether it reasons: on Azure the name is a dep
 by the customer. A new failure reason for a reply that was cut: the stored reasons are a fixed set
 in the schema, and a cut reply is an unusable reply.
 
+### D-155 — PR Buddy reviews its own pull requests with its released Action
+
+**Status: decided on 2027-01-02, on the maintainer's instruction to run the Action on this repository.**
+**Decision.** This repository is in runner mode with AI review on (`.github/pr-buddy.json`), and
+`.github/workflows/pr-buddy.yml` runs the Action at the commit of a release, by its full SHA. It is
+never `uses: ./`. The provider's key and address are secrets of the repository; the address is a
+secret only because it names the maintainer's resource. The pin is moved by hand after a release.
+**Why.** The synthetic cases and the test repository hold planted defects. Real changes, by real
+contributors, are the only place where false alarms, cost and wording show. Using the Action as any
+repository would also tests its documentation.
+**Why a released commit.** `uses: ./` would build the Action from the pull request's own files and
+run it with the job's token and secrets: a pull request would be executing its code, which runner
+mode forbids (R1). A released commit is code that passed review.
+**Cost.** A change to the runner is not reviewed by itself, only by the last release. A pull
+request from a fork, and one by Dependabot, gets no secret: the rules run and the model is not
+asked. The key pays for every review of this repository's own branches.
+**Rejected.** The hosted service for this repository: nothing runs it at present. Line comments
+(`ai.lineComments`): the summary is enough until the suggestions have been read for a while.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |
