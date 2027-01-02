@@ -117,14 +117,19 @@ On `Abhishek-Sidnal/pr-buddy-test`, with files whose defects were planted on pur
 | A reply `pr-buddy: not a problem` by the owner, then a push of 43 changed lines             | No model asked (`small-repush`). 17 suggestions shown as still open, 1 counted as marked, no line comment posted again                                                                                                                                                                                                                                                                         |
 | A push of 75 changed lines that fixes two of the three files                                | Completed: 7 requests, 48,021 input and 3,614 output tokens. 3 new suggestions with 3 line comments, 4 still open, 12 no longer reported, the lead decided against 1 of 9, 1 not carried for room. The 6 line comments of closed suggestions were deleted, those of open ones were left, the marked one and its reply stayed, and the marked problem reported again was counted and not listed |
 | A force-push that replaced the branch of `#11` with one new commit                          | Completed: 1 request. The comment says an earlier AI review could not be matched, as after a force-push; 4 suggestions, none about the three defects the new commit fixed; still one summary comment                                                                                                                                                                                           |
+| On this repository, public: a pull request from a fork without a finding (`#83`)            | Succeeded. GitHub gave the run a token that can only read and no secret. 9 rules ran, nothing to report, no comment, no model asked                                                                                                                                                                                                                                                            |
+| On this repository: a pull request from a fork with one finding (`#84`, closed)             | Succeeded. No comment could be written; the job summary says so and lists the finding, and was read as GitHub shows it. No model asked: the key is a secret, and the summary names `ai-api-key` as the input to check                                                                                                                                                                          |
+| On this repository: its own pull request that adds the workflow (`#82`)                     | Nothing done: the base commit did not select runner mode yet                                                                                                                                                                                                                                                                                                                                   |
 | Dependency advisories, on every run                                                         | "Could not be checked": the repository is private without GitHub's paid security features. The review was not failed by it                                                                                                                                                                                                                                                                     |
 
-Not tried: any other provider in runner mode; OpenAI itself; a pull request from a fork; a closed suggestion whose comment has a reply; the limit of 10 pushes; a real advisory; code scanning alerts; hostile text in a pull request. The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
+On this repository GitHub answers `403` for advisories too, although it is public: its dependency graph appears to be off, which is a setting of the repository.
+
+Not tried: any other provider in runner mode; OpenAI itself; an AI review of a real change to this repository, which waits for its key; a closed suggestion whose comment has a reply; the limit of 10 pushes; a real advisory; code scanning alerts; hostile text in a pull request. The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
 | 0     | The design, the decisions, the threats                          | ✅     |
-| 1     | The Action without AI: mode, gates, rules, summary, job summary | 🟡     |
+| 1     | The Action without AI: mode, gates, rules, summary, job summary | ✅     |
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
 | 3a    | Two specialists and a lead for larger changes                   | 🚧     |
 | 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
@@ -172,7 +177,7 @@ Guide: [RUNNER.md](RUNNER.md). Decisions D-109 and D-110 were made while buildin
 | The job summary                                                             | FR-119           | ✅     |
 | Refuses `pull_request_target`; least permissions; own image pinned          | NFR-110, NFR-115 | ✅     |
 | Works with no PR Buddy service                                              | NFR-114          | ✅     |
-| The acceptance gate on a real repository                                    |                  | 🟡     |
+| The acceptance gate on a real repository                                    |                  | ✅     |
 
 Tried on a private test repository on 2026-10-11, with the Action pinned to commit `446066f`
 and a workflow copied from `examples/runner-workflow.yml`. No checkout step.
@@ -195,7 +200,7 @@ failed. The Action's Dockerfile is at the repository root for that reason.
 
 | Not verified                                       | Why                                                                                                                                                                                                                                                         |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A pull request from a fork                         | Needs a second account's fork. The behaviour is covered by tests only                                                                                                                                                                                       |
+| A pull request from a fork                         | Tried on 2027-01-02 on this repository, from an organisation's fork: without a finding, and with one (no comment, the job summary has it). See "Live runs with a real model"                                                                                |
 | The job summary as GitHub shows it                 | GitHub's API does not return it. Its text is covered by tests; the page was not looked at                                                                                                                                                                   |
 | A service that has not been upgraded               | Seen, and it is a hazard: the public deployment, still on the previous version, does not know `review.mode`, called the file invalid and reviewed the runner-mode pull requests as well. A service must be upgraded before a repository selects runner mode |
 | The pull_request_target refusal in a real workflow | Checked in the built image and in CI, not in a workflow of that kind                                                                                                                                                                                        |
@@ -985,3 +990,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2027-01-02 | Runner mode's AI review tried live with one model; 22 decisions confirmed; images on Node.js 26                   |
 | 2027-01-02 | `v0.5.0` prepared: runner mode's AI review, two rules, the new dashboard                                          |
 | 2027-01-02 | `v0.5.0` released. First evaluation run with a real model. PR Buddy reviews this repository (D-155)               |
+| 2027-01-02 | Pull requests from a fork tried on this repository; a development dependency updated for an advisory              |
