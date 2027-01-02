@@ -6,13 +6,15 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 
 ## Milestones
 
-| Milestone | Deliverable                                         | Status                  |
-| --------- | --------------------------------------------------- | ----------------------- |
-| M1        | Deterministic review engine                         | ✅                      |
-| M2        | GitHub App integration                              | ✅                      |
-| M3        | Storage, rules and thresholds, AI review, dashboard | ✅                      |
-| M4        | Hardening and `v0.1.0`                              | ✅ released as `v0.1.0` |
-| M5        | Hosted service: an installation's own AI key first  | 🚧 part 1 done          |
+| Milestone | Deliverable                                                                               | Status                                                         |
+| --------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| M1        | Deterministic review engine                                                               | ✅                                                             |
+| M2        | GitHub App integration                                                                    | ✅                                                             |
+| M3        | Storage, rules and thresholds, AI review, dashboard                                       | ✅                                                             |
+| M4        | Hardening and `v0.1.0`                                                                    | ✅ released as `v0.1.0`                                        |
+| M5        | Hosted service: an installation's own AI key, a public deployment, onboarding, operations | ✅ parts 1 to 6; the public deployment is stopped              |
+| M6        | Running it day to day: the operator's page, registering an app                            | ✅ released in `v0.4.0`                                        |
+| M7        | Runner mode: PR Buddy as a GitHub Action                                                  | 🚧 phases 0 to 3 and 5 released in `v0.5.0`; 4 and 6 not built |
 
 ## Latest verified check
 
