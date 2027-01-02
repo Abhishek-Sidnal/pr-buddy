@@ -6,6 +6,14 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ## [Unreleased]
 
+### Changed
+
+- Pull requests to PR Buddy's own repository are reviewed by its released Action, in runner mode.
+  A contributor sees one summary comment; a pull request from a fork is reviewed by the rules
+  alone.
+- The evaluation set has been run once with a real model. The run was incomplete; its figures and
+  limits are in `docs/EVALUATION.md`.
+
 ## [0.5.0] — 2027-01-02
 
 In runner mode PR Buddy can ask an AI model that reads the repository, follows its suggestions from

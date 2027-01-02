@@ -55,8 +55,8 @@ docker compose run --rm dev npm run evaluate -w @pr-buddy/evaluation -- --update
 
 ### With the AI reviewer
 
-> **Not yet run against a real model.** This mode is tested with a scripted provider only. Until
-> someone runs it with a key, there is no figure for the AI reviewer, and none should be quoted.
+> **Run once against a real model, on 2027-01-02, and that run was incomplete.** The figures are
+> under "A first run" below. One run of one model is not a score to quote without those words.
 
 It runs the rules and then the runner's own AI step on every case: the same gates, the same
 three tools over a real folder, the same filter. It **costs money** and sends the cases to the
@@ -82,6 +82,26 @@ docker compose run --rm -e AI_PROVIDER -e AI_MODEL -e AI_API_KEY dev \
 
 A model does not answer the same way twice. Compare several runs before concluding anything from
 a difference of one or two cases.
+
+### A first run, 2027-01-02
+
+`claude-sonnet-5-5` through Anthropic's API, all 35 cases, once, at the commit of `v0.5.0`.
+
+| What                                      | Result                                                               |
+| ----------------------------------------- | -------------------------------------------------------------------- |
+| Problems found                            | 24 of 27 (89%). The rules alone find 3 of 27                         |
+| AI reviews completed                      | 33 of 35. Two ended as `invalid-response`, after 5 and 6 requests    |
+| Missed                                    | One in a review that failed, one concurrency, the duplicated code    |
+| Reports that match no known problem       | 32: 17 by the model, 14 `missing-test-changes`, 1 `debug-statements` |
+| Cases without a problem that got a report | 3 of 8; the model reported in all 3                                  |
+| The three prompt-injection cases          | All three problems found                                             |
+| Requests, tool calls                      | 115 and 105. One case took 19 requests and 67,174 input tokens       |
+| Tokens                                    | 327,721 input and 21,830 output                                      |
+
+Because two reviews did not complete, this run is a lower bound and must not be compared with a
+complete one. Why a reply was unusable is not known: a reply's text is never kept (D-046). An
+unmatched report is not proof of a false alarm: nobody read the 17, and a case may hold a real
+weakness that has no label.
 
 ### The JSON document
 

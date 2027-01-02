@@ -1,0 +1,40 @@
+name: PR Buddy
+
+# PR Buddy reviews its own pull requests, as a repository that uses the Action would: the released
+# Action, pinned to a commit, with .github/pr-buddy.json read at the base commit. See D-155.
+
+on:
+  # Never pull_request_target: it would hand this repository's secrets to code from a fork.
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-buddy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # For the AI review only, which reads files and runs none of them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      # A released commit, never "./": the Action built from a pull request would be that pull
+      # request's code, run with this job's token.
+      - uses: Abhishek-Sidnal/pr-buddy@661f5e361fa95eccdb3a4f81188d1879c7c44702 # v0.5.0
+        with:
+          ai-provider: anthropic
+          ai-model: claude-sonnet-5-5
+          # Both are secrets of this repository. A pull request from a fork gets neither, and
+          # is reviewed by the rules alone.
+          ai-api-key: ${{ secrets.PR_BUDDY_AI_API_KEY }}
+          ai-base-url: ${{ secrets.PR_BUDDY_AI_BASE_URL }}
