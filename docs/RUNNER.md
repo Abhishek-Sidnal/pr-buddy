@@ -390,7 +390,7 @@ that the review is kept in that service's history. Without this, no PR Buddy ser
 
 1. The service's operator has switched on reports from runners.
 2. The PR Buddy app is installed on the repository, and an owner of that installation has turned
-   reporting on for it in the service's dashboard.
+   reporting on for it in the service's dashboard, under Settings, "Runner reports".
 3. In PR Buddy's workflow, the permission and the address:
 
    ```yaml

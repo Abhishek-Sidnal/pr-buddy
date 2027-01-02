@@ -11,11 +11,19 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - **A service can accept the reviews of runs in runner mode.** Off by default. With
   `RUNNER_REPORTS=on` and the dashboard configured, `POST /runner/reports` takes a run's report,
   proved by the identity token GitHub signs for the job, and stores it as a review marked as a
-  runner's. An installation's owner must allow it first, through
-  `PUT /api/installations/<id>/runner-reports`; the dashboard has no control for that yet. A report
+  runner's. An installation's owner must allow it first, in the dashboard's settings. A report
   holds the rules' findings, counts, timings and token counts, never the text of AI suggestions, files
   or diffs. No token issued by GitHub has been tried (D-157 to D-162).
-- The read API's reviews carry `source`: `hosted` or `runner`.
+- **Dashboard: a page "Usage".** Requests and tokens of AI reviews in the last 30 days, in total, by
+  day, by repository and by model, with the service's own reviews and runners' apart. It shows no cost:
+  PR Buddy knows no prices. Reviews made before this version have no recorded number of requests, and
+  the page says so (D-164, D-165).
+- Dashboard: an owner can accept or refuse runner reports for an installation in the settings, when
+  the service accepts them at all.
+- Dashboard: a review that a runner reported is marked as such in every list and on its own page. The
+  read API's reviews carry `source`: `hosted` or `runner`.
+- The privacy page says that usage is added up, and that a record of who changed a key or a setting is
+  kept.
 - **Runner mode: a run can report its review to a PR Buddy service.** Optional, with the Action's new
   input `report-url` and the permission `id-token: write`. The report holds the rules' findings, counts
   and the AI review's figures, never file contents, the title or a suggestion's text. It is sent once,

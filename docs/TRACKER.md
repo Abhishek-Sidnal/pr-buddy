@@ -131,16 +131,16 @@ On this repository GitHub answers `403` for advisories too, although it is publi
 
 Not tried: Bedrock and OpenAI itself in runner mode; `azure` through a workflow, as opposed to the evaluation's script; an AI review of a real change to this repository, which waits for its key; undoing a "not a problem" reply; a real advisory; code scanning alerts; hostile text in a real pull request (the evaluation set has three such cases). The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
 
-| Phase | Delivers                                                        | Status |
-| ----- | --------------------------------------------------------------- | ------ |
-| 0     | The design, the decisions, the threats                          | ✅     |
-| 1     | The Action without AI: mode, gates, rules, summary, job summary | ✅     |
-| 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
-| 3a    | Two specialists and a lead for larger changes                   | 🚧     |
-| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
-| 4     | Optional reporting to a service; then usage views               | 🚧     |
-| 5     | AI line comments, off by default                                | 🚧     |
-| 6     | Optional notifications; a measure of findings acted on          | ⬜     |
+| Phase | Delivers                                                                                             | Status |
+| ----- | ---------------------------------------------------------------------------------------------------- | ------ |
+| 0     | The design, the decisions, the threats                                                               | ✅     |
+| 1     | The Action without AI: mode, gates, rules, summary, job summary                                      | ✅     |
+| 2     | The three tools, read evidence, the tool loop, one reviewer                                          | 🚧     |
+| 3a    | Two specialists and a lead for larger changes                                                        | 🚧     |
+| 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn                                             | 🚧     |
+| 4     | Optional reporting to a service; then usage views. Built; no real run has reported to a real service | 🚧     |
+| 5     | AI line comments, off by default                                                                     | 🚧     |
+| 6     | Optional notifications; a measure of findings acted on                                               | ⬜     |
 
 A phase starts only when the one before it has passed its gate (DESIGN-RUNNER.md, section 18).
 Recorded exceptions: phase 2 started with two items of phase 1's gate unseen (D-111), phases 3a and 3b
@@ -342,15 +342,15 @@ re-reviews seen on real pull requests, is open.**
 
 ### Phase 4 — reporting to a service, and usage views
 
-Started on 2027-01-02 on the maintainer's instruction (D-157). Decisions D-157 to D-164; design in
+Started on 2027-01-02 on the maintainer's instruction (D-157). Decisions D-157 to D-165; design in
 DESIGN-RUNNER.md, section 16; threats R44 to R50. Four changes, each reviewable on its own.
 
-| Change | Delivers                                                                                        | Status |
-| ------ | ----------------------------------------------------------------------------------------------- | ------ |
-| 4a     | The design, the decisions, the threats                                                          | ✅     |
-| 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch | ✅     |
-| 4c     | The Action: the input, the identity token, the report, the job summary                          | ✅     |
-| 4d     | Usage: requests in storage, `GET /api/usage`, the Usage page, runner reviews marked as such     | ⬜     |
+| Change | Delivers                                                                                                                             | Status |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------ |
+| 4a     | The design, the decisions, the threats                                                                                               | ✅     |
+| 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch                                      | ✅     |
+| 4c     | The Action: the input, the identity token, the report, the job summary                                                               | ✅     |
+| 4d     | Usage: requests in storage, `GET /api/usage`, the Usage page, runner reviews marked as such, the owner's switch on the settings page | ✅     |
 
 4c is tested against a fake `fetch`: every row of DESIGN-RUNNER.md section 16.8, the two requests, time
 limits, redirects, and canaries for the token, suggestions, patches, title and description. **Not
@@ -376,8 +376,22 @@ a report from a real run to a real service, because no service is running.
 **4b, seen once by hand:** the built service started with `RUNNER_REPORTS=on`, read GitHub's real key
 set (four RSA keys, all usable) and refused a token with an invented key name.
 
-**4b, not tested:** no token issued by GitHub has been verified. **Left for 4d:** the owner's switch has routes but no control on a page, and the pages do not mark
-a runner's review.
+**4b, not tested:** no token issued by GitHub has been verified.
+
+**4d, tested** with a real PostgreSQL and, for the pages, a fake `fetch`:
+
+- `GET /api/usage`: sums by day, repository, model and source; sessions with each of two accounts, both
+  and none; no session; the period; numbers that were not recorded; the row limits; canaries. A hosted
+  review stores its request counts.
+- The Usage page loading, failing, empty and filled; the runner's mark in every list and on the review
+  page; the switch absent, read-only, turned on and off, and each way a change can fail.
+
+**4d, seen once by hand:** the built pages in a browser with invented data from a stand-in API: the
+Usage page at 320, 768 and 1280 px, the history at 320 and 1280 px, a runner's review and the switch,
+turned on, at 1280 px. The dark and the light theme were each seen on some of them.
+
+**4d, not tested:** the pages have not been opened against the real service, and no review that a real
+run reported has been seen in a browser. Other widths, zoom and the keyboard were not tried by hand.
 
 ### Phase 5 — AI line comments
 

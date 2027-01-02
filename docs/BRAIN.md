@@ -1849,6 +1849,22 @@ differ by contract and change; an amount would be a guess shown as a fact (D-058
 mode the workflow gives prices and its own comment shows an estimate (D-125).
 **Cost.** A reader who wants an amount multiplies by their own prices.
 
+### D-165 — Usage counts the reviews in which a model was asked, and never fills a gap
+
+**Status: decided on 2027-01-02, while building the usage views. It details D-164.**
+**Decision.** A row of `ai_reviews` counts as an AI review when at least one request was made, or
+when the number was not recorded and the review was not skipped. A review that sent nothing, or
+whose key could not be used, is left out. A number that no review recorded is `null` in the answer
+and words on the page; beside a sum stands the number of reviews it does not cover. The lists by
+repository and by model hold 50 rows, those with the most tokens first. A sum of tokens is held to
+the largest whole number JavaScript can represent exactly.
+**Why.** The operator's page counts outcomes; this one counts use, and a review that asked nothing
+used nothing. Reviews stored before the numbers were recorded are not free, so they may not look it.
+A runner may report any token count, and one absurd report must not make the page unreadable.
+**Cost.** The number of AI reviews here can be lower than in the history. For up to 30 days after an
+upgrade some figures are incomplete, and say so. A false count from a runner still distorts its own
+account's figures; they are shown apart from the service's own.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |
