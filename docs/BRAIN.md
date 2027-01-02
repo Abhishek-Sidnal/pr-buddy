@@ -2100,15 +2100,17 @@ kinds of target.
 **Status: proposed on 2027-01-02. A third write, after D-075 and D-160.**
 **Decision.** An owner edits the organisation's settings in the dashboard, behind the checks of
 every write (D-072, D-075), with an audit row holding who, when, before and after. For a key or
-an address the row says that it changed and never a value. The log is kept 365 days and deleted
-with the installation (D-069). The dashboard queues a hosted review again; it cannot start a
+an address the row says that it changed and never a value. Who changed which setting and when is
+kept as audit rows are today, also after uninstalling (D-079); the before and after values are kept
+365 days and deleted with the installation (D-069). The dashboard queues a hosted review again; it cannot start a
 workflow. Private evaluation sets are scored in the organisation's own CI.
 **Why.** Settings are an organisation's own text, not a pull request's content, so D-031 does
 not forbid storing them; a key's value is another matter (D-073). Starting a workflow needs a
 permission the app must not gain unasked (D-132). Scoring needs a checkout, tools and the
 organisation's key spent on the service's initiative, none of which the service has (D-058,
 D-114).
-**Cost.** An audit log that is deleted on uninstall is not evidence against its own deletion.
+**Cost.** After an uninstall the log says that a setting was changed and by whom, not what it
+was changed to.
 
 ### D-182 — New settings join the one file, and a newer file keeps its mode
 

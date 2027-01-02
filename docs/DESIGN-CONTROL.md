@@ -674,8 +674,10 @@ phase 4, whether runner reports are accepted (D-160). This adds a third write.
   where prices were entered (section 11).
 - **Audit log** of every change to organisation settings, people, budgets and notification
   targets: who, when, before and after. For an AI key and for an address it records that it
-  changed and never a value (D-073). Kept for 365 days and not editable. It is an installation's
-  data: uninstalling deletes it with the rest (D-069).
+  changed and never a value (D-073). Not editable. Who changed which setting and when is kept as
+  the audit rows of today are, also after the app is uninstalled (D-079). The before and after
+  values are an installation's own text: they are kept for 365 days and deleted when the app is
+  uninstalled (D-069).
 
 ## 19. Phases and their gates
 
