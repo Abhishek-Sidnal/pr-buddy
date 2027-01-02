@@ -14,6 +14,11 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - The evaluation set has been run once with a real model. The run was incomplete; its figures and
   limits are in `docs/EVALUATION.md`.
 
+### Security
+
+- `minimatch`, a development dependency, is updated within its declared range for a published
+  advisory. It is used to build and check the code, not when PR Buddy runs.
+
 ## [0.5.0] — 2027-01-02
 
 In runner mode PR Buddy can ask an AI model that reads the repository, follows its suggestions from
