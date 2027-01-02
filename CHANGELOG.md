@@ -17,7 +17,7 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - **Dashboard: a page "Usage".** Requests and tokens of AI reviews in the last 30 days, in total, by
   day, by repository and by model, with the service's own reviews and runners' apart. It shows no cost:
   PR Buddy knows no prices. Reviews made before this version have no recorded number of requests, and
-  the page says so (D-164, D-165).
+  the page says so (D-164, D-183).
 - Dashboard: an owner can accept or refuse runner reports for an installation in the settings, when
   the service accepts them at all.
 - Dashboard: a review that a runner reported is marked as such in every list and on its own page. The

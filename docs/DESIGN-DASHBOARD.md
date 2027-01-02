@@ -129,7 +129,7 @@ never stored. A hosted review carries no mark.
 Every row has `source`, `aiReviewCount`, `unrecordedReviewCount` (reviews without a recorded number of
 requests), `requestCount`, `unreportedRequestCount` (requests without a token count), `inputTokens` and
 `outputTokens`. The last four are `null` when no review in the row recorded them: that is not zero.
-Only reviews in which a model was asked are counted (D-165).
+Only reviews in which a model was asked are counted (D-183).
 
 A review carries `newerReviewId` when a later completed review of the same pull request exists at
 another commit. The dashboard uses it to mark the review as out of date (D-059).

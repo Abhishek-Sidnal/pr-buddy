@@ -1849,9 +1849,10 @@ differ by contract and change; an amount would be a guess shown as a fact (D-058
 mode the workflow gives prices and its own comment shows an estimate (D-125).
 **Cost.** A reader who wants an amount multiplies by their own prices.
 
-### D-165 — Usage counts the reviews in which a model was asked, and never fills a gap
+### D-183 — Usage counts the reviews in which a model was asked, and never fills a gap
 
-**Status: decided on 2027-01-02, while building the usage views. It details D-164.**
+**Status: decided on 2027-01-02, while building the usage views. It details D-164. The numbers
+D-165 to D-182 belong to the proposals of DESIGN-CONTROL.md.**
 **Decision.** A row of `ai_reviews` counts as an AI review when at least one request was made, or
 when the number was not recorded and the review was not skipped. A review that sent nothing, or
 whose key could not be used, is left out. A number that no review recorded is `null` in the answer

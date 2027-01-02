@@ -129,7 +129,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-165; D-096 to D-147 and D-156 to D-165 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-164, and D-183; D-096 to D-147, D-156 to D-164 and D-183 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -162,7 +162,7 @@ relevant entry before changing one.
   both for owners only and audited: an installation's own AI key, and whether its runs may report
   (D-056, D-075, D-160).
 - Usage is shown in requests and tokens, never money. A number that was not recorded is NULL and said
-  in words, never zero; runner figures stand apart from hosted ones (D-164, D-165). A review with
+  in words, never zero; runner figures stand apart from hosted ones (D-164, D-183). A review with
   `source: "runner"` is marked wherever it is shown, as not made or checked by the service (D-162).
 - An installation's AI key is encrypted before it reaches SQL, bound to its installation and
   provider, never returned by any route and never logged (D-073). Only an owner may change it,
