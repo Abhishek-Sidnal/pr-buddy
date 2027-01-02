@@ -5,6 +5,7 @@ import { Button } from "../components/button.js";
 import { PageHeader, SplitSection, Timestamp } from "../components/common.js";
 import { DataHandling } from "../components/data-handling.js";
 import { AiKeySettings } from "./ai-keys.js";
+import { RunnerReportSettings } from "./runner-reports.js";
 import { plural } from "../format.js";
 import {
   saveThemePreference,
@@ -91,6 +92,8 @@ export function SettingsPage(props: {
       </SplitSection>
 
       <AiKeySettings />
+
+      <RunnerReportSettings />
 
       <SplitSection id="configuration-heading" title="Review configuration">
         <p>

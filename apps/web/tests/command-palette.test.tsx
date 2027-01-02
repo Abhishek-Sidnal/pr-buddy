@@ -44,7 +44,14 @@ const active = (): string | null | undefined => {
 };
 const isOpen = (): boolean => screen.queryByRole("dialog") !== null;
 
-const DESTINATIONS = ["Overview", "Repositories", "Review history", "Settings", "Privacy and data"];
+const DESTINATIONS = [
+  "Overview",
+  "Repositories",
+  "Review history",
+  "Usage",
+  "Settings",
+  "Privacy and data",
+];
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -160,7 +167,7 @@ describe("what the command palette lists", () => {
   it("filters by every word typed, in names and groups, and says how many are left", async () => {
     await start();
     openByButton();
-    expect(within(palette()).getByRole("status").textContent).toBe("8 commands");
+    expect(within(palette()).getByRole("status").textContent).toBe("9 commands");
 
     type("RE");
     expect(options()).toEqual(["Repositories", "Review history"]);

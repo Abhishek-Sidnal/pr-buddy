@@ -82,13 +82,22 @@ export function Timestamp(props: { readonly iso: string }): ReactNode {
 }
 
 /** Figures in one strip, separated by hairlines. */
-export function Figures(props: { readonly children: ReactNode }): ReactNode {
-  return <dl className="metrics">{props.children}</dl>;
+export function Figures(props: {
+  /** For figures with many digits: each is as wide as its value needs, and a line ends earlier. */
+  readonly hasLongValues?: boolean;
+  readonly children: ReactNode;
+}): ReactNode {
+  return (
+    <dl className={props.hasLongValues === true ? "metrics metrics-long" : "metrics"}>
+      {props.children}
+    </dl>
+  );
 }
 
 export function Figure(props: {
   readonly label: string;
-  readonly value: number;
+  /** A number, or words where there is no number to show. */
+  readonly value: number | string;
   /** The list that holds what was counted. */
   readonly to?: string;
 }): ReactNode {
@@ -152,6 +161,11 @@ export function SourceLabel(props: { readonly source: "rule" | "ai" }): ReactNod
       {props.source === "rule" ? "Deterministic rule" : "AI suggestion, not verified"}
     </span>
   );
+}
+
+/** Marks a review that this service did not make. One it made itself carries no mark. */
+export function RunnerLabel(): ReactNode {
+  return <span className="source-label">Reported by a runner</span>;
 }
 
 /** A banner for something the reader should know before reading on. */

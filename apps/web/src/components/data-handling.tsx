@@ -10,7 +10,8 @@ export function DataHandling(): ReactNode {
     <ul className="data-handling">
       <li>
         Stored: repository names, pull request numbers, commit IDs, findings with file paths, counts
-        and timings.
+        and timings; for an AI review also the provider&apos;s and the model&apos;s name, and how
+        many requests and tokens it took.
       </li>
       <li>
         Never stored: pull request titles and descriptions, source code, diffs, the text of AI

@@ -15,13 +15,15 @@ export const repositoryRefSchema = z.object({
   name: z.string(),
 });
 
+/** `runner` for a review that a repository's own CI reported to this service. */
+export const reviewSourceSchema = z.enum(["hosted", "runner"]);
+
 export const reviewSummarySchema = z.object({
   id: z.string(),
   repository: repositoryRefSchema,
   pullRequestNumber: z.number().int().positive(),
   headSha: z.string().nullable(),
-  /** `runner` for a review that a repository's own CI reported to this service. */
-  source: z.enum(["hosted", "runner"]),
+  source: reviewSourceSchema,
   status: reviewStatusSchema,
   skipReason: z.string().nullable(),
   findingCount: count,
@@ -123,6 +125,27 @@ export const overviewSchema = z.object({
   recentReviews: z.array(reviewSummarySchema),
 });
 
+/** `null` is a number nobody recorded. It is never shown as zero. */
+const usageFiguresSchema = z.object({
+  source: reviewSourceSchema,
+  aiReviewCount: count,
+  unrecordedReviewCount: count,
+  requestCount: count.nullable(),
+  unreportedRequestCount: count.nullable(),
+  inputTokens: count.nullable(),
+  outputTokens: count.nullable(),
+});
+
+/** What AI reviews used: requests and tokens, each list split by who made the review. */
+export const usageSchema = z.object({
+  days: count,
+  maxRows: count,
+  totals: z.array(usageFiguresSchema),
+  byDay: z.array(usageFiguresSchema.extend({ day: z.string() })),
+  byRepository: z.array(usageFiguresSchema.extend({ repository: repositoryRefSchema })),
+  byModel: z.array(usageFiguresSchema.extend({ provider: z.string(), model: z.string() })),
+});
+
 export const repositoryListSchema = z.object({
   repositories: z.array(
     repositoryRefSchema.extend({
@@ -141,6 +164,7 @@ export const reviewListingSchema = z.object({
 export const reviewPageSchema = reviewListingSchema.extend({ repository: repositoryRefSchema });
 
 export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
+export type ReviewSource = z.infer<typeof reviewSourceSchema>;
 export type RepositoryRef = z.infer<typeof repositoryRefSchema>;
 export type ReviewSummary = z.infer<typeof reviewSummarySchema>;
 export type Finding = z.infer<typeof findingSchema>;
@@ -150,6 +174,8 @@ export type ReviewDetails = z.infer<typeof reviewDetailsSchema>;
 export type Me = z.infer<typeof meSchema>;
 export type ServiceInfo = z.infer<typeof serviceInfoSchema>;
 export type Overview = z.infer<typeof overviewSchema>;
+export type UsageFigures = z.infer<typeof usageFiguresSchema>;
+export type Usage = z.infer<typeof usageSchema>;
 export type RepositoryList = z.infer<typeof repositoryListSchema>;
 export type ReviewListing = z.infer<typeof reviewListingSchema>;
 export type ReviewPage = z.infer<typeof reviewPageSchema>;
@@ -179,6 +205,22 @@ export const installationListSchema = z.object({
     }),
   ),
 });
+
+/** Whether runs in an installation's repositories may report their reviews to this service. */
+export const runnerReportSettingSchema = z.object({
+  installationId: z.number().int().positive(),
+  account: z.string(),
+  enabled: z.boolean(),
+  /** Whether the signed-in person may change it. */
+  canChange: z.boolean(),
+});
+
+export const runnerReportSettingsSchema = z.object({
+  installations: z.array(runnerReportSettingSchema),
+});
+
+export type RunnerReportSetting = z.infer<typeof runnerReportSettingSchema>;
+export type RunnerReportSettings = z.infer<typeof runnerReportSettingsSchema>;
 
 /** The parts of a refusal that the settings page explains to the person. */
 export const aiKeyErrorSchema = z.object({

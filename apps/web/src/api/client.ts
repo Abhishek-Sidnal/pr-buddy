@@ -11,7 +11,10 @@ import {
   reviewDetailsSchema,
   reviewListingSchema,
   reviewPageSchema,
+  runnerReportSettingSchema,
+  runnerReportSettingsSchema,
   serviceInfoSchema,
+  usageSchema,
   type AiKeySummary,
   type AiKeyTest,
   type CustomerProvider,
@@ -24,7 +27,9 @@ import {
   type ReviewListing,
   type ReviewPage,
   type ReviewStatus,
+  type RunnerReportSettings,
   type ServiceInfo,
+  type Usage,
 } from "./schemas.js";
 
 export type ApiErrorKind = "unauthenticated" | "not-found" | "failed";
@@ -103,6 +108,8 @@ export const api = {
 
   overview: (signal?: AbortSignal): Promise<Overview> =>
     getJson("/api/overview", overviewSchema, signal),
+
+  usage: (signal?: AbortSignal): Promise<Usage> => getJson("/api/usage", usageSchema, signal),
 
   repositories: (signal?: AbortSignal): Promise<RepositoryList> =>
     getJson("/api/repositories", repositoryListSchema, signal),
@@ -269,6 +276,49 @@ export const aiKeys = {
       return response.ok;
     } catch {
       return false;
+    }
+  },
+};
+
+export type SaveRunnerReportsResult =
+  | { readonly ok: true; readonly enabled: boolean }
+  /** `forbidden`: the person is not, or is no longer, an owner of the installation. */
+  | { readonly ok: false; readonly reason: "forbidden" | "unauthenticated" | "failed" };
+
+export const runnerReports = {
+  /** Which of the session's installations accept reports. `not-found` when the feature is off. */
+  list: (signal?: AbortSignal): Promise<RunnerReportSettings> =>
+    getJson("/api/runner-reports", runnerReportSettingsSchema, signal),
+
+  /** Accepts or refuses an installation's reports. Never throws: the result says what happened. */
+  async save(installationId: number, enabled: boolean): Promise<SaveRunnerReportsResult> {
+    try {
+      const response = await fetch(
+        `/api/installations/${encodeURIComponent(String(installationId))}/runner-reports`,
+        {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: { ...WRITE_HEADERS, "Content-Type": "application/json" },
+          body: JSON.stringify({ enabled }),
+        },
+      );
+      if (response.status === UNAUTHENTICATED) {
+        return { ok: false, reason: "unauthenticated" };
+      }
+      if (response.status === FORBIDDEN || response.status === NOT_FOUND) {
+        return { ok: false, reason: "forbidden" };
+      }
+      if (!response.ok) {
+        return { ok: false, reason: "failed" };
+      }
+      const saved = runnerReportSettingSchema.safeParse(
+        await response.json().catch(() => undefined),
+      );
+      return saved.success
+        ? { ok: true, enabled: saved.data.enabled }
+        : { ok: false, reason: "failed" };
+    } catch {
+      return { ok: false, reason: "failed" };
     }
   },
 };
