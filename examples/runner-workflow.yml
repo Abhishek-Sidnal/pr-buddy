@@ -19,6 +19,9 @@ permissions:
   # Only to list GitHub code scanning alerts, with "codeScanning": { "enabled": true } in
   # .github/pr-buddy.json. See docs/RUNNER.md, section 11.
   # security-events: read
+  # Only to report each review to a PR Buddy service, with "report-url" below. See docs/RUNNER.md,
+  # section 12.
+  # id-token: write
 
 # A newer push replaces an older run of the same pull request.
 concurrency:
@@ -55,3 +58,5 @@ jobs:
           # million tokens. PR Buddy knows no prices and names no currency.
           # ai-input-price: "<price per million input tokens>"
           # ai-output-price: "<price per million output tokens>"
+          # To report each review to a PR Buddy service that accepts it:
+          # report-url: https://<the service's host>

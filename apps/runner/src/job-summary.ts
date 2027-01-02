@@ -24,6 +24,8 @@ import { feedbackNotes } from "./feedback/feedback-text.js";
 import type { Gate, RepushSize } from "./gates.js";
 import { MAX_JOB_SUMMARY_FINDINGS, MIN_REPUSH_CODE_LINES } from "./limits.js";
 import { describeLineComments } from "./line-comments/line-comment-text.js";
+import type { ReportOutcome } from "./report/report-step.js";
+import { describeReport } from "./report/report-text.js";
 import type { CommentOutcome, RunOutcome } from "./run.js";
 
 const HEADING = "## PR Buddy";
@@ -254,9 +256,12 @@ function renderFinding(finding: ReviewFinding): string {
 
 /**
  * What a run did, for the job's summary page. It is the only output when no comment could be
- * written, so it carries the findings as well.
+ * written, so it carries the findings as well. `report` is what became of telling a service.
  */
-export function renderJobSummary(outcome: RunOutcome): string {
+export function renderJobSummary(
+  outcome: RunOutcome,
+  report: ReportOutcome = { kind: "off" },
+): string {
   const lines = [HEADING, ""];
 
   switch (outcome.kind) {
@@ -364,6 +369,10 @@ export function renderJobSummary(outcome: RunOutcome): string {
               `| ${finding.severity} | ${renderLocation(finding)} | ${escapeMarkdown(finding.message)} |`,
           ),
         );
+      }
+      const reported = describeReport(report);
+      if (reported !== undefined) {
+        lines.push("", reported);
       }
       break;
     }

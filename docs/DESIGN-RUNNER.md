@@ -859,18 +859,22 @@ with their installation (D-069) and after the retention period (D-068), like hos
 
 ### 16.8 In the Action
 
-| Situation                                              | What the run does, and says in the job summary           |
-| ------------------------------------------------------ | -------------------------------------------------------- |
-| No `report-url`                                        | Nothing, and says nothing                                |
-| `report-url` is not an `https` address without a path  | Reviews; says that the input is not valid                |
-| The job may not ask for an identity token              | Reviews; says that `id-token: write` is missing          |
-| The run did not review, or could not write its comment | Does not report                                          |
-| The service answered `201`                             | Says that the review was reported                        |
-| The service answered `404`                             | Says that reporting is not turned on for this repository |
-| Any other answer, no answer in time, or a redirect     | Says that the report was not accepted, and the status    |
+| Situation                                              | What the run does, and says in the job summary            |
+| ------------------------------------------------------ | --------------------------------------------------------- |
+| No `report-url`                                        | Nothing, and says nothing                                 |
+| `report-url` is not an `https` address without a path  | Reviews; says that the input is not valid                 |
+| The job may not ask for an identity token              | Reviews; says that `id-token: write` is missing           |
+| The run did not review, or could not write its comment | Does not report                                           |
+| The report is too large or not valid                   | Sends nothing and asks for no token; says which           |
+| GitHub gave no usable identity token                   | Sends nothing to the service; says so, and the status     |
+| The service answered `201`                             | Says that the review was reported                         |
+| The service answered `409`                             | Says that the service already had a report of the attempt |
+| The service answered `404`                             | Says that reporting is not turned on for this repository  |
+| Any other answer, no answer in time, or a redirect     | Says that the report was not accepted, and the status     |
 
-A pull request from a fork gets no identity token from GitHub and is not reported. The token is
-never printed and is registered with the runner as a value to mask.
+A pull request from a fork gets no identity token from GitHub and is not reported; the summary gives
+the fork as the reason, and not a missing permission. The token is never printed and is registered
+with the runner as a value to mask.
 
 ### 16.9 Usage views (D-164)
 

@@ -5,7 +5,8 @@ import {
   type ProviderSettings,
 } from "@pr-buddy/ai-reviewer";
 import { z } from "zod";
-import { MAX_EVENT_BYTES } from "./limits.js";
+import { MAX_EVENT_BYTES, MAX_REPORT_URL_LENGTH } from "./limits.js";
+import type { IdentityRequest } from "./report/identity-token.js";
 
 /** What the runner takes from the workflow it runs in. */
 export interface RunnerEnvironment {
@@ -20,6 +21,7 @@ export interface RunnerEnvironment {
   readonly workspacePath: string | undefined;
   readonly ai: AiInputs;
   readonly aiPrices: AiPriceInputs;
+  readonly report: ReportInputs;
 }
 
 export type EnvironmentResult =
@@ -109,6 +111,56 @@ export function readAiPrices(
   };
 }
 
+/** Which service the workflow reports its reviews to. */
+export type ReportInputs =
+  | { readonly kind: "none" }
+  /** `report-url` is not an address a report may be sent to. The value is not kept. */
+  | { readonly kind: "invalid" }
+  | {
+      readonly kind: "configured";
+      /** Where reports go, and the audience of the identity token: `https`, host and port. */
+      readonly serviceOrigin: string;
+      /** Absent when the job does not have `id-token: write`, as for a fork's pull request. */
+      readonly identity: IdentityRequest | undefined;
+    };
+
+const INPUT_REPORT_URL = "INPUT_REPORT-URL";
+
+/**
+ * The address of a service, and nothing more: a path, a query, a fragment or credentials would
+ * each make it differ from its own origin.
+ */
+const serviceOriginSchema = z
+  .url({ protocol: /^https$/ })
+  .max(MAX_REPORT_URL_LENGTH)
+  .transform((text) => new URL(text))
+  .refine((url) => url.href === `${url.origin}/`)
+  .transform((url) => url.origin);
+
+/**
+ * Reads where to report from the Action's input, and what GitHub gives a job that may ask for an
+ * identity token. A problem here costs the report and nothing else (D-163).
+ */
+export function readReportInputs(
+  variables: Readonly<Record<string, string | undefined>>,
+): ReportInputs {
+  const address = variables[INPUT_REPORT_URL] ?? "";
+  if (address === "") {
+    return { kind: "none" };
+  }
+  const parsed = serviceOriginSchema.safeParse(address);
+  if (!parsed.success) {
+    return { kind: "invalid" };
+  }
+  const url = variables["ACTIONS_ID_TOKEN_REQUEST_URL"] ?? "";
+  const token = variables["ACTIONS_ID_TOKEN_REQUEST_TOKEN"] ?? "";
+  return {
+    kind: "configured",
+    serviceOrigin: parsed.data,
+    identity: url === "" || token === "" ? undefined : { url, token },
+  };
+}
+
 /** How an input named `github-token` reaches a container action. */
 const TOKEN_INPUT = "INPUT_GITHUB-TOKEN";
 
@@ -186,6 +238,7 @@ export function readEnvironment(
       workspacePath: variables["GITHUB_WORKSPACE"],
       ai: readAiInputs(variables),
       aiPrices: readAiPrices(variables),
+      report: readReportInputs(variables),
     },
   };
 }

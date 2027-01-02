@@ -219,6 +219,11 @@ relevant entry before changing one.
   suggestion is closed only by a look at its line in this run, or by its file being gone, and "no
   longer reported" never claims a fix (D-134). `compareCommits` answers only when the head was built
   on the reviewed commit. Carrying suggestions never causes a model to be asked (D-136).
+- The Action reports to a service only when its workflow names one with `report-url`, once, after every
+  comment (`apps/runner/src/report`). Nothing in it may change a run's result. The report is built field
+  by field, and counts AI suggestions without their text or place (D-162, D-163).
+- The identity token goes to that one `https` address, never through a redirect. It is masked before use
+  and never printed; of the service's answer only the status is read (D-163).
 - Every queued review carries its installation. The queue is shared fairly between
   installations and one installation's waiting reviews are capped (D-089).
 - Backups and alerts are scripts in `deploy/`, not part of the API. A backup never contains

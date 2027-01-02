@@ -143,6 +143,7 @@ describe("reading the workflow's environment", () => {
         workspacePath: undefined,
         ai: { kind: "none" },
         aiPrices: { kind: "none" },
+        report: { kind: "none" },
       },
     });
   });
