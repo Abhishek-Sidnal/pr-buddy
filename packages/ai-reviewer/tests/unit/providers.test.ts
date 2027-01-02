@@ -418,7 +418,8 @@ describe("the Chat Completions providers", () => {
         { role: "system", content: "SYSTEM TEXT" },
         { role: "user", content: '{"pullRequest":{}}' },
       ],
-      max_completion_tokens: 2_000,
+      // 2,000 for the answer and 6,000 for a reasoning model's thinking (D-154).
+      max_completion_tokens: 8_000,
       response_format: { type: "json_object" },
     });
     expect(requests[0]?.headers["authorization"]).toBe("Bearer OPENAI-KEY");
@@ -444,7 +445,7 @@ describe("the Chat Completions providers", () => {
     expect(requests[0]?.headers).not.toHaveProperty("authorization");
     expect(requests[0]?.body).toMatchObject({
       model: "my-deployment",
-      max_completion_tokens: 2_000,
+      max_completion_tokens: 8_000,
     });
   });
 
@@ -461,6 +462,7 @@ describe("the Chat Completions providers", () => {
 
     expect(provider.name).toBe("openai-compatible");
     expect(requests[0]?.url).toBe("http://localhost:11434/v1/chat/completions");
+    // No room for thinking is added here: the limit of such a server is the answer's alone.
     expect(requests[0]?.body).toMatchObject({ max_tokens: 2_000 });
     expect(requests[0]?.body).not.toHaveProperty("max_completion_tokens");
     expect(requests[0]?.body).not.toHaveProperty("response_format");

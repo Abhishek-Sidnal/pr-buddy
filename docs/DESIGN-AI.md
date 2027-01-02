@@ -64,9 +64,15 @@ Only this (D-047):
 | Characters kept from one line   | 500     |
 | Description characters          | 4,000   |
 | Output tokens requested         | 2,000   |
+| More, for thinking (see below)  | 6,000   |
 | Characters accepted in a reply  | 50,000  |
 | Time for the request            | 60 s    |
 | Suggestions kept from one reply | 10      |
+
+On OpenAI and Azure the one output limit covers what a reasoning model thinks as well as what it
+answers, so those two providers are sent 8,000: the 2,000 for the answer and 6,000 for thinking
+(D-154). Without it the thinking alone used up the limit and the answer arrived cut. The other
+providers are sent 2,000.
 
 A file that does not fit is left out whole, never cut in the middle, and smaller files after it
 may still fit. The comment says how many files were not sent. Hunks that do not match their

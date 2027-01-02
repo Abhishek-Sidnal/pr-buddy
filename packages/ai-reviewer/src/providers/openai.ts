@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AiMessage, AiResponse, AiToolProvider, AiTurn } from "../provider.js";
+import { REASONING_ALLOWANCE_TOKENS } from "../limits.js";
 import type { AiUsage } from "../usage.js";
 import { postJson, ProviderResponseError } from "./http.js";
 
@@ -8,7 +9,9 @@ export const OPENAI_BASE_URL = "https://api.openai.com/v1";
 /**
  * The three services that speak the Chat Completions API differ in small ways:
  *
- * - `openai`: OpenAI itself. Bearer key, `max_completion_tokens`, JSON mode.
+ * - `openai`: OpenAI itself. Bearer key, `max_completion_tokens`, JSON mode. That limit covers
+ *   what a reasoning model thinks as well as what it answers, so room for thinking is added to
+ *   the limit the caller gives for the answer (D-154). The same holds for `azure`.
  * - `azure`: Azure AI Foundry or Azure OpenAI, at the resource's `/openai/v1`. The key travels in
  *   an `api-key` header and the model is the name of a deployment.
  * - `openai-compatible`: any other server with the same API, including models run locally. It
@@ -127,7 +130,9 @@ export function createChatCompletionsProvider(options: ChatCompletionsOptions): 
   const url = `${options.baseUrl}/chat/completions`;
   const isStrictDialect = dialect !== "openai-compatible";
   const outputLimit = (maxOutputTokens: number): object =>
-    isStrictDialect ? { max_completion_tokens: maxOutputTokens } : { max_tokens: maxOutputTokens };
+    isStrictDialect
+      ? { max_completion_tokens: maxOutputTokens + REASONING_ALLOWANCE_TOKENS }
+      : { max_tokens: maxOutputTokens };
 
   const post = async (body: object, signal: AbortSignal): Promise<ChatCompletion> => {
     const reply = chatCompletionSchema.safeParse(
