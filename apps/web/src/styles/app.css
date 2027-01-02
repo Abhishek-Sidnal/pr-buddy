@@ -12,9 +12,11 @@
   box-sizing: border-box;
 }
 
+/* Room for the scrollbar is kept on every page, so a long page does not sit further left than a short one. */
 html {
   font-size: 100%;
   text-size-adjust: 100%;
+  scrollbar-gutter: stable;
 }
 
 /*
@@ -845,9 +847,18 @@ table {
 th,
 td {
   height: var(--row-height);
-  padding: var(--space-1) var(--space-4);
+  padding: var(--space-1) var(--space-3);
   text-align: left;
   border-bottom: var(--line) solid var(--color-border);
+}
+
+/* The first and last cells stand as far from the panel's edge as a panel's own content does. */
+tr > :first-child {
+  padding-left: var(--space-4);
+}
+
+tr > :last-child {
+  padding-right: var(--space-4);
 }
 
 th {
@@ -976,6 +987,12 @@ tbody tr:active {
     padding: var(--space-1) 0;
     text-align: left;
     border-bottom: none;
+  }
+
+  /* The row has the space at its edges here, not its first and last cells. */
+  tbody tr > :first-child,
+  tbody tr > :last-child {
+    padding-inline: 0;
   }
 
   /* The empty alternative keeps the name from being read twice: the header cell already says it. */
@@ -1209,6 +1226,7 @@ td time {
 .metric {
   position: relative;
   display: grid;
+  align-content: start;
   gap: var(--space-1);
   margin: -1px 0 0 -1px;
   padding: var(--space-4) var(--space-5);
@@ -1253,6 +1271,7 @@ td time {
 .metric:has(a) dt::after {
   content: "\2192" / "";
   font-size: var(--text-body);
+  line-height: var(--leading-title);
   opacity: 0;
   transform: translateX(calc(var(--space-1) * -1));
   transition:
@@ -1873,8 +1892,11 @@ td time {
   padding: var(--space-8) var(--space-4) var(--space-16);
 }
 
+/* The footer's line is as wide as the lines between the sections above it. */
 .public-footer {
-  padding-block: var(--space-6);
+  width: calc(100% - var(--space-4) * 2);
+  max-width: calc(var(--public-width) - var(--space-4) * 2);
+  padding: var(--space-6) 0;
   font-size: var(--text-support);
   border-top: var(--line) solid var(--color-border);
 }

@@ -159,7 +159,8 @@ the window is, so the sidebar and page zoom are counted.
 Every page is a `PageHeader`, then sections with one distance between them. Settings, privacy and
 the front page use `SplitSection`: the title in a column on the left and the content on the right.
 The scrollbar is the dashboard's own, on the page and on every area that scrolls: thin, a thumb in
-`--color-border-control` and no track. No page scrolls sideways at any width from 320 px. Only the row of links on a small screen
+`--color-border-control` and no track. Its room is kept on every page (`scrollbar-gutter: stable`), so
+a long page does not sit further left than a short one. No page scrolls sideways at any width from 320 px. Only the row of links on a small screen
 scrolls, within itself.
 
 ## 6. Components
