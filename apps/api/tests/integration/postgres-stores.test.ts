@@ -257,6 +257,8 @@ describe("the PostgreSQL review store", () => {
       rejectedFindingCount: 3,
       sentFileCount: 4,
       omittedFileCount: 5,
+      requestCount: 2,
+      unreportedRequestCount: 1,
       inputTokens: 1_200,
       outputTokens: 80,
       durationMs: 900,
@@ -284,7 +286,8 @@ describe("the PostgreSQL review store", () => {
         await rows(
           `SELECT provider, model, status, failure_reason, error_name, finding_count,
                   suppressed_finding_count, rejected_finding_count, sent_file_count,
-                  omitted_file_count, input_tokens, output_tokens, duration_ms
+                  omitted_file_count, input_tokens, output_tokens, duration_ms, request_count,
+                  unreported_request_count
            FROM ai_reviews`,
         ),
       ).toEqual([
@@ -303,6 +306,8 @@ describe("the PostgreSQL review store", () => {
           input_tokens: "1200",
           output_tokens: "80",
           duration_ms: 900,
+          request_count: 2,
+          unreported_request_count: 1,
         },
       ]);
     });
@@ -336,6 +341,8 @@ describe("the PostgreSQL review store", () => {
         rejectedFindingCount: 0,
         sentFileCount: 1,
         omittedFileCount: 0,
+        requestCount: 1,
+        unreportedRequestCount: 1,
         durationMs: 30,
       });
 

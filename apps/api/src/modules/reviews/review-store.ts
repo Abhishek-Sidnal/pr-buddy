@@ -23,9 +23,9 @@ export interface AiReviewRecord {
   readonly rejectedFindingCount: number;
   readonly sentFileCount: number;
   readonly omittedFileCount: number;
-  /** Requests to the model, and those without a token count. Filled for reported reviews only. */
-  readonly requestCount?: number;
-  readonly unreportedRequestCount?: number;
+  /** Requests to the model, and those of them that came back without a token count. */
+  readonly requestCount: number;
+  readonly unreportedRequestCount: number;
   readonly inputTokens?: number | undefined;
   readonly outputTokens?: number | undefined;
   readonly durationMs: number;

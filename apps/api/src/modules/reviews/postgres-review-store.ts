@@ -164,8 +164,8 @@ export async function insertDetails(
         aiReview.inputTokens ?? null,
         aiReview.outputTokens ?? null,
         aiReview.durationMs,
-        aiReview.requestCount ?? null,
-        aiReview.unreportedRequestCount ?? null,
+        aiReview.requestCount,
+        aiReview.unreportedRequestCount,
       ],
     );
   }
