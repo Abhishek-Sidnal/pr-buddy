@@ -42,3 +42,5 @@ export function appInstallUrl(appSlug: string | null | undefined): string | unde
     ? `${GITHUB}/apps/${appSlug}/installations/new`
     : undefined;
 }
+
+// Fork test: a source change without a test change. This pull request will be closed.
