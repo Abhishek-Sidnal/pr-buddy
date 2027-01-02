@@ -42,6 +42,8 @@ export const MAX_SETTINGS_ISSUE_LENGTH = 300;
 export const MAX_TOOL_STEPS = 20;
 /** Input and output tokens of one review, summed over its requests, as the provider reports them. */
 export const MAX_TOOL_LOOP_TOKENS = 400_000;
+/** Times one conversation asks again after a reply with neither text nor a tool request. */
+export const MAX_EMPTY_TURN_RETRIES = 1;
 /** Output tokens the model is asked to stay within, per request. */
 export const MAX_TOOL_STEP_OUTPUT_TOKENS = 4_000;
 /** Wall-clock time for the whole loop. */

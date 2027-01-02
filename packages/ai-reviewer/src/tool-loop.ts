@@ -1,6 +1,7 @@
 import { errorNameOf } from "./error-name.js";
 import {
   DEFAULT_TOOL_LOOP_TIMEOUT_MS,
+  MAX_EMPTY_TURN_RETRIES,
   MAX_TOOL_CALLS_PER_STEP,
   MAX_TOOL_LOOP_TOKENS,
   MAX_TOOL_RESULT_LENGTH,
@@ -141,6 +142,9 @@ async function runTools(
  * When a limit on steps or tokens is reached, the model is asked once more, without tools, for
  * the answer it can give from what it has read. When time runs out there is no answer.
  *
+ * A reply with neither text nor a tool request is not an answer. The same request is made again,
+ * as one more step, and a conversation that still ends on such a reply has failed (D-156).
+ *
  * Never rejects because of the provider, its reply or a tool; see `ToolLoopResult.status`.
  */
 export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopResult> {
@@ -207,17 +211,36 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
     return {
       text: turn.data.text,
       toolCalls: turn.data.toolCalls.map(({ id, name, input }) => ({ id, name, input })),
+      ...(turn.data.replay === undefined ? {} : { replay: turn.data.replay }),
     };
+  };
+  /** The model's answer. One that says nothing is the provider's failure, not an empty review. */
+  const answerOf = (turn: AiTurn): string => {
+    if (turn.text.trim() === "") {
+      throw new InvalidTurnError();
+    }
+    return turn.text;
   };
 
   try {
     let stop: ToolLoopStop = "steps";
+    let emptyTurnCount = 0;
     for (let step = 0; step < limits.maxSteps; step += 1) {
       const turn = await ask("auto");
       if (turn.toolCalls.length === 0) {
-        return { ...counts(), status: "completed", text: turn.text, stop: "answered" };
+        if (turn.text.trim() === "" && emptyTurnCount < MAX_EMPTY_TURN_RETRIES) {
+          // Nothing is added to the conversation: the next step makes the same request.
+          emptyTurnCount += 1;
+          continue;
+        }
+        return { ...counts(), status: "completed", text: answerOf(turn), stop: "answered" };
       }
-      messages.push({ role: "assistant", text: turn.text, toolCalls: turn.toolCalls });
+      messages.push({
+        role: "assistant",
+        text: turn.text,
+        toolCalls: turn.toolCalls,
+        ...(turn.replay === undefined ? {} : { replay: turn.replay }),
+      });
       const results = await runTools(turn.toolCalls, tools);
       toolCallCount += results.length;
       messages.push({ role: "tool", results });
@@ -240,7 +263,7 @@ export async function runToolLoop(options: ToolLoopOptions): Promise<ToolLoopRes
       messages[messages.length - 1] = { ...last, note: CLOSING_MESSAGE };
     }
     const closing = await ask("none");
-    return { ...counts(), status: "completed", text: closing.text, stop };
+    return { ...counts(), status: "completed", text: answerOf(closing), stop };
   } catch (error) {
     if (error instanceof LoopTimeoutError) {
       return { ...counts(), status: "failed", failureReason: "timeout" };

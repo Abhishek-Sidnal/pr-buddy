@@ -17,12 +17,12 @@ export interface AnthropicOptions {
 }
 
 /**
- * The parts of a Messages reply that are used: text, and requests for tools. Other blocks, such
- * as reasoning, are skipped.
+ * The parts of a Messages reply that are used: text, and requests for tools. A block keeps its
+ * other fields, because a reasoning block goes back exactly as it came (`replayOf`).
  */
 const messagesResponseSchema = z.object({
   content: z.array(
-    z.object({
+    z.looseObject({
       type: z.string(),
       text: z.string().optional(),
       id: z.string().optional(),
@@ -48,6 +48,33 @@ function textOf(reply: MessagesResponse): string {
   return reply.content.map((block) => (block.type === "text" ? (block.text ?? "") : "")).join("");
 }
 
+/** A model's reasoning. Its text may be empty or encrypted; the block is only valid whole. */
+const REASONING_BLOCK_TYPES: ReadonlySet<string> = new Set(["thinking", "redacted_thinking"]);
+
+/**
+ * A reply as the API wants it back in a conversation that goes on: its reasoning blocks
+ * unchanged and in their place, between the text and the tool requests that are used. The API
+ * asks for this, and a model answers worse, or with nothing, when its reasoning is left out
+ * (D-156). Undefined when the reply holds no reasoning: the loop's own form says the same.
+ */
+function replayOf(reply: MessagesResponse): readonly unknown[] | undefined {
+  if (!reply.content.some((block) => REASONING_BLOCK_TYPES.has(block.type))) {
+    return undefined;
+  }
+  return reply.content.flatMap((block): unknown[] => {
+    if (REASONING_BLOCK_TYPES.has(block.type)) {
+      return [block];
+    }
+    if (block.type === "text" && block.text !== undefined && block.text !== "") {
+      return [{ type: "text", text: block.text }];
+    }
+    if (block.type === "tool_use" && block.id !== undefined && block.name !== undefined) {
+      return [{ type: "tool_use", id: block.id, name: block.name, input: block.input }];
+    }
+    return [];
+  });
+}
+
 /** `input_tokens` leaves out what was read from or written to the cache; both are input too. */
 function usageOf(reply: MessagesResponse): { usage: AiUsage } | object {
   const { usage } = reply;
@@ -71,6 +98,9 @@ function toMessages(messages: readonly AiMessage[]): unknown[] {
       case "user":
         return { role: "user", content: message.text };
       case "assistant":
+        if (Array.isArray(message.replay)) {
+          return { role: "assistant", content: message.replay };
+        }
         return {
           role: "assistant",
           content: [
@@ -158,6 +188,7 @@ export function createAnthropicProvider(options: AnthropicOptions): AiToolProvid
         },
         request.signal,
       );
+      const replay = replayOf(reply);
       return {
         text: textOf(reply),
         toolCalls: reply.content.flatMap((block) =>
@@ -166,6 +197,7 @@ export function createAnthropicProvider(options: AnthropicOptions): AiToolProvid
             : [],
         ),
         ...usageOf(reply),
+        ...(replay === undefined ? {} : { replay }),
       };
     },
   };

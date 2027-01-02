@@ -11,8 +11,16 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - Pull requests to PR Buddy's own repository are reviewed by its released Action, in runner mode.
   A contributor sees one summary comment; a pull request from a fork is reviewed by the rules
   alone.
-- The evaluation set has been run once with a real model. The run was incomplete; its figures and
-  limits are in `docs/EVALUATION.md`.
+- The evaluation set has been run with two real models, Claude and `gpt-5` on Azure. Every
+  review completed in the later runs; the figures and their limits are in `docs/EVALUATION.md`.
+
+### Fixed
+
+- **Runner mode: an AI review no longer fails when a model answers with nothing.** Seen with
+  Claude: after several steps with tools, a reply came back empty and the whole review ended as
+  `invalid-response`. PR Buddy now sends Claude's reasoning back with the conversation, as
+  Anthropic's API asks, and asks once more after an empty reply. A review that still gets no
+  answer fails as before; it is never shown as a review without suggestions (D-156).
 
 ### Security
 

@@ -177,13 +177,16 @@ More detail: [architecture](docs/ARCHITECTURE.md) · [engine design](docs/DESIGN
 - Reviews are deleted after 365 days by default (`REVIEW_RETENTION_DAYS`), and an
   installation's history is deleted when the app is uninstalled.
 - There is no check run: PR Buddy comments but does not set a pass or fail status.
-- Of the AI providers, only Bedrock with a Bedrock API key has answered a real request. The
-  others, and Bedrock with a signed access key, are written from published APIs and tested
-  against stand-ins; treat them as unproven. With any of
+- Of the AI providers, `anthropic` and `azure` have answered real requests, in the hosted
+  reviewer and with tools (`docs/TRACKER.md`). The `anthropic` requests went to a Claude deployment
+  on Azure AI Foundry, not to Anthropic's own address. Bedrock with a Bedrock API key has answered one in
+  the hosted reviewer. OpenAI itself, a compatible server, Bedrock with a signed access key and
+  Bedrock with tools are written from published APIs and tested against stand-ins; treat them as
+  unproven.
 - Few rules read the changed lines: `debug-statements`, for JavaScript and TypeScript,
   `hardcoded-secrets`, and `workflow-risks`, for GitHub Actions files, line by line and without a
-  YAML parser. The other rules look at pull request metadata and file names.
-  added lines only. Neither replaces a dedicated secret scanner.
+  YAML parser. The other rules look at pull request metadata and file names. `hardcoded-secrets`
+  reads added lines only and does not replace a dedicated secret scanner.
 - `credential-files` checks file names. It is not a secret scanner.
 - `missing-test-changes` is a heuristic. It cannot tell whether existing tests cover a change.
 - `pr-description` measures length, not quality.

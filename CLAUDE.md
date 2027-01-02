@@ -95,7 +95,9 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
   is never read (D-062). The operator picks one with `AI_PROVIDER`; `AI_MODEL` has no default.
   For runner mode only, each adapter also has `converse` and `tool-loop.ts` holds a bounded
   conversation with tools it is given (D-097, D-116); `deep-reviewer.ts` runs specialists and a
-  lead over it for larger changes (D-126). The hosted reviewer never offers a tool.
+  lead over it for larger changes (D-126). The hosted reviewer never offers a tool. A reply's
+  reasoning blocks go back to Anthropic unchanged, and an empty reply is asked again once, never
+  read as "no suggestions" (D-156).
 - **`apps/web`** is the dashboard: React, React Router and plain CSS driven by the tokens in
   `src/styles/tokens.css`. Shared components are in `src/components/`; reuse them. The rules are
   in `docs/DESIGN-SYSTEM.md`, and `tests/styles.test.ts` enforces them (D-151). It is tested with
@@ -126,7 +128,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-155; D-096 to D-147 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-156; D-096 to D-147 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.

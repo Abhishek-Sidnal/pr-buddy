@@ -269,6 +269,12 @@ send the pull request ──► reply asks for tools? ──no──► that rep
 - **The closing request.** When steps, tokens or the tool budget run out, the model is asked
   once more, with a fixed sentence, for the answer it can give from what it has read. A tool
   request in that reply is ignored. So a limit costs depth, not the whole review (D-116).
+- **A reply that says nothing.** A reply with neither text nor a tool request is not an answer.
+  The same request is made once more, as one more step. If the conversation still ends on such
+  a reply, it has failed as `invalid-response` (D-156).
+- **A model's reasoning.** Where a provider returns reasoning blocks that it wants back, the
+  adapter sends them back unchanged with the reply they came in. Only Anthropic's adapter does
+  this today. They are never logged, stored or published (D-156).
 - **When time runs out, or the provider fails or answers malformed,** there is no answer. The
   result says which, by a fixed word and the error's name; nothing of a reply or of an error's
   message is kept.
@@ -684,13 +690,13 @@ Runner mode uses the adapters PR Buddy already has (D-060). Each gains the abili
 tools and to receive a tool request, behind the same interface; nothing vendor-specific leaks
 past the adapter.
 
-| Provider                | Tool calling in its adapter  | Tried live in runner mode |
-| ----------------------- | ---------------------------- | ------------------------- |
-| AWS Bedrock (Converse)  | Built from its documentation | No                        |
-| Anthropic (Messages)    | Built from its documentation | No                        |
-| OpenAI                  | Built from its documentation | No                        |
-| Azure AI Foundry        | Built, as for OpenAI         | No                        |
-| Other compatible server | Varies by server and model   | No                        |
+| Provider                | Tool calling in its adapter  | Tried live in runner mode                                                                                       |
+| ----------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| AWS Bedrock (Converse)  | Built from its documentation | No                                                                                                              |
+| Anthropic (Messages)    | Built from its documentation | Yes, on 2027-01-02, against a Claude deployment on Azure AI Foundry: through a workflow, and the evaluation set |
+| OpenAI                  | Built from its documentation | No                                                                                                              |
+| Azure AI Foundry        | Built, as for OpenAI         | The evaluation set on 2027-01-02, from a script; not through a workflow                                         |
+| Other compatible server | Varies by server and model   | No                                                                                                              |
 
 A provider or model that does not answer with usable tool requests is reported as unsupported
 for runner mode: the rules still run and the comment says that AI review was not possible. The

@@ -83,6 +83,8 @@ export type AiMessage =
       readonly role: "assistant";
       readonly text: string;
       readonly toolCalls: readonly AiToolCall[];
+      /** What the provider asked to see again with this reply; see `AiTurn.replay`. */
+      readonly replay?: unknown;
     }
   | {
       readonly role: "tool";
@@ -113,6 +115,12 @@ export interface AiTurn {
   readonly text: string;
   readonly toolCalls: readonly AiToolCall[];
   readonly usage?: AiUsage;
+  /**
+   * Parts of this reply that the provider needs back, unchanged, when the conversation goes on,
+   * such as a model's signed reasoning. Only the adapter that made it reads it; the loop hands
+   * it back with the reply and does nothing else with it. It is never logged or stored (D-156).
+   */
+  readonly replay?: unknown;
 }
 
 /**
@@ -134,4 +142,5 @@ export const aiTurnSchema = z.object({
     }),
   ),
   usage: tokenUsageSchema.optional().catch(undefined),
+  replay: z.unknown().optional(),
 });
