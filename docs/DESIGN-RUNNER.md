@@ -886,7 +886,8 @@ runner; a stored key reaching a runner (D-104); GitHub Enterprise Server.
 
 Later, and only once runner findings have proved useful and re-review tracking reliable: opt-in
 notifications to chat, and a clearly defined measure of whether findings were acted on. Neither
-is part of the first Action.
+is part of the first Action. Notifications are now proposed in
+[DESIGN-CONTROL.md](DESIGN-CONTROL.md), section 14 (D-180); nothing is built.
 
 ## 18. Phases and their gates
 

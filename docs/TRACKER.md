@@ -15,6 +15,7 @@ Legend: ✅ done · 🚧 in progress · ⬜ not started
 | M5        | Hosted service: an installation's own AI key, a public deployment, onboarding, operations | ✅ parts 1 to 6; the public deployment is stopped              |
 | M6        | Running it day to day: the operator's page, registering an app                            | ✅ released in `v0.4.0`                                        |
 | M7        | Runner mode: PR Buddy as a GitHub Action                                                  | 🚧 phases 0 to 3 and 5 released in `v0.5.0`; 4 and 6 not built |
+| M8        | Organisation control: settings for an organisation, a status (DESIGN-CONTROL.md)          | ⬜ proposed on 2027-01-02; nothing built                       |
 
 ## Latest verified check
 
@@ -97,6 +98,53 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 | Rule reference, threat G25, limits, changelog             | ✅     |
 | Tried on a real pull request                              | ⬜     |
 | Reviewed by the maintainer                                | ⬜     |
+
+## Organisation control — proposed
+
+Design: [DESIGN-CONTROL.md](DESIGN-CONTROL.md). Decisions D-165 to D-182, all proposed and
+awaiting the maintainer's review. Threats OC1 to OC25 (SECURITY.md, section 6H). **Nothing is
+built.** The proposal was checked against the code and the decisions on 2027-01-02; what the
+check changed is in the design's section 22.
+
+| Task                                                                  | Status |
+| --------------------------------------------------------------------- | ------ |
+| The proposal added to `docs/` as received                             | ✅     |
+| Every claim of section 1 checked against the code, with file and name | ✅     |
+| Conflicts with D-001 to D-164 listed and resolved in the design       | ✅     |
+| Decisions, threats and phases written down                            | ✅     |
+| The maintainer's review of D-165 to D-182                             | ⬜     |
+
+Phases, in the order recommended. A phase starts only when the one before it has passed its
+gate, unless the maintainer says so and BRAIN.md records it. A gate that cannot be run is
+recorded as "built, gate open", with the reason.
+
+| Phase | Builds                                                                          | Mode                          | Gate before the next phase                                                                                                                                                                                     | Status |
+| ----- | ------------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| C1    | Version 2 schema, the organisation level, conditions, user IDs, "settings used" | Both                          | A test for every rule of combining; a version 1 file with no organisation level gives byte-identical results                                                                                                   | ⬜     |
+| C2a   | `protected-paths`; the author's ID in the engine's context                      | Both                          | Tests for renamed and deleted files and a missing author; the evaluation baseline holds                                                                                                                        | ⬜     |
+| C3    | Status and fail policy on rule findings; "not complete"                         | Both                          | A real pull request fails and passes as the policy says; a fork's pull request gets the status; a rule that times out does not pass                                                                            | ⬜     |
+| C4    | Retry, cached input, effort, named models, one budget, ceilings, estimates      | Runner                        | A real review with tools, a cached prefix, an effort, an output cap and a retried 429, on each provider called tried; a review stopped by each limit; an estimate compared with a provider's own usage figures | ⬜     |
+| C2b   | Guidance files, defined reviewers, verify                                       | Runner                        | Evaluation set: no drop with built-ins only; a defined reviewer finds a case written for it; hostile guidance at the head changes nothing; verify kept only if it earns its cost                               | ⬜     |
+| C3b   | `failOn` for AI findings; the author's mark; no ageing out                      | Runner                        | A real pull request: an author's mark does not clear a failure, and ten small pushes do not                                                                                                                    | ⬜     |
+| C5    | Parts, too large, stacked                                                       | Runner                        | A real pull request of 200 or more files: every file is reviewed or listed; a stacked pair reviewed as the design says                                                                                         | ⬜     |
+| C6    | Remembered decisions                                                            | Runner with a service         | A decision hides the same suggestion on a second pull request, is counted there, and is listed in the dashboard                                                                                                | ⬜     |
+| C7    | Notifications                                                                   | Both                          | A real Teams card and a signed webhook checked by a receiver; two pushes in quick succession send one card for each head                                                                                       | ⬜     |
+| C8    | Settings editor, audit log, the scorer as an Action                             | Hosted; runner for the scorer | An owner changes a setting, the log shows before and after, the next review uses it; someone who is not an owner cannot                                                                                        | ⬜     |
+
+The proposal numbered eight phases, C1 to C8, with defined reviewers second. Here C2 is split
+into what is deterministic (C2a) and what needs a model (C2b), and C3 likewise, so that an
+organisation gets protected paths and a status before any model is involved, and the budget
+and the retry (C4) exist before defined reviewers multiply requests.
+
+| Not verified                                                                                 | Why                                                                                             |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **Anything: this is a design**                                                               | No code was written                                                                             |
+| That an organisation's plan has rulesets that require a workflow                             | GitHub's matter; the design depends on it only for enforcement in runner mode                   |
+| That a variable of an organisation reaches a fork's run                                      | Not looked up. It decides whether a fork's pull request is reviewed with the organisation level |
+| That GitHub's contents API follows a link inside a repository                                | Taken from its documentation. The design avoids the question by reading the tree entry          |
+| That Chat Completions accepts an effort for every model used                                 | To be tried with a real request in phase C4                                                     |
+| The ceilings of 200 requests, 4,000,000 tokens and 30 minutes, and the limit of 12 reviewers | Judgements. No review of that size has run                                                      |
+| Whether guidance improves a review, and whether verify earns its cost                        | Needs the evaluation set with a real model, in phase C2b                                        |
 
 ## Milestone 7 — runner mode
 

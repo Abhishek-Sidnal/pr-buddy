@@ -1849,6 +1849,281 @@ differ by contract and change; an amount would be a guess shown as a fact (D-058
 mode the workflow gives prices and its own comment shows an estimate (D-125).
 **Cost.** A reader who wants an amount multiplies by their own prices.
 
+### D-165 — An organisation level above the repository's, and conditions instead of more levels
+
+**Status: proposed on 2027-01-02 with DESIGN-CONTROL.md. Not built. Awaits the maintainer's review, as do D-166 to D-182.**
+**Decision.** Settings have two levels: the organisation's and the repository's. The
+organisation's never comes from the repository under review, and it applies whenever it exists:
+a repository does not opt in. Lists add up, limits and fail policies take the stricter value, a
+`locked` setting cannot be changed below, and no setting exceeds a ceiling in code. Paths and
+people are conditions inside a level, not levels: a `paths` entry sets what is decided for a
+file, a `people` entry what is decided for a review by its author. One pure function combines
+them, beside `parseRepositoryConfiguration` (D-110).
+**Why.** The proposal had four levels and an `extends` key in the repository's file. A pull
+request touches many paths, so a "path level" has no single value for a model or a budget. And
+a level that applies only when the level below asks for it cannot lock anything.
+**Cost.** An organisation cannot exempt one repository by leaving a key out; it names the
+repository in its own settings.
+
+### D-166 — In runner mode the organisation level is an input of the Action
+
+**Status: proposed on 2027-01-02. Answers open question 1 of DESIGN-CONTROL.md.**
+**Decision.** The Action takes the organisation's settings as JSON text in an input, at most
+64 KB. It reads no second repository and asks no service. The organisation keeps the text where
+only its owners can change it: its own reusable workflow, or an organisation-level variable.
+**Why.** The workflow's token cannot read another private repository. A second token would be a
+long-lived secret with read access, and a fork's pull request would not get it. A service in the
+path of every review is what runner mode exists to avoid (D-106), and reporting must never
+change a run (D-163). GitHub already delivers a reusable workflow and a variable to a run
+without a credential.
+**Cost.** PR Buddy cannot tell whether the text it was given is the organisation's: it trusts
+the workflow, as it does for the model and the key (D-173). 64 KB holds settings, not long
+guidance; organisation guidance of any length has to be in each repository or be short.
+
+### D-167 — A person is a GitHub user ID; a login is refused
+
+**Status: proposed on 2027-01-02.**
+**Decision.** Wherever settings match a person, they say `id:<number>`. A login there makes the
+file invalid. The author of a pull request is taken from GitHub's API with the rest of it
+(D-019), and an author whose account is gone matches nobody. A label is kept for display and is
+published as escaped text. The dashboard resolves a login when it is typed and stores the ID.
+**Why.** A login changes, and one that was given up can be registered by someone else, who
+would inherit an owner's rights over a protected path. A file at a commit cannot be rewritten
+with the ID, so "resolve once" would mean "resolve at every review". Sessions, operators and
+the audit table already use the ID (D-093).
+**Cost.** A settings file is harder to read and to write. RUNNER.md must give the command that
+looks an ID up.
+
+### D-168 — Guidance is read at the base commit from one folder, and the tools do not return it
+
+**Status: proposed on 2027-01-02. It is the addition D-129 describes, and changes D-129 when built.**
+**Decision.** An organisation's guidance is Markdown under `.github/pr-buddy/`, named in
+settings, fetched from GitHub at the commit the settings were read at, by its entry in the tree.
+A link, another folder, another ending or a never-sent name (D-115) is refused. It is bounded:
+8 KB a file, 20 files, 24 KB in a pass. It is placed after the fixed instructions in a labelled
+block. The runner's tools do not return that folder. A pull request that changes it is reported
+by `sensitive-file-changes`. The fixed instructions stay fixed text. Runner mode only.
+**Why.** D-129 named the conditions: the base commit, a fixed list of names, bounds, and a trial
+with hostile guidance. The checkout is the head commit, so a model that could read the folder
+would meet a rewritten version under the same name as its guidance. GitHub's contents API
+follows a link inside a repository, and a settings file must not be able to name a key file as
+guidance. The hosted app may read one file (D-028) and must not gain a permission unasked.
+**Cost.** Guidance cannot be kept anywhere else in a repository, and not in the hosted service.
+Guidance can still leave a model blind to something, in plain words; code cannot tell.
+The trial with hostile guidance is part of the phase's gate and has not been made.
+
+### D-169 — A defined reviewer is one more specialist, under every rule a specialist has
+
+**Status: proposed on 2027-01-02.**
+**Decision.** Settings may define up to 12 reviewers, each with guidance, globs, a named model,
+an effort and a severity ceiling of at most `high`. Each is a pass with its own record of what
+it read (D-127), a fixed confidence and no `critical` (D-044). The lead keeps or drops by
+identifier, and only what its own record holds is published (D-128). A file counts under its old
+path as well as its new one. Verify, a second pass that may only drop, is off by default and
+stays in the design only if the evaluation set shows that it earns its cost. Runner mode only
+(D-114).
+**Why.** Everything that makes a model's finding publishable is code that applies to a pass,
+whoever wrote its guidance. A renamed file would otherwise leave the reviewer for its old
+folder. The lead already tries to disprove each finding; a second attempt doubles the cost of
+the strongest model for a gain nobody has measured.
+**Cost.** Passes run in turn (D-127), so many reviewers make a slow review, and the budget
+decides how many run. Twelve is a judgement.
+
+### D-170 — `protected-paths` reports who opened the pull request, and says that is all it knows
+
+**Status: proposed on 2027-01-02.**
+**Decision.** A deterministic rule reports a changed file under a protected path when the pull
+request's author is not among its owners. A renamed file is matched under both paths. Its
+wording is "opened by someone who is not listed as an owner", its confidence is below 1, and the
+documentation sends people to CODEOWNERS or a ruleset for enforcement. The engine's context
+gains the author's ID as an optional field.
+**Why.** A finding never claims more than its evidence shows (D-010). The author of a pull
+request is not the author of its commits: anyone with push access can add to an owner's open
+pull request. Commit authors are free text, and who pushed is known only from an event (D-019).
+**Cost.** The rule can be passed by having an owner open the pull request. Counting an owner's
+approving review instead would need reviews read and a run on every review; it is left out.
+
+### D-171 — A status says what was checked; rules count, and a model only where asked
+
+**Status: proposed on 2027-01-02. Adds to D-100; does not replace it.**
+**Decision.** A status is off unless a level turns it on. An entry of its policy counts rule
+findings unless it says `"source": "ai"`. A rule that failed, an AI review that did not finish,
+a required reviewer that did not run and files left out for size make the outcome "not
+complete", which is never reported as passed and fails only if the policy says so. A "not a
+problem" from the pull request's own author does not clear a finding that fails the status, and
+such a finding is not dropped after ten small pushes: while one is open, a push is not small.
+PR Buddy still does not approve or request changes.
+**Why.** D-100 says an unverifiable model is not fit to gate a merge. That holds: text in a pull
+request can persuade a model to report nothing, and no filter restores a finding that was never
+made. So a model counts only where an organisation asked for it, knowing that it guards against
+mistakes and not against intent. D-136 carries suggestions without asking a model, and D-145
+lets a member mark their own; either would let an author clear their own failure.
+**Cost.** D-136 gains an exception that costs a request per push while a failure is open. An
+author cannot dismiss a false positive on their own pull request; someone else must.
+
+### D-172 — In runner mode the status is the job's result; the hosted app writes a check run
+
+**Status: proposed on 2027-01-02.**
+**Decision.** In runner mode the job fails when the policy fails. No check run is written and
+no permission is added. In hosted mode the app writes a check run at the end of a review, which
+needs `checks: write`; the operator adds it on purpose and the service works without it.
+**Why.** A check run from a workflow needs a permission a fork's run does not have, can be left
+"in progress" by a cancelled run, and can be written by any other workflow with the same token.
+A job's result needs nothing new, exists for forks, and is what a workflow required by a ruleset
+is judged by. The hosted app has no job, and its check run carries the app's identity.
+**Cost.** A job has two states, so "not complete" is a passing job with a stated gap unless the
+policy fails it. A failing job now means either that PR Buddy broke or that the policy failed;
+the comment and the summary must say which. RUNNER.md says today that findings never fail a job.
+
+### D-173 — In runner mode PR Buddy does not enforce; the documentation says who does
+
+**Status: proposed on 2027-01-02.**
+**Decision.** DESIGN-CONTROL.md and RUNNER.md state that a pull request from the repository can
+change the workflow that reviews it, that no setting binds someone who does, and that
+enforcement is a workflow the organisation requires from outside the repository or the hosted
+app. No feature is described as enforced without that sentence.
+**Why.** The workflow for a pull request is taken from the pull request. Nothing inside an
+Action can change that, and claiming otherwise would be the kind of statement D-107 forbids.
+**Cost.** The honest description is less attractive than "locked".
+
+### D-174 — One budget for a review, ceilings in code, and shared budgets only with a service
+
+**Status: proposed on 2027-01-02.**
+**Decision.** Everything a review asks a model draws from one budget: specialists, lead,
+verify, parts, repeated requests and retries. Settings choose limits below ceilings that are
+constants: 200 requests, 4,000,000 tokens, 30 minutes. A request without a usage count is
+charged at the most it could have used. A pull request's use for a day is kept in the hidden
+line of the comment (D-133). Budgets for a repository's day and an organisation's month exist
+only with a service, are not exact in runner mode, and their overrun is stated: the runs in
+flight times one review's budget. When the service cannot be asked, the review runs within its
+own budget and says the shared one was not checked. A limit never stops the rules (D-109).
+**Why.** D-127 made one budget for a review by several passes; every new stage in this design
+is another way to spend, and a budget per part or per reviewer would multiply the total by a
+number settings choose. Today an unreported request is charged nothing, so a provider that
+reports no usage has no token limit. Runs share no state, and reporting must not change a run
+(D-163): a shared budget in runner mode can only be approximate, and the design must not accept
+a number that nothing enforces.
+**Cost.** Asking a service what is left is a new request in a run's path, by the
+organisation's choice. The ceilings are judgements made before any large review was measured.
+
+### D-175 — Cost is an estimate from prices the organisation entered, and never by person
+
+**Status: proposed on 2027-01-02. Extends D-125; changes D-164 for installations that enter prices.**
+**Decision.** A named model may carry prices for a million input, cached input and output
+tokens. Where it does, the job summary and the dashboard show an estimate for each stage,
+called an estimate, without a currency. Where it does not, requests and tokens are shown.
+Usage is broken down by organisation, repository, reviewer and model, not by person.
+**Why.** D-125 and D-164 refuse an amount because the service does not know a price. An
+organisation that enters its own removes that objection, on the terms D-125 set for a workflow.
+Cost by person would rank people by what their work cost to review, and nothing in the design
+needs it.
+**Cost.** An estimate still differs from a bill. Prices are kept current by hand.
+
+### D-176 — A model is a name the organisation defines; a run has one provider
+
+**Status: proposed on 2027-01-02.**
+**Decision.** The organisation level maps names such as `default` and `strong` to a model of the
+provider the workflow configured. Repositories, reviewers and stages use the names. There is
+still no default model (D-061): without an organisation level there is one model, the
+workflow's. Models of several providers in one run are not part of this design.
+**Why.** A repository's file may be public and is changed by many; a deployment's name and a
+price belong with whoever holds the key. A second provider in one run means a second key, a
+second adapter and a second way for a key to be wrong.
+**Cost.** A cheap model from one provider and a strong one from another cannot be combined.
+
+### D-177 — A request may be tried again after a rate limit, inside the budget
+
+**Status: proposed on 2027-01-02. Changes D-048 for runner mode when built.**
+**Decision.** In runner mode a request answered with 429 or a 5xx status is sent again at most
+twice, after the wait the provider names and at most 30 seconds, and only while the review's
+time and request limits allow. Each attempt counts as a request. The hosted reviewer keeps one
+request and no retry. Cached input is counted apart from other input, and the adapters read why
+a reply ended.
+**Why.** D-048 chose no retry for one request on a shared service. A review of a dozen passes
+that dies on one rate limit throws away everything before it, and a provider that counts a
+request's output cap against its rate limit makes that likely. The error's body is still never
+read (D-062); a wait is a header.
+**Cost.** A review can take longer. A provider that never recovers costs three requests
+instead of one.
+
+### D-178 — Parts share a review's ceiling, and stacking never narrows the rules or the status
+
+**Status: proposed on 2027-01-02.**
+**Decision.** A large change may be reviewed in parts by directory; the parts share the one
+budget (D-174), and files in no part are listed. Over a file limit no model is asked and the
+outcome is "not complete". For a pull request that contains the commits of another open one
+into the same base, the AI review may leave those out if PR Buddy's comment on the other names
+that head as reviewed. The rules and the status always cover everything a pull request would
+merge.
+**Why.** The proposal gave each part its own budget and described stacking as a base that is not
+the default branch, which GitHub's diff already handles. If the status followed the narrowed
+view, a change could sit in a first pull request that is never merged and arrive unexamined on
+the second.
+**Cost.** A stacked pull request's rule findings repeat those of the one below it.
+
+### D-179 — "Not a problem" is remembered across pull requests only by a service, and no model answers a reply
+
+**Status: proposed on 2027-01-02. Adds to D-144 to D-147.**
+**Decision.** A mark on an AI suggestion may hide a matching suggestion in later pull requests
+of the same repository for 90 days, 365 at most. The match is reviewer, path and a keyed hash of
+the line's text. The store is the service, through reports. It is counted in the comment, listed
+in the dashboard with who decided, and removable by an owner. Rule findings are never affected
+(D-146). A suggestion that fails the status is remembered only when someone other than the
+pull request's author marked it. A model that answers a reply is not built.
+**Why.** The comment is the memory of one pull request (D-133); nothing in runner mode outlives
+one except a service, and PR Buddy does not write to a repository. Nothing of a reply reaches a
+model today (D-146): a reply is text from a person who is not instructing it, a comment would
+start a paid request for anyone allowed to comment, and the answer would be a model's free text
+published in reply to text that steered it.
+**Cost.** Without a service a team marks the same thing in every pull request. A hash of a line
+is derived from source; it is keyed and cannot be turned back, and the privacy page must say it
+is kept.
+
+### D-180 — A notification's address is a secret, and a card carries counts and a link
+
+**Status: proposed on 2027-01-02. Replaces phase 6 of DESIGN-RUNNER.md, section 17.**
+**Decision.** Settings name targets and events, never an address. In runner mode the workflow
+passes each address as an input; in hosted mode an owner stores it encrypted (D-073), only for
+hosts on a fixed list for each kind of target, and the organisation's own webhook is offered in
+runner mode only. Requests are `https`, follow no redirect, and only their status is read. A
+card holds the repository, the pull request's number and link, the outcome, the failing entry
+and counts. It is sent once for a head commit, after the comment, and never again.
+**Why.** An incoming webhook's address is its credential. A service that calls an address a
+customer typed can be pointed at anything (D-074). A title, a file name or a finding's text in
+a chat system is content stored outside GitHub, which PR Buddy does not do anywhere (D-031,
+D-046). An Action cannot read a secret by its name, only what the workflow passes.
+**Cost.** A card says less than people may want; they follow the link. Hosted mode supports two
+kinds of target.
+
+### D-181 — The dashboard edits organisation settings; it does not score, and re-runs only its own reviews
+
+**Status: proposed on 2027-01-02. A third write, after D-075 and D-160.**
+**Decision.** An owner edits the organisation's settings in the dashboard, behind the checks of
+every write (D-072, D-075), with an audit row holding who, when, before and after. For a key or
+an address the row says that it changed and never a value. The log is kept 365 days and deleted
+with the installation (D-069). The dashboard queues a hosted review again; it cannot start a
+workflow. Private evaluation sets are scored in the organisation's own CI.
+**Why.** Settings are an organisation's own text, not a pull request's content, so D-031 does
+not forbid storing them; a key's value is another matter (D-073). Starting a workflow needs a
+permission the app must not gain unasked (D-132). Scoring needs a checkout, tools and the
+organisation's key spent on the service's initiative, none of which the service has (D-058,
+D-114).
+**Cost.** An audit log that is deleted on uninstall is not evidence against its own deletion.
+
+### D-182 — New settings join the one file, and a newer file keeps its mode
+
+**Status: proposed on 2027-01-02.**
+**Decision.** The new sections are added to `.github/pr-buddy.json`; a file that uses one says
+`"version": 2`. From this version on, `version` and `review.mode` are read first and on their
+own: a file from a newer version than the reader keeps its mode and loses everything else.
+**Why.** An unknown section makes a file invalid to older code, and invalid means hosted mode
+(D-110). With an old service and a new Action, both review: the two reviewers D-105 forbids.
+That already exists for the sections `v0.5.0` added and cannot be fixed in released code. Read
+first, the mode survives the next change of format. A second file would avoid it for old
+versions too, but the hosted app may read one file (D-028).
+**Cost.** The hazard stays for services older than this change. The upgrade notes must say:
+upgrade both, then change the file.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |
