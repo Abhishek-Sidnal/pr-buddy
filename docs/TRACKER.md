@@ -99,7 +99,23 @@ Decisions D-120 and D-121, decided on 2026-12-25 and awaiting the maintainer's r
 
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md). Decisions D-096 to D-108, accepted on 2026-10-11.
 Threats R1 to R22, R28 to R31 and R36 to R43. Phase 1 is released in `v0.4.0`; phase 2 is built (D-111 to D-117). Usage reporting is D-124 and D-125.
-Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). So is "not a problem" for AI suggestions, outside the phases (D-144 to D-147). No real model has been asked in any phase.
+Phase 3a, specialists and a lead, is built (D-126 to D-129), and so is phase 3b, re-reviews (D-133 to D-136). Phase 5, AI line comments, is built too (D-140 to D-143). So is "not a problem" for AI suggestions, outside the phases (D-144 to D-147). A real model was first asked on 2027-01-02: see "Live runs with a real model" below. Rows further down that say nothing was tried with a real model are the record of when each part was accepted.
+
+### Live runs with a real model, 2027-01-02
+
+On `Abhishek-Sidnal/pr-buddy-test`, with files whose defects were planted on purpose. Models are deployments on one Azure AI Foundry resource. Nobody judged the suggestions beyond "does it name the planted defect at its line".
+
+| Run                                                                                         | Result                                                                                                                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosted, `gpt-5` through `azure`, `#10` (27 lines, 5 defects)                                | Failed before D-154 (`invalid-response`, 2,000 output tokens). After it: completed in 25.8 s, 932 input and 2,256 output tokens, 8 suggestions, all 5 defects among them                                                                                                                                                                                                                       |
+| Hosted, Claude through `anthropic` with `AI_BASE_URL` at the resource's `/anthropic`, `#10` | `claude-sonnet-5-5`: 5 suggestions, the 5 defects, 1,325 input and 698 output tokens, 6.5 s. `claude-opus-5-5`: 7 suggestions, the 5 defects among them, 1,059 output tokens, 11.2 s                                                                                                                                                                                                           |
+| Runner, one reviewer, `claude-sonnet-5-5`, `#11` (2 files, 7 defects)                       | Completed: 1 request, 2,969 input and 838 output tokens, 6 suggestions that between them name all 7 defects, two of them inside a suggestion about a neighbouring line                                                                                                                                                                                                                         |
+| Runner, specialists and a lead, with `ai.lineComments`, `#12` (3 files, 241 lines)          | Completed: 4 requests, 29,443 input and 3,893 output tokens, 18 suggestions published, 9 line comments, 3 on each file                                                                                                                                                                                                                                                                         |
+| A reply `pr-buddy: not a problem` by the owner, then a push of 43 changed lines             | No model asked (`small-repush`). 17 suggestions shown as still open, 1 counted as marked, no line comment posted again                                                                                                                                                                                                                                                                         |
+| A push of 75 changed lines that fixes two of the three files                                | Completed: 7 requests, 48,021 input and 3,614 output tokens. 3 new suggestions with 3 line comments, 4 still open, 12 no longer reported, the lead decided against 1 of 9, 1 not carried for room. The 6 line comments of closed suggestions were deleted, those of open ones were left, the marked one and its reply stayed, and the marked problem reported again was counted and not listed |
+| Dependency advisories, on every run                                                         | "Could not be checked": the repository is private without GitHub's paid security features. The review was not failed by it                                                                                                                                                                                                                                                                     |
+
+Not tried: any other provider in runner mode; OpenAI itself; a pull request from a fork; a force-push or rebase; a closed suggestion whose comment has a reply; the limit of 10 pushes; a real advisory; code scanning alerts; hostile text in a pull request; the evaluation's AI mode. The job summaries were not read, so the numbers of tool calls and lines read are not recorded here.
 
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
@@ -240,14 +256,14 @@ Change 2c, checked by tests with a scripted model over a real folder:
 
 **The gate of phase 2 is open.** These are not verified, and none is reported as passed:
 
-| Not verified                                           | Why, and what it needs                                                                                                                       |
-| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A real request to any provider, with tools**         | No key was used. Needs a key as an Actions secret of a test repository, added by the maintainer                                              |
-| Bedrock, Anthropic, OpenAI, Azure, a compatible server | Each is recorded as not tried (DESIGN-RUNNER.md, section 14) until a real request to it succeeds                                             |
-| A real workflow with a checkout step                   | In particular that `actions/checkout` with a commit as `ref` leaves that commit in `.git/HEAD`, which the whole AI step depends on           |
-| The Action's inputs as GitHub passes them              | The names (`INPUT_AI-API-KEY` and so on) follow GitHub's documented rule for container actions; phase 1 confirmed it for `github-token` only |
-| Whether a real model's suggestions are any good        | No model was asked. The prompt is untested against one                                                                                       |
-| What a real review costs in tokens and time            | The same                                                                                                                                     |
+| Not verified                                    | Why, and what it needs                                                                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **A real request to any provider, with tools**  | Made on 2027-01-02 with Anthropic's API only. The larger reviews took more requests than passes, which suggests tool calls; their number was not read from the job summary |
+| Bedrock, OpenAI, Azure, a compatible server     | Each is recorded as not tried (DESIGN-RUNNER.md, section 14) until a real request to it succeeds. Anthropic's API was tried on 2027-01-02                                  |
+| A real workflow with a checkout step            | In particular that `actions/checkout` with a commit as `ref` leaves that commit in `.git/HEAD`, which the whole AI step depends on                                         |
+| The Action's inputs as GitHub passes them       | The names (`INPUT_AI-API-KEY` and so on) follow GitHub's documented rule for container actions; phase 1 confirmed it for `github-token` only                               |
+| Whether a real model's suggestions are any good | Asked on 2027-01-02: it named the planted defects. Nothing larger has been judged                                                                                          |
+| What a real review costs in tokens and time     | Four runs on 2027-01-02, in the table above. Nothing larger than 241 lines                                                                                                 |
 
 ### Phase 3a — specialists and a lead
 
@@ -298,7 +314,7 @@ re-reviews seen on real pull requests, is open.**
 | A small push carries suggestions forward and asks no model                         | ✅     |
 | A suggestion at the same place is shown once; a fingerprint that survives a move   | ✅     |
 | Commits compared only when one was built on the other, as a rebase gave wrong data | ✅     |
-| A re-review on a real pull request, with a real model                              | ⬜     |
+| A re-review on a real pull request, with a real model                              | ✅     |
 
 | Not verified in 3b                                      | Why                                                                                                                            |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -960,3 +976,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-12-25 | Rule `hardcoded-secrets`: credentials on added lines, by known formats and by assignment                          |
 | 2026-12-25 | Dashboard redesigned as Console: enforced tokens, new shell and front page, command palette, small screens        |
 | 2027-01-02 | OpenAI and Azure get room for a reasoning model's thinking (D-154); `gpt-5` on Azure retested live                |
+| 2027-01-02 | Runner mode's AI review tried live with one model; 22 decisions confirmed; images on Node.js 26                   |

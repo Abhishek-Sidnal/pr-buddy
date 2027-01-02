@@ -280,8 +280,8 @@ input for the filter of section 10, and counts: requests, tool calls, tokens, ti
 
 ## 9. Depth follows size
 
-Built as phase 3a (D-126 to D-129) and tested with a scripted model only. **No real model has
-been asked in either shape.**
+Built as phase 3a (D-126 to D-129) and tested with a scripted model. Both shapes were asked of one
+real model on 2027-01-02 (TRACKER.md, "Live runs with a real model").
 
 | Change                                                              | Review                           |
 | ------------------------------------------------------------------- | -------------------------------- |
