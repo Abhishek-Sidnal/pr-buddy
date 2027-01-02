@@ -11,8 +11,8 @@ of actionable, evidence-backed findings. Humans keep the merge decision.
 
 - **Milestone 7**, runner mode, is PR Buddy as a GitHub Action that runs the rules in a repository's
   own CI (RUNNER.md). Its first phase is released. An AI review that reads the checkout (phase 2),
-  with specialists and a lead for larger changes and re-reviews after a push (phase 3), is built and not tried with a
-  real model. The later phases of DESIGN-RUNNER.md are not built.
+  with specialists and a lead for larger changes and re-reviews after a push (phase 3), is built and was tried on a real
+  repository with one model on 2027-01-02 (TRACKER.md). The later phases of DESIGN-RUNNER.md are not built.
 - **Milestone 6** added the operator's Service page and a command that registers a GitHub App.
   The latest release is `v0.4.0`.
 - **Milestone 1**, the deterministic review engine, is done.

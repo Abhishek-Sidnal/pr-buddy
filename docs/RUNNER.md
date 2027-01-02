@@ -3,8 +3,8 @@
 How to review a repository's pull requests with PR Buddy inside the repository's own CI, with no
 PR Buddy service involved. Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md).
 
-> **Status: phase 1 is released; the AI review of phases 2 and 3 is built and has not yet been tried
-> with a real model.** The Action runs PR Buddy's deterministic rules and posts one summary
+> **Status: phase 1 is released; the AI review of phases 2, 3 and 5 is built, not yet released, and
+> was tried on a real repository with one model on 2027-01-02.** The Action runs PR Buddy's deterministic rules and posts one summary
 > comment. From the next release it can also ask an AI model that reads the repository
 > (section 9). What has been tried on a real repository, and what has not, is in
 > [TRACKER.md](TRACKER.md) under Milestone 7. It is not yet described as generally available:
@@ -117,7 +117,7 @@ say that nothing is left.
 
 ## 9. AI review (optional)
 
-Built, and not yet released or tried with a real model. With it, a model reviews the pull
+Built, and not yet released. Tried on real pull requests with one model on 2027-01-02. With it, a model reviews the pull
 request and may **read the rest of the repository** to check what a diff cannot show: who calls
 something that changed, or how something that is used is defined.
 
@@ -146,6 +146,10 @@ which is missing.
    | `azure`             | `ai-model` (the deployment), `ai-api-key`, `ai-base-url` (`…/openai/v1`)    |
    | `bedrock`           | `ai-model`, `aws-region`, and `ai-api-key` or the `aws-*` access key inputs |
    | `openai-compatible` | `ai-model`, `ai-base-url`, and `ai-api-key` if the server needs one         |
+
+   Claude deployed on Azure AI Foundry is reached with Anthropic's API, not Azure's: use
+   `anthropic` with the deployment's name as `ai-model` and
+   `ai-base-url: https://<resource>.cognitiveservices.azure.com/anthropic`.
 
 3. **The workflow checks out the head commit, without stored credentials:**
 
@@ -260,7 +264,7 @@ section of their own:
 
 ### Comments on lines
 
-Built, and not yet tried on a real pull request. To have AI suggestions on their lines as well, on the
+Built, and tried on one real pull request on 2027-01-02. To have AI suggestions on their lines as well, on the
 default branch:
 
 ```json
@@ -291,7 +295,7 @@ No permission is needed beyond section 3. **Upgrade first:** a version of PR Bud
 
 ### Saying that a suggestion is not a problem
 
-Built, and not yet tried on a real pull request. It needs "Comments on lines" above, and nothing else. Reply
+Built, and tried once on a real pull request on 2027-01-02. It needs "Comments on lines" above, and nothing else. Reply
 to PR Buddy's comment on the line with exactly this, and nothing more:
 
 ```

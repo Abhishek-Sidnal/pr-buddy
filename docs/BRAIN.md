@@ -1069,7 +1069,7 @@ rest are counted.
 
 ### D-120 — Workflow risks are read line by line, without a YAML parser
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** `workflow-risks` reads the lines a pull request adds to GitHub Actions workflows and
 action definitions, and reports six fixed kinds of risk: a privileged trigger, a write
 permission, a reference without a full commit SHA, untrusted event text in a script, inherited
@@ -1090,7 +1090,7 @@ indented is reported again. The rule finds things to look at; it does not clear 
 
 ### D-121 — `workflow-risks` adds to `sensitive-file-changes` and does not replace it
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Both rules run, and `sensitive-file-changes` is unchanged. That rule makes one
 statement about the pull request: which files that control the build changed, and that their owner
 should look. `workflow-risks` never says that a workflow changed; it speaks only about a specific
@@ -1170,7 +1170,7 @@ rates, some lower and some higher, so a bill can differ. Prices must be kept cur
 
 ### D-126 — Specialists and a lead for larger changes, begun before phase 2's gate
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.** The start itself is the
 maintainer's instruction of that day.
 **Decision.** Phase 3 is split: 3a, specialists and a lead, is built now; 3b, re-reviews, is not.
 It begins although phase 2's gate is open: **no real provider has been asked, in either shape, and
@@ -1180,6 +1180,8 @@ Code chooses the shape from the size of the change: at 200 changed lines of code
 hold some, it gets a specialist for defects, one for security, and a lead. Anything smaller keeps
 the single reviewer, with the same instructions as before. Documentation, never-sent files,
 deleted files and files without a diff do not count. No setting chooses the shape.
+**Since then.** Both shapes ran in a real workflow with a real model on 2027-01-02; what was tried and
+what was not is in TRACKER.md, "Live runs with a real model".
 **Why.** One prompt asked to look for everything looks for each thing less; on a small change that
 costs little, and three conversations would cost more than they find. Size is a number a pull
 request's text cannot argue with. A setting would be one more thing to validate and explain
@@ -1211,7 +1213,7 @@ requests, text and time alone, as before (D-116).
 
 ### D-128 — The lead can only keep or drop, and its own reading decides whether it counts
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Each specialist has its own read record and goes through the single reviewer's
 filter. What passes, if it names a file and a line, becomes a candidate with an identifier that
 code assigns. The lead gets the candidates as values of a JSON document, with the names and added
@@ -1235,7 +1237,7 @@ words "not verified".
 
 ### D-129 — No specialist for a repository's own conventions yet
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** The design's third specialist is left out. The two that exist may read a guidance
 file like any other file, as data.
 **Why.** To compare a change with a convention, a model must treat the text that states it as a
@@ -1251,7 +1253,7 @@ against a real model with hostile guidance files.
 
 ### D-130 — Advisories come from GitHub alone, and are GitHub's statement
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** To say that a pull request adds a dependency version with a published advisory,
 PR Buddy asks GitHub's dependency review endpoint about the base and head commits. No other
 service is asked. The answer is not a rule finding: it has its own section, is attributed to
@@ -1293,7 +1295,7 @@ it read all code of every installation, each of which would have to accept the c
 
 ### D-133 — The comment is the memory: a hidden, bounded line that is untrusted when read back
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Phase 3b, re-reviews, is built although phase 2's gate is open, as 3a was (D-126).
 What one run must tell the next is written into PR Buddy's own summary comment: one hidden line
 of Base64 JSON, directly above the marker that names the reviewed commit. For each AI suggestion
@@ -1314,7 +1316,7 @@ runner has no secret that every run shares. The line takes room from the visible
 
 ### D-134 — Code decides what it can prove; a look at the line decides the rest
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Earlier suggestions are followed from the reviewed commit to the head with GitHub's
 comparison of the two. A line outside every hunk is unchanged and moves by what the hunks before
 it added and removed. A line inside a hunk, even only as context, counts as changed. A diff that
@@ -1346,7 +1348,7 @@ fix still shows the suggestion as open. The first review after a push has less b
 
 ### D-135 — The same place is the same finding, and its fingerprint outlives a move
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** A suggestion at the file and line where an earlier one now is, is that finding. It is
 shown once, among the open ones, and not as new. It takes the newer words unless they are less
 severe. Its fingerprint is that of its first report, made by the function hosted line comments use
@@ -1361,7 +1363,7 @@ are shown as one.
 
 ### D-136 — A small push carries suggestions forward, for ten pushes at most
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review. It ends the cost named in D-117.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02. It ends the cost named in D-117.**
 **Decision.** Whenever no model is asked, or the AI review fails, open suggestions are shown again
 with their status. A suggestion is carried for at most 10 reviewed pushes without a completed look.
 After that a review that asks a model looks at it, and one that does not stops showing it and says
@@ -1376,7 +1378,7 @@ decided about it. A rebase loses the earlier review and, as before, is treated a
 
 ### D-137 — Code scanning alerts are GitHub's, and are asked for only when switched on
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** PR Buddy does no static analysis of its own beyond its rules. Where a repository's
 scanners upload results to GitHub code scanning, runner mode can list the alerts GitHub has for the
 pull request. It is **off** until `"codeScanning": { "enabled": true }` is in the configuration at
@@ -1428,7 +1430,7 @@ commit apart would also need **Contents: read** (D-132).
 
 ### D-140 — AI line comments in runner mode, by the repository's choice, begun before the gates
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.** The start itself is the
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.** The start itself is the
 maintainer's instruction of that day.
 **Decision.** Phase 5 is built although phase 4 is not and the gates of phases 2 and 3 are open. Its
 own gate, no duplicate notification across re-runs on a real pull request, is open too: **no line
@@ -1437,6 +1439,8 @@ The setting is `ai.lineComments`, `false` by default, read at the base commit by
 both modes share (D-110). It builds D-101 and so narrows D-045 **for runner mode only**: the hosted
 service accepts the setting, ignores it and keeps AI suggestions in its summary. Only suggestions
 that passed every check get a comment. Rule findings get none in runner mode, as before.
+**Since then.** Real runs posted line comments on 2027-01-02, and two later runs of the same pull
+request posted none of them again; see TRACKER.md, "Live runs with a real model".
 **Why.** Under `ai`, because it says what may be done with AI suggestions and nothing else. Phase 4
 reports to a service and shares nothing with this. D-045 asked for a fingerprint that survives
 rewording, and D-135 gives one.
@@ -1445,7 +1449,7 @@ calls the file invalid, so the Action and any hosted service must be upgraded fi
 
 ### D-141 — A suggestion gets one line comment, in the run that first reports it
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Only a suggestion that this run's review reported, that no earlier one matches, may be
 posted. It must be on a line the diff shows, and among those the summary comment remembers. No later
 run posts it: not after its line moved, after a person deleted the comment, or after a failure.
@@ -1461,7 +1465,7 @@ lower severity than the summary. The same problem reported one line away gets a 
 
 ### D-142 — A closed suggestion loses its comment, unless someone replied
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** A line comment whose suggestion is not open any more, for whatever reason, is deleted.
 If anyone replied to it, it stays: a fixed note is put above its text and its marker is changed, so
 that no later run touches it. A comment the runner lost track of, as after a force-push, is given the
@@ -1480,7 +1484,7 @@ reply. When the setting is turned off, comments already posted stay.
 
 ### D-143 — Line comments are tried once, within limits, after the summary
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review. It applies D-040 to runner mode.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02. It applies D-040 to runner mode.**
 **Decision.** One run posts at most 10, 3 on a file, as one review. It removes or edits at most 30, and
 stops after 3 refusals. It reads at most 1,000 comments; if there are more, or the list cannot be
 read, it adds and changes nothing. Each request has 10 seconds and no retry. All of it happens after
@@ -1495,7 +1499,7 @@ comment it refuses the whole review, which the check against the diff is meant t
 
 ### D-144 — A person says "not a problem" by replying with one fixed phrase
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.** Building it is the maintainer's
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.** Building it is the maintainer's
 instruction of that day. It is in no phase of the design, and no phase's gate is met by it: **no real
 reply has been read**, and no real model has been asked.
 **Decision.** A reply to the runner's own line comment whose whole text is `pr-buddy: not a problem`,
@@ -1541,7 +1545,7 @@ a collaborator. A person's account used by a script counts as the person.
 
 ### D-146 — Marked is a state of its own: counted, not listed, not looked at again
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** A marked suggestion is neither open nor "no longer reported" nor "withdrawn". It is not
 listed, and a note in the summary comment and the job summary says how many there are, that a person said
 so and that PR Buddy did not verify it. It is left out of the look at earlier suggestions. If a review
@@ -1562,7 +1566,7 @@ What the reviewer, the specialists or the lead read is not changed, so finding i
 
 ### D-147 — The mark is read from GitHub on every run; the comment holds a copy for failures only
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Which suggestions are marked is derived on every run from the list of line comments and
 replies. Deleting or changing the reply therefore undoes it. The suggestion itself stays in the hidden
 line of D-133, so that its place is followed and it can be open again; open suggestions get the room
@@ -1599,7 +1603,7 @@ the 3:1 that a control needs.
 
 ### D-149 — A command palette that lists only what the dashboard can do
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Ctrl+K or Cmd+K, and a visible button, open a list of the destinations, the other themes
 and "Sign out". It takes its destinations from the same list as the navigation. It is written here on
 the browser's own modal `dialog`, with no dependency.
@@ -1609,7 +1613,7 @@ and a box that looks like a search and finds nothing breaks D-058. So it says wh
 
 ### D-150 — Geist Sans and Geist Mono
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** The two bundled fonts are Geist Sans (400, 500, 600) and Geist Mono (400, 500), latin
 subset, from `@fontsource`. They replace IBM Plex (D-055).
 **Why.** They are drawn as a pair for interfaces and code, and their licence, the SIL Open Font License
@@ -1617,7 +1621,7 @@ subset, from `@fontsource`. They replace IBM Plex (D-055).
 
 ### D-151 — The design system is enforced by a test
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** `tokens.css` is the only file with raw values. `apps/web/tests/styles.test.ts` reads the
 style sheets and fails for a colour, size, space, layer, duration or easing written anywhere else, for
 an undocumented breakpoint, for a missing rule about reduced motion, transparency or contrast, and for
@@ -1629,7 +1633,7 @@ as widths and heights are not checked, and neither are the class names a compone
 
 ### D-152 — Layout follows the room the content has
 
-**Status: decided on 2026-12-25, awaiting the maintainer's review.**
+**Status: decided on 2026-12-25, confirmed by the maintainer on 2027-01-02.**
 **Decision.** Only the sidebar depends on the window's width. Everything else uses container queries. On a
 narrow page a table's rows become blocks of labelled lines; the elements carry explicit table roles,
 because browsers drop them when the display changes.

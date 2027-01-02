@@ -8,8 +8,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ### Added
 
-- **Runner mode, phase 2: an AI review that can read the repository.** Built, and not yet tried
-  with a real model. With `ai.enabled` in the repository's configuration, a provider and a key
+- **Runner mode, phase 2: an AI review that can read the repository.** Tried on real pull requests
+  with one model (2027-01-02). With `ai.enabled` in the repository's configuration, a provider and a key
   in the Action's inputs, and a checkout of the head commit, a model reviews the pull request
   and may read more through three read-only tools: `read_file`, `search` (an exact text) and
   `list_files`. It never sees credential files, lockfiles or `.git`, never follows a symbolic
@@ -37,28 +37,28 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   of the test run and compared with a recorded baseline: today the rules find 3 of 27 problems. A
   second command scores the AI reviewer and counts its tokens; it has **not been run against a real
   model**. See `docs/EVALUATION.md`.
-- **Runner mode, phase 3a: specialists and a lead for larger changes.** Built, and not yet tried with
-  a real model. A change with 200 or more changed lines of code, or 10 or more files with code, is
+- **Runner mode, phase 3a: specialists and a lead for larger changes.** Tried once with a real
+  model (2027-01-02). A change with 200 or more changed lines of code, or 10 or more files with code, is
   reviewed by one AI specialist for defects and one for security. A lead then reads the line each
   suggestion names and tries to prove it wrong; only what it kept, and was really given, is
   published. The comment says how many suggestions were rejected or not checked, and the job summary
   what each part used. Smaller changes keep the single reviewer. Such a review has one budget of 40
   requests, 800,000 tokens and 6 minutes, about twice that of the single reviewer. See
   `docs/RUNNER.md`, section 9.
-- **Runner mode, phase 3b: re-reviews.** Built, and not yet tried with a real model or on a real pull
-  request. AI suggestions of an earlier review are kept after a push, small ones included, and shown
+- **Runner mode, phase 3b: re-reviews.** Tried on one real pull request with a real model
+  (2027-01-02). AI suggestions of an earlier review are kept after a push, small ones included, and shown
   once as still open, no longer reported or withdrawn. When a model is asked about a push anyway, it
   first looks again at suggestions in the files that changed, within the same limits. They are
   remembered in a hidden line of PR Buddy's own comment, for at most 10 pushes without such a look.
   See `docs/RUNNER.md`, section 9.
-- **Runner mode, phase 5: AI suggestions as line comments.** Built, and not yet tried on a real pull
-  request. Off by default; `"ai": { "enabled": true, "lineComments": true }` in `.github/pr-buddy.json`
+- **Runner mode, phase 5: AI suggestions as line comments.** Tried on one real pull request
+  (2027-01-02). Off by default; `"ai": { "enabled": true, "lineComments": true }` in `.github/pr-buddy.json`
   turns it on. New verified suggestions on a line of the diff also get a comment there, at most 10 for
   each run and 3 on a file. None is posted twice; one whose suggestion is closed is deleted, or marked
   as closed if someone replied. The hosted service accepts the setting and ignores it. Upgrade the
   Action, and any hosted service, before adding the setting: older versions call the file invalid. See
   `docs/RUNNER.md`, section 9.
-- **Runner mode: "not a problem" for AI suggestions.** Built, and not yet tried on a real pull request.
+- **Runner mode: "not a problem" for AI suggestions.** Tried once on a real pull request (2027-01-02).
   Where AI line comments are on, an owner, member or collaborator can reply to one with exactly
   `pr-buddy: not a problem`. From the next reviewed push the suggestion is no longer listed as open, no
   model is asked about it again and it is not reported again in that pull request; the summary says how

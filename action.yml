@@ -33,6 +33,8 @@ inputs:
   ai-base-url:
     description: >-
       Where the API is reached. Required for azure (ending in /openai/v1) and openai-compatible.
+      Optional for anthropic: Claude on Azure AI Foundry is at
+      https://<resource>.cognitiveservices.azure.com/anthropic
     required: false
   aws-region:
     description: For bedrock, the AWS region, such as us-east-1.
