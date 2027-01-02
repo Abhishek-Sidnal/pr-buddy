@@ -1687,8 +1687,8 @@ in the schema, and a cut reply is an unusable reply.
 never `uses: ./`. The provider's key and address are secrets of the repository; the address is a
 secret only because it names the maintainer's resource. The pin is moved by hand after a release.
 **Why.** The synthetic cases and the test repository hold planted defects. Real changes, by real
-contributors, are the only place where false alarms, cost and wording show. Using the Action as any
-repository would also tests its documentation.
+contributors, are the only place where false alarms, cost and wording show. Using the Action the
+way any repository would also tests its documentation.
 **Why a released commit.** `uses: ./` would build the Action from the pull request's own files and
 run it with the job's token and secrets: a pull request would be executing its code, which runner
 mode forbids (R1). A released commit is code that passed review.
