@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node-version: [22, 24]
+        node-version: [22, 24, 26]
     # Storage tests run against a real PostgreSQL. The password is for this throwaway server only.
     services:
       postgres:
