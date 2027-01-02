@@ -1636,6 +1636,21 @@ because browsers drop them when the display changes.
 **Why.** The same table stands beside a sidebar, under a bar and at 200% zoom. The window's width says
 nothing about its room. Scrolling a table sideways hides the columns that matter.
 
+### D-153 — Panels, one shadow and one gradient
+
+**Status: decided on 2026-12-25, at the maintainer's request for more depth and character.**
+**Decision.** Tables, figures, findings, the facts of a review and the boxes of the settings stand on
+panels: the surface colour inside a hairline with the large radius. Column and fact labels are small
+capitals. The command palette casts the only shadow. The front page has the only gradient, a light in
+the accent behind its headline, and its three statements are panels with an icon each. A page's
+blocks fade in and rise as it arrives. Still none: blurs, images, sample data, decoration that
+moves on its own.
+**Why.** The first Console design used hairlines alone, and on real data it read as flat: a list and
+the page around it had the same weight. A surface says where a list begins and ends without adding
+colour. The shadow separates the one thing that floats. The gradient and the icons use only tokens,
+so the style-sheet test and the contrast checks still hold.
+**Rejected.** A picture of a review on the front page: it would be sample data (D-058).
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

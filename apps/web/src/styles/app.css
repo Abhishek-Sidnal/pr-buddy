@@ -17,6 +17,37 @@ html {
   text-size-adjust: 100%;
 }
 
+/*
+ * The scrollbar is the dashboard's own, on the page and on everything that scrolls inside it:
+ * thin, with a thumb in the colour of a control's edge and no track. The first rule is the
+ * standard one; the rest are for browsers that do not know it yet.
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-control) transparent;
+}
+
+::-webkit-scrollbar {
+  width: var(--space-3);
+  height: var(--space-3);
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-control);
+  background-clip: padding-box;
+  border: var(--space-1) solid transparent;
+  border-radius: var(--radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-text-secondary);
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -56,8 +87,9 @@ h1 {
 
 h2 {
   font-size: var(--text-heading);
-  font-weight: var(--weight-medium);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-heading);
+  letter-spacing: var(--tracking-title);
 }
 
 h3 {
@@ -162,8 +194,13 @@ td {
   white-space: nowrap;
 }
 
+/* The mark sits on a tile of its own colour, so the name has something to stand beside. */
 .brand .icon {
+  box-sizing: content-box;
+  padding: var(--space-1);
   color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-small);
 }
 
 /* ---- Page: one column of blocks with one distance between them ------------------------------ */
@@ -181,6 +218,30 @@ td {
 
 .page:focus {
   outline: none;
+}
+
+/* A page arrives: each block rises a little into place, one shortly after the other. */
+.page > * {
+  animation: arrive var(--duration-panel) var(--ease-out) backwards;
+}
+
+.page > :nth-child(2) {
+  animation-delay: calc(var(--duration-fast) * 0.5);
+}
+
+.page > :nth-child(3) {
+  animation-delay: var(--duration-fast);
+}
+
+.page > :nth-child(n + 4) {
+  animation-delay: calc(var(--duration-fast) * 1.5);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
 }
 
 .stack {
@@ -431,6 +492,11 @@ td {
   scrollbar-width: none;
 }
 
+/* The row of links shows no bar: it is short, and what is cut off says that it scrolls. */
+.main-nav::-webkit-scrollbar {
+  display: none;
+}
+
 .main-nav ul {
   display: flex;
   gap: var(--space-1);
@@ -485,6 +551,14 @@ td {
 .main-nav a.active::before {
   opacity: 1;
   transform: none;
+}
+
+.main-nav a .icon {
+  transition: color var(--duration-base) var(--ease-out);
+}
+
+.main-nav a.active .icon {
+  color: var(--color-accent);
 }
 
 .account {
@@ -626,6 +700,7 @@ td {
   background: var(--color-surface);
   border: var(--line) solid var(--color-border-strong);
   border-radius: var(--radius-large);
+  box-shadow: var(--shadow-overlay);
   opacity: 0;
   transform: scale(var(--press-scale));
   transition:
@@ -706,7 +781,7 @@ td {
 
 .palette-list {
   max-height: var(--palette-list-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-2) var(--space-2);
   overflow-y: auto;
 }
 
@@ -752,8 +827,13 @@ td {
 
 /* ---- Tables ------------------------------------------------------------------------------- */
 
+/* A table is a panel: a surface above the page, with its header on a darker band. */
 .table-wrap {
   container: table / inline-size;
+  overflow: clip;
+  background: var(--color-surface);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius-large);
 }
 
 table {
@@ -765,7 +845,7 @@ table {
 th,
 td {
   height: var(--row-height);
-  padding: var(--space-1) var(--space-3);
+  padding: var(--space-1) var(--space-4);
   text-align: left;
   border-bottom: var(--line) solid var(--color-border);
 }
@@ -779,10 +859,16 @@ thead th {
   position: sticky;
   top: 0;
   z-index: var(--layer-sticky);
-  font-size: var(--text-support);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--color-text-secondary);
-  background: var(--color-bg);
-  border-bottom-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+tbody tr:last-child > * {
+  border-bottom: none;
 }
 
 .number {
@@ -822,11 +908,11 @@ tbody tr {
 
 tbody tr:hover,
 tbody tr:focus-within {
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
 }
 
 tbody tr:active {
-  background: var(--color-surface-raised);
+  background: var(--color-neutral-soft);
   transition: none;
 }
 
@@ -865,12 +951,12 @@ tbody tr:active {
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--space-5);
-    padding-block: var(--space-3);
+    padding: var(--space-3) var(--space-4);
     border-bottom: var(--line) solid var(--color-border);
   }
 
-  tbody tr:first-child {
-    border-top: var(--line) solid var(--color-border);
+  tbody tr:last-child {
+    border-bottom: none;
   }
 
   /* Ends the first line, so that the named values start on one of their own. */
@@ -906,6 +992,11 @@ tbody tr:active {
     order: -3;
     flex: 1 1 0;
     font-weight: var(--weight-medium);
+  }
+
+  /* Where even the first line is too narrow, the time breaks rather than run into the outcome. */
+  tbody .cell-lead time {
+    white-space: normal;
   }
 
   tbody .cell-aside {
@@ -1036,7 +1127,7 @@ td time {
   gap: var(--space-2);
   padding: var(--space-8) var(--space-6);
   border: var(--line) dashed var(--color-border-strong);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
 }
 
 .empty-body {
@@ -1103,43 +1194,111 @@ td time {
   }
 }
 
-/* ---- Figures: one strip with hairlines, not a row of cards --------------------------------------- */
+/* ---- Figures: one panel divided by hairlines, not a row of cards ------------------------------- */
 
-/* Each figure draws a line on its left; the strip hides the one at the start of every row. */
+/* Each figure draws a line above and on its left; the panel hides those at its own edges. */
 .metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--label-width)), 1fr));
-  gap: var(--space-4) 0;
-  padding-block: var(--space-4);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   overflow: hidden;
-  border-block: var(--line) solid var(--color-border);
+  background: var(--color-surface);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius-large);
 }
 
 .metric {
-  margin-left: -1px;
-  padding-inline: var(--space-4);
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  margin: -1px 0 0 -1px;
+  padding: var(--space-4) var(--space-5);
+  border-top: var(--line) solid var(--color-border);
   border-left: var(--line) solid var(--color-border);
+  transition: background-color var(--duration-base) var(--ease-out);
 }
 
 .metric dt {
-  font-size: var(--text-support);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
 .metric dd {
-  font-size: var(--text-title);
-  font-weight: var(--weight-medium);
+  font-size: var(--text-figure);
+  font-weight: var(--weight-semibold);
   line-height: var(--leading-title);
   letter-spacing: var(--tracking-title);
 }
 
+/* Two to a line, or all in one line: never one figure left alone under the others. */
+@container page (min-width: 44rem) {
+  .metrics {
+    grid-template-columns: repeat(auto-fit, minmax(var(--label-width), 1fr));
+  }
+}
+
+/* A figure that leads to its list is a target as large as its cell, and says so with an arrow. */
+.metric a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.metric:has(a) dt::after {
+  content: "\2192" / "";
+  font-size: var(--text-body);
+  opacity: 0;
+  transform: translateX(calc(var(--space-1) * -1));
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    transform var(--duration-base) var(--ease-out);
+}
+
+.metric:has(a):hover,
+.metric:has(a:focus-visible) {
+  background: var(--color-surface-raised);
+}
+
+.metric:has(a):hover dt::after,
+.metric:has(a:focus-visible) dt::after {
+  color: var(--color-accent);
+  opacity: 1;
+  transform: none;
+}
+
+.metric:has(a):active {
+  background: var(--color-neutral-soft);
+  transition: none;
+}
+
+.metric a:focus-visible {
+  outline: none;
+}
+
+.metric:has(a:focus-visible) {
+  outline: var(--line-strong) solid var(--color-focus);
+  outline-offset: calc(var(--line-strong) * -1);
+}
+
 /* ---- Filters ------------------------------------------------------------------------------ */
 
+/* One control in segments: the choices share a track, and the chosen one stands on it. */
 .filters {
   display: flex;
   flex-wrap: wrap;
+  justify-self: start;
   gap: var(--space-1);
   margin-bottom: calc(var(--space-4) * -1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius);
 }
 
 .filters a {
@@ -1170,8 +1329,8 @@ td time {
 .filters a[aria-current="true"] {
   color: var(--color-text);
   font-weight: var(--weight-medium);
-  background: var(--color-surface);
-  border-color: var(--color-border-control);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border-strong);
 }
 
 /* ---- Facts: label and value pairs --------------------------------------------------------- */
@@ -1223,9 +1382,10 @@ td time {
   display: grid;
   align-content: start;
   gap: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-5);
+  background: var(--color-surface);
   border: var(--line) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
 }
 
 .fact-grid {
@@ -1239,7 +1399,10 @@ td time {
 }
 
 .fact-grid dt {
-  font-size: var(--text-support);
+  font-size: var(--text-label);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
@@ -1325,30 +1488,33 @@ td time {
   padding-bottom: var(--space-2);
 }
 
-.finding-group li {
-  border-top: var(--line) solid var(--color-border);
+.finding-group ul {
+  overflow: clip;
+  background: var(--color-surface);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius-large);
 }
 
-.finding-group li:last-child {
-  border-bottom: var(--line) solid var(--color-border);
+.finding-group li + li {
+  border-top: var(--line) solid var(--color-border);
 }
 
 .finding-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0 var(--space-2);
+  gap: 0 var(--space-3);
   align-items: center;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   outline-offset: calc(var(--line-strong) * -1);
   transition: background-color var(--duration-fast) var(--ease-out);
 }
 
 .finding-row:hover {
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
 }
 
 .finding-row:active {
-  background: var(--color-surface-raised);
+  background: var(--color-neutral-soft);
   transition: none;
 }
 
@@ -1410,7 +1576,8 @@ td time {
 .finding-detail {
   display: grid;
   gap: var(--space-4);
-  padding: var(--space-2) var(--space-2) var(--space-5) var(--space-8);
+  padding: var(--space-2) var(--space-4) var(--space-5)
+    calc(var(--space-4) + var(--icon-size) + var(--space-3));
 }
 
 .finding-meta {
@@ -1439,7 +1606,7 @@ td time {
   padding: var(--space-5);
   background: var(--color-surface);
   border: var(--line) dashed var(--color-border-control);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
 }
 
 .ai-section h2 {
@@ -1536,8 +1703,9 @@ td time {
   gap: var(--space-4);
   width: 100%;
   padding: var(--space-5);
+  background: var(--color-surface);
   border: var(--line) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
 }
 
 .key-form {
@@ -1721,14 +1889,41 @@ td time {
 }
 
 .hero {
+  position: relative;
   display: grid;
   justify-items: start;
   gap: var(--space-5);
-  padding-block: var(--space-8) var(--space-4);
+  padding-block: var(--space-10) var(--space-6);
+}
+
+/* Light from above in the accent, behind the headline and the header: a gradient, never an image. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--space-24) * -1) 0 0;
+  z-index: var(--layer-behind);
+  background: radial-gradient(ellipse 60% 75% at 50% 0%, var(--color-accent-soft), transparent 70%);
+  pointer-events: none;
+}
+
+.hero .notice {
+  text-align: left;
+}
+
+@container page (min-width: 44rem) {
+  .hero {
+    justify-items: center;
+    padding-block: var(--space-16) var(--space-10);
+    text-align: center;
+  }
+
+  .hero-actions {
+    justify-content: center;
+  }
 }
 
 .hero h1 {
-  max-width: 16ch;
+  max-width: 18ch;
   font-size: var(--text-display);
   line-height: var(--leading-display);
   letter-spacing: var(--tracking-display);
@@ -1738,7 +1933,7 @@ td time {
 
 .hero-lead {
   max-width: var(--field-width);
-  font-size: var(--text-heading);
+  font-size: var(--text-lead);
   color: var(--color-text-secondary);
 }
 
@@ -1751,18 +1946,29 @@ td time {
 .statements {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border-block: var(--line) solid var(--color-border);
+  gap: var(--space-4);
 }
 
 .statements > div {
   display: grid;
   align-content: start;
   gap: var(--space-2);
-  padding-block: var(--space-5);
+  padding: var(--space-5);
+  background: var(--color-surface);
+  border: var(--line) solid var(--color-border);
+  border-radius: var(--radius-large);
 }
 
-.statements > div + div {
-  border-top: var(--line) solid var(--color-border);
+/* The mark of a statement: its icon on a tile in the accent. */
+.statement-mark {
+  display: grid;
+  place-items: center;
+  width: var(--space-8);
+  height: var(--space-8);
+  margin-bottom: var(--space-2);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius);
 }
 
 .statements p {
@@ -1772,19 +1978,6 @@ td time {
 @container page (min-width: 44rem) {
   .statements {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .statements > div {
-    padding: var(--space-6);
-  }
-
-  .statements > div:first-child {
-    padding-left: 0;
-  }
-
-  .statements > div + div {
-    border-top: none;
-    border-left: var(--line) solid var(--color-border);
   }
 }
 
@@ -1813,9 +2006,21 @@ td time {
   height: var(--space-6);
   font-family: var(--font-mono);
   font-size: var(--text-support);
-  color: var(--color-text);
-  border: var(--line) solid var(--color-border-strong);
+  font-weight: var(--weight-medium);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
   border-radius: var(--radius-small);
+}
+
+/* A line from each number to the next: the steps are one path. */
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: var(--space-8);
+  bottom: calc(var(--space-5) * -1 + var(--space-2));
+  left: var(--space-3);
+  width: var(--line);
+  background: var(--color-border-strong);
 }
 
 .steps strong {
@@ -1826,12 +2031,13 @@ td time {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
+  background: var(--color-surface);
   border: var(--line) solid var(--color-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-large);
 }
 
 .data-handling li {
-  padding: var(--space-4);
+  padding: var(--space-4) var(--space-5);
 }
 
 .data-handling li + li {

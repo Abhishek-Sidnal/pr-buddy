@@ -4,6 +4,7 @@ import { SIGN_IN_PATH } from "../api/client.js";
 import { ButtonLink } from "../components/button.js";
 import { Notice, SplitSection } from "../components/common.js";
 import { DataHandling } from "../components/data-handling.js";
+import { Icon } from "../components/icon.js";
 
 /**
  * What a visitor who is not signed in sees, at every address: what PR Buddy does, how to start,
@@ -54,10 +55,16 @@ export function LandingPage(props: {
 
       <div className="statements">
         <div>
+          <span className="statement-mark">
+            <Icon name="check" />
+          </span>
           <h2>Fixed rules, with evidence</h2>
           <p>Each pull request is checked with fixed rules, and the review shows its evidence.</p>
         </div>
         <div>
+          <span className="statement-mark">
+            <Icon name="comment" />
+          </span>
           <h2>One comment, kept up to date</h2>
           <p>
             Open or update a pull request in one of your repositories, and PR Buddy comments on it
@@ -65,6 +72,9 @@ export function LandingPage(props: {
           </p>
         </div>
         <div>
+          <span className="statement-mark">
+            <Icon name="privacy" />
+          </span>
           <h2>Never merges, approves or changes code</h2>
           <p>GitHub shows the exact permissions before you confirm.</p>
         </div>

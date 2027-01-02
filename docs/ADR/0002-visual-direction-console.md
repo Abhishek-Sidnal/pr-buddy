@@ -8,7 +8,8 @@
 ## Decision
 
 The dashboard and the front page use **Console**: near-black surfaces, hairlines in place of
-cards and shadows, one violet accent, and a monospaced face for every identifier. It is designed
+cards and shadows, one violet accent, and a monospaced face for every identifier. (Amended by
+D-153: lists, figures and findings stand on panels, and there is one shadow and one gradient.) It is designed
 dark first; the light theme and "follow the system" stay. The fonts are Geist Sans and Geist Mono.
 
 The design is a system that is enforced, not a set of pages: every colour, size, space, layer and

@@ -14,6 +14,7 @@ const PATHS = {
   "sign-out": "M6.5 2.5h-4v11h4 M10.5 5l3 3l-3 3 M13.5 8h-7",
   chevron: "M6 3.5L10.5 8L6 12.5",
   check: "M3 8.5l3.25 3.25L13 5",
+  comment: "M2.5 3h11v7.5H7.5l-3 2.5v-2.5h-2z",
   external: "M9.5 2.5h4v4 M13.5 2.5l-6 6 M11.5 9.5v4h-9v-9h4",
   copy: "M5.5 5.5h8v8h-8z M10.5 5.5v-3h-8v8h3",
 } as const;
