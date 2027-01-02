@@ -1,9 +1,13 @@
 import { createProvider, ProviderHttpError, type ProviderSettings } from "@pr-buddy/ai-reviewer";
-import express, { Router, type RequestHandler } from "express";
+import express, { Router } from "express";
 import { z } from "zod";
 import type { Logger } from "../../logger.js";
 import { sessionOf } from "../auth/auth.router.js";
-import type { SessionInstallation } from "../auth/session-store.js";
+import {
+  createRequireOwnOrigin,
+  MAX_WRITE_BODY_BYTES,
+  ownedInstallation,
+} from "../auth/owner-access.js";
 import { aiKeyInputSchema, type AiKeyStore } from "./ai-key-store.js";
 import { SecretDecryptionError } from "./secret-cipher.js";
 
@@ -16,25 +20,14 @@ export interface AiKeyRouterDependencies {
   readonly fetch?: typeof fetch;
 }
 
-/** A header no form on another site can send: a browser must ask first, and is never allowed. */
-export const REQUEST_HEADER = "x-pr-buddy-request";
-
-const MAX_BODY_BYTES = 16 * 1_024;
 /** How long a provider is given to answer the request that checks a new key. */
 const VERIFY_TIMEOUT_MS = 15_000;
 const VERIFY_MAX_TOKENS = 16;
 
 const BAD_REQUEST = 400;
-const FORBIDDEN = 403;
-const NOT_FOUND = 404;
 const UNPROCESSABLE = 422;
 const BAD_GATEWAY = 502;
 const NO_CONTENT = 204;
-
-const installationIdSchema = z
-  .string()
-  .regex(/^[1-9]\d{0,15}$/)
-  .transform(Number);
 
 type KeyCheck =
   | { readonly ok: true }
@@ -75,36 +68,7 @@ export function createAiKeyRouter(dependencies: AiKeyRouterDependencies): Router
   const { aiKeyStore, logger, publicUrl } = dependencies;
   const router = Router();
 
-  /**
-   * The locks on every request that changes something: it must come from the dashboard's own
-   * origin and carry a header that only the dashboard's script sets. The session cookie is
-   * `SameSite=Lax` as well, so each lock alone already stops a forged request.
-   */
-  const requireOwnOrigin: RequestHandler = (request, response, next) => {
-    if (request.get("origin") !== publicUrl || request.get(REQUEST_HEADER) !== "1") {
-      response.status(FORBIDDEN).json({ error: "forbidden" });
-      return;
-    }
-    next();
-  };
-
-  /**
-   * Finds the installation in the session. One the session does not hold answers `404`, like
-   * one that does not exist; one the person does not own answers `403`.
-   */
-  function ownedInstallation(
-    rawId: unknown,
-    installations: readonly SessionInstallation[],
-  ): { status: number; error: string } | { installation: SessionInstallation } {
-    const id = installationIdSchema.safeParse(rawId);
-    const installation = id.success
-      ? installations.find((candidate) => candidate.id === id.data)
-      : undefined;
-    if (installation === undefined) {
-      return { status: NOT_FOUND, error: "not_found" };
-    }
-    return installation.isOwner ? { installation } : { status: FORBIDDEN, error: "not_owner" };
-  }
+  const requireOwnOrigin = createRequireOwnOrigin(publicUrl);
 
   router.get("/installations", async (_request, response) => {
     const { installations } = sessionOf(response.locals);
@@ -135,7 +99,7 @@ export function createAiKeyRouter(dependencies: AiKeyRouterDependencies): Router
   router.put(
     "/installations/:installationId/ai-key",
     requireOwnOrigin,
-    express.json({ limit: MAX_BODY_BYTES }),
+    express.json({ limit: MAX_WRITE_BODY_BYTES }),
     async (request, response) => {
       const session = sessionOf(response.locals);
       const owned = ownedInstallation(request.params["installationId"], session.installations);

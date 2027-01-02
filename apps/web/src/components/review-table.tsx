@@ -5,7 +5,7 @@ import type { ReviewListing, ReviewSummary } from "../api/schemas.js";
 import { shortCommit } from "../format.js";
 import { commitUrl, pullRequestUrl } from "../github-links.js";
 import { Button } from "./button.js";
-import { ErrorState, ExternalLink, StatusBadge, Timestamp } from "./common.js";
+import { ErrorState, ExternalLink, RunnerLabel, StatusBadge, Timestamp } from "./common.js";
 import { DataTable, type Column } from "./data-table.js";
 
 const SKIP_REASONS: Readonly<Record<string, string>> = {
@@ -41,9 +41,12 @@ function reviewColumns(showRepository: boolean): readonly Column<ReviewSummary>[
       header: "Reviewed",
       stacked: "lead",
       cell: (review) => (
-        <Link to={`/reviews/${review.id}`}>
-          <Timestamp iso={review.startedAt} />
-        </Link>
+        <>
+          <Link to={`/reviews/${review.id}`}>
+            <Timestamp iso={review.startedAt} />
+          </Link>
+          {review.source === "runner" ? <RunnerLabel /> : null}
+        </>
       ),
     },
     ...(showRepository ? [REPOSITORY_COLUMN] : []),

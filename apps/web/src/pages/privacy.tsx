@@ -95,6 +95,19 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
 
       <SplitSection id="stored-heading" title="What is stored">
         <DataHandling />
+        <p>
+          A repository can run PR Buddy in its own CI and report the result. Where this service
+          accepts such reports, an owner has allowed them for the account and the repository&apos;s
+          workflow sends them, each report is stored like a review made here: repository name, pull
+          request number, commit IDs, the run&apos;s number, the fixed rules&apos; findings with
+          file paths, counts, timings, and the AI model&apos;s name with its request and token
+          counts. A report never contains the text of AI suggestions, files or diffs.
+        </p>
+        <p>
+          The dashboard adds up the requests and tokens of AI reviews for the people who can see
+          those reviews. When an owner changes an AI key or whether reports are accepted, the
+          service records their GitHub ID, the account&apos;s installation, what they did and when.
+        </p>
       </SplitSection>
 
       <SplitSection id="kept-heading" title="How long it is kept">
@@ -104,9 +117,10 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
           </li>
           <li>
             Uninstalling the app from an account deletes that account&apos;s review history, its
-            stored AI key and its members&apos; sessions.
+            settings, stored AI key and its members&apos; sessions.
           </li>
           <li>Removing a repository from the app deletes that repository&apos;s history.</li>
+          <li>The record of who changed a key or a setting is kept when the app is uninstalled.</li>
           <li>A session ends after eight hours, or when you sign out.</li>
         </ul>
       </SplitSection>
@@ -156,8 +170,15 @@ export function PrivacyContent(props: { readonly service: Resource<ServiceInfo> 
 
       <SplitSection id="choices-heading" title="What you can do">
         <ul className="bullets">
-          <li>Uninstall the app on GitHub to delete what this service holds about your account.</li>
+          <li>
+            Uninstall the app on GitHub to delete what this service holds about your account, except
+            the record of who changed a key or a setting.
+          </li>
           <li>Remove a stored AI key in the settings at any time.</li>
+          <li>
+            Where this service accepts reports from runs, an owner can turn them on and off in the
+            settings. Turning them off does not delete the ones already stored.
+          </li>
           <li>Write to the operator, if they published a way to reach them.</li>
         </ul>
       </SplitSection>

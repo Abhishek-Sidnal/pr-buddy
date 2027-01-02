@@ -1,6 +1,6 @@
 import express, { type ErrorRequestHandler, type Express, type RequestHandler } from "express";
 import { rateLimit } from "express-rate-limit";
-import type { UserAuthClient } from "@pr-buddy/github-client";
+import { RUNNER_REPORT_PATH, type UserAuthClient } from "@pr-buddy/github-client";
 import type { OperatorInfo } from "./config/env.js";
 import { describeError, type Logger } from "./logger.js";
 import type { AiKeyStore } from "./modules/ai-keys/ai-key-store.js";
@@ -15,11 +15,16 @@ import type { HistoryStore } from "./modules/history/history-store.js";
 import { createHistoryRouter } from "./modules/history/history.router.js";
 import type { OperatorStore } from "./modules/operator/operator-store.js";
 import { createOperatorRouter } from "./modules/operator/operator.router.js";
+import type { KeySource } from "./modules/runner-reports/key-source.js";
+import type { RunnerReportStore } from "./modules/runner-reports/runner-report-store.js";
+import { createRunnerReportRouter } from "./modules/runner-reports/runner-report.router.js";
+import { createRunnerReportSettingsRouter } from "./modules/runner-reports/settings.router.js";
 import { createWebRouter, setDashboardHeaders } from "./modules/web/web.router.js";
 
 const ONE_MINUTE_MS = 60_000;
 const BAD_REQUEST = 400;
 const PAYLOAD_TOO_LARGE = 413;
+const UNSUPPORTED_MEDIA_TYPE = 415;
 const SERVICE_UNAVAILABLE = 503;
 
 export interface AppDependencies extends WebhookRouterDependencies {
@@ -56,6 +61,17 @@ export interface DashboardDependencies {
     readonly aiKeyStore: AiKeyStore;
     /** Replaces the global `fetch` for the request that checks a key; used by tests. */
     readonly fetch?: typeof fetch;
+  };
+  /**
+   * Accepts the reviews of runs in runner mode, and lets owners allow them. Without it none of
+   * those routes exist.
+   */
+  readonly runnerReports?: {
+    readonly runnerReportStore: RunnerReportStore;
+    /** GitHub's keys for identity tokens. */
+    readonly keySource: KeySource;
+    /** Reports allowed per minute from one client address. */
+    readonly rateLimit: number;
   };
   /**
    * Lets the listed people see figures about every installation. Without it that route does
@@ -105,6 +121,10 @@ function createErrorHandler(logger: Logger): ErrorRequestHandler {
     }
     if (isPayloadTooLarge(error)) {
       response.status(PAYLOAD_TOO_LARGE).json({ error: "payload_too_large" });
+      return;
+    }
+    if (hasStatus(error, UNSUPPORTED_MEDIA_TYPE)) {
+      response.status(UNSUPPORTED_MEDIA_TYPE).json({ error: "unsupported_media_type" });
       return;
     }
     // A body that is not the JSON it claims to be is the sender's mistake, not a fault here.
@@ -170,6 +190,19 @@ export function createApp(dependencies: AppDependencies): Express {
       perMinute(dashboard.authRateLimit),
       createAuthRouter({ ...dashboard, logger: dependencies.logger }),
     );
+    const { runnerReports } = dashboard;
+    if (runnerReports !== undefined) {
+      // Called by a workflow, which has no session: GitHub's signed token says who it is.
+      app.use(
+        RUNNER_REPORT_PATH,
+        perMinute(runnerReports.rateLimit),
+        createRunnerReportRouter({
+          ...runnerReports,
+          publicUrl: dashboard.publicUrl,
+          logger: dependencies.logger,
+        }),
+      );
+    }
     // An unknown path under /api is an error in JSON, never the web page.
     app.use(
       "/api",
@@ -191,6 +224,15 @@ export function createApp(dependencies: AppDependencies): Express {
         : [
             createAiKeyRouter({
               ...dashboard.aiKeys,
+              logger: dependencies.logger,
+              publicUrl: dashboard.publicUrl,
+            }),
+          ]),
+      ...(runnerReports === undefined
+        ? []
+        : [
+            createRunnerReportSettingsRouter({
+              runnerReportStore: runnerReports.runnerReportStore,
               logger: dependencies.logger,
               publicUrl: dashboard.publicUrl,
             }),

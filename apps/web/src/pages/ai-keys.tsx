@@ -366,7 +366,7 @@ function InstallationKey(props: { readonly installation: Installation }): ReactN
   const [aiKey, setAiKey] = useState(props.installation.aiKey);
   const installation = { ...props.installation, aiKey };
   return (
-    <article className="installation-key" aria-label={`AI key of ${installation.account}`}>
+    <article className="installation" aria-label={`AI key of ${installation.account}`}>
       <h3>
         {installation.account === "" ? `Installation ${installation.id}` : installation.account}
       </h3>

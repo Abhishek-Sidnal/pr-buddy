@@ -1,3 +1,5 @@
+import type { ReviewSource } from "../reviews/review-store.js";
+
 /**
  * What the dashboard can read. These are the shapes sent to the browser, so they hold nothing the
  * database does not: no titles, descriptions, patches or AI suggestion text.
@@ -18,6 +20,8 @@ export interface ReviewSummary {
   readonly pullRequestNumber: number;
   /** `null` when the review failed before the pull request could be fetched. */
   readonly headSha: string | null;
+  /** `runner` for a review that a repository's own CI reported; this service did not check it. */
+  readonly source: ReviewSource;
   readonly status: ReviewStatus;
   readonly skipReason: string | null;
   readonly findingCount: number;
@@ -110,6 +114,38 @@ export interface Overview {
   readonly recentReviews: readonly ReviewSummary[];
 }
 
+/**
+ * What the AI reviews of one source used. Requests and tokens only: the service knows no prices
+ * (D-164). `null` means that no review here recorded the number, which is not zero.
+ */
+export interface UsageFigures {
+  readonly source: ReviewSource;
+  /** Reviews in which a model was asked. */
+  readonly aiReviewCount: number;
+  /** Those of them without a recorded number of requests: the two request counts leave them out. */
+  readonly unrecordedReviewCount: number;
+  readonly requestCount: number | null;
+  /** Requests for which the provider gave no token count: the tokens leave them out. */
+  readonly unreportedRequestCount: number | null;
+  readonly inputTokens: number | null;
+  readonly outputTokens: number | null;
+}
+
+/** AI usage over a period. Each list has one entry for each source that has any. */
+export interface Usage {
+  readonly days: number;
+  /** The most entries `byRepository` and `byModel` hold; those with the most tokens come first. */
+  readonly maxRows: number;
+  readonly totals: readonly UsageFigures[];
+  /** Newest first. `day` is a UTC date, `YYYY-MM-DD`; a day without an AI review is absent. */
+  readonly byDay: readonly (UsageFigures & { readonly day: string })[];
+  readonly byRepository: readonly (UsageFigures & { readonly repository: RepositoryRef })[];
+  readonly byModel: readonly (UsageFigures & {
+    readonly provider: string;
+    readonly model: string;
+  })[];
+}
+
 /** Where a page of reviews ended: the next page starts after this review. */
 export interface ReviewCursor {
   readonly startedAt: Date;
@@ -142,10 +178,14 @@ export interface HistoryStore {
     installationIds: readonly number[],
     reviewId: string,
   ): Promise<ReviewDetails | undefined>;
+  getUsage(installationIds: readonly number[]): Promise<Usage>;
 }
 
 export const REVIEW_PAGE_SIZE = 25;
 export const RECENT_REVIEW_COUNT = 10;
 export const OVERVIEW_DAYS = 30;
+export const USAGE_DAYS = 30;
+/** Entries in each of the usage lists by repository and by model. */
+export const MAX_USAGE_ROWS = 50;
 /** Repositories listed for one person. */
 export const MAX_REPOSITORIES = 500;

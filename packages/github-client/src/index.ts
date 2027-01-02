@@ -97,3 +97,15 @@ export {
   type UserAuthClient,
   type UserAuthClientOptions,
 } from "./oauth/user-auth-client.js";
+
+export {
+  MAX_RUNNER_REPORT_BYTES,
+  MAX_RUNNER_REPORT_FINDINGS,
+  MAX_RUNNER_REPORT_RULES,
+  RUNNER_REPORT_PATH,
+  RUNNER_REPORT_VERSION,
+  runnerReportAiSchema,
+  runnerReportSchema,
+  type RunnerReport,
+  type RunnerReportAi,
+} from "./report/runner-report.schema.js";

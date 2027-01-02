@@ -95,6 +95,8 @@ function toAiReviewRecord(reviewer: ReviewerIdentity, review: AiReview): AiRevie
     rejectedFindingCount: review.rejectedFindingCount,
     sentFileCount: review.sentFileCount,
     omittedFileCount: review.omittedFileCount,
+    requestCount: review.usage.requests,
+    unreportedRequestCount: review.usage.unreportedRequests,
     ...review.usage.tokens,
     durationMs: review.durationMs,
   };

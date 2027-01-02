@@ -165,6 +165,8 @@ const environmentSchema = z.object({
     )
     .transform((value) => [...new Set(value.split(",").map(Number))])
     .optional(),
+  /** Whether runs in runner mode may report their reviews to this service (D-160). */
+  RUNNER_REPORTS: z.enum(["on", "off"]).default("off"),
 });
 
 export interface AppConfig {
@@ -212,6 +214,8 @@ export interface AppConfig {
     readonly operator: OperatorInfo;
     /** GitHub user IDs that may see the operator's view. Empty: nobody, and it does not exist. */
     readonly operatorUserIds: readonly number[];
+    /** Whether runs in runner mode may report their reviews here. */
+    readonly acceptsRunnerReports: boolean;
   };
 }
 
@@ -297,6 +301,12 @@ const DASHBOARD_VARIABLES = ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "PUBLIC
 function readDashboardSettings(values: z.infer<typeof environmentSchema>): AppConfig["dashboard"] {
   const missing = DASHBOARD_VARIABLES.filter((name) => values[name] === undefined);
   if (missing.length === DASHBOARD_VARIABLES.length) {
+    if (values.RUNNER_REPORTS === "on") {
+      // A report needs the address its token is meant for, and a place to be stored.
+      throw new EnvironmentError([
+        `RUNNER_REPORTS: needs the dashboard, which ${DASHBOARD_VARIABLES.join(", ")} turn on`,
+      ]);
+    }
     return undefined;
   }
   const { GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, PUBLIC_URL, DATABASE_URL } = values;
@@ -324,6 +334,7 @@ function readDashboardSettings(values: z.infer<typeof environmentSchema>): AppCo
       termsUrl: values.OPERATOR_TERMS_URL ?? null,
     },
     operatorUserIds: values.OPERATOR_GITHUB_USER_IDS ?? [],
+    acceptsRunnerReports: values.RUNNER_REPORTS === "on",
   };
 }
 

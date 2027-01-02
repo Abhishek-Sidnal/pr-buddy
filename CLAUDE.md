@@ -105,6 +105,7 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
 - In **`api`**, `modules/auth` holds sign-in and sessions, `modules/history` the read API, and
   `modules/web` serves the built dashboard. All three exist only when the dashboard is configured.
   `modules/ai-keys` stores an installation's own AI key and exists only with a master key.
+  `modules/runner-reports` takes reviews that runs report and exists only with `RUNNER_REPORTS=on`.
 - **`apps/runner`** is PR Buddy as a GitHub Action (`action.yml`, the root `Dockerfile`): the
   same rules, in a repository's own CI, with the workflow's token. `main.ts` is its only file that
   reads the environment. `ai-step.ts` asks a model only past every gate (D-117); `src/tools` holds
@@ -128,7 +129,7 @@ or updates the comment.
 
 ## Invariants
 
-These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-182; D-165 to D-182 are proposals for organisation control, `docs/DESIGN-CONTROL.md`, of which nothing is built; D-096 to D-147 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 3 and 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
+These are design decisions with reasons recorded in `docs/BRAIN.md` (D-001 to D-183; D-165 to D-182 are proposals for organisation control, `docs/DESIGN-CONTROL.md`, of which nothing is built; D-096 to D-147, D-156 to D-164 and D-183 are for runner mode, `docs/DESIGN-RUNNER.md`, of which phases 1 to 5 are built; phases 2, 3 and 5 were each tried on a real pull request with one model on 2027-01-02, see `docs/TRACKER.md`). Read the
 relevant entry before changing one.
 
 - A webhook body is only a trigger. What gets reviewed is fetched from the API.
@@ -157,8 +158,12 @@ relevant entry before changing one.
 - Every dashboard query is limited **in SQL** to the installations of the session, and a hidden
   row answers `404` like a missing one (D-054). New read methods take `installationIds` first.
 - No GitHub user token is stored, logged or sent to the browser; session tokens are stored only
-  as a SHA-256 (D-049, D-051). The dashboard reads history and can change one thing, an
-  installation's own AI key (D-056, D-075).
+  as a SHA-256 (D-049, D-051). The dashboard reads history and can change two things,
+  both for owners only and audited: an installation's own AI key, and whether its runs may report
+  (D-056, D-075, D-160).
+- Usage is shown in requests and tokens, never money. A number that was not recorded is NULL and said
+  in words, never zero; runner figures stand apart from hosted ones (D-164, D-183). A review with
+  `source: "runner"` is marked wherever it is shown, as not made or checked by the service (D-162).
 - An installation's AI key is encrypted before it reaches SQL, bound to its installation and
   provider, never returned by any route and never logged (D-073). Only an owner may change it,
   and writes need the dashboard's `Origin` and the `X-PR-Buddy-Request` header (D-072, D-075).
@@ -198,6 +203,12 @@ relevant entry before changing one.
   URL from a response, and never claim that the pull request introduced them. Alerts outside the diff
   are not mentioned, not even as a number. No analysis is never
   presented as no alerts, and nothing waits for a scanner (D-138).
+- A runner's report is accepted only with GitHub's identity token, checked before the body is read by
+  PR Buddy's own code: `RS256`, a key from GitHub's key set, never one from the token (D-158). The
+  repository, pull request and run come from the token alone; the report's schema has no field for
+  them and must not gain one (D-159). Every reason why a repository may not report is the same `404`.
+- A reported review is stored once for each run attempt, as a hosted one is, with `source = 'runner'`
+  (D-161, D-162). AI suggestions' text is never in a report, and the token is never logged.
 - The runner's tools (`apps/runner/src/tools`) only read, and only inside the checkout. Every
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing
   under `.git`, nothing `isNeverSentPath` names (D-113, D-115). A line is recorded as read only
@@ -211,6 +222,11 @@ relevant entry before changing one.
   suggestion is closed only by a look at its line in this run, or by its file being gone, and "no
   longer reported" never claims a fix (D-134). `compareCommits` answers only when the head was built
   on the reviewed commit. Carrying suggestions never causes a model to be asked (D-136).
+- The Action reports to a service only when its workflow names one with `report-url`, once, after every
+  comment (`apps/runner/src/report`). Nothing in it may change a run's result. The report is built field
+  by field, and counts AI suggestions without their text or place (D-162, D-163).
+- The identity token goes to that one `https` address, never through a redirect. It is masked before use
+  and never printed; of the service's answer only the status is read (D-163).
 - Every queued review carries its installation. The queue is shared fairly between
   installations and one installation's waiting reviews are capped (D-089).
 - Backups and alerts are scripts in `deploy/`, not part of the API. A backup never contains

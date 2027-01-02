@@ -1,7 +1,13 @@
 import { useEffect, useId, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { api } from "../api/client.js";
-import type { AiReview, Finding, ReviewDetails, RuleExecution } from "../api/schemas.js";
+import type {
+  AiReview,
+  Finding,
+  ReviewDetails,
+  ReviewSource,
+  RuleExecution,
+} from "../api/schemas.js";
 import { Button, ButtonLink } from "../components/button.js";
 import {
   Breadcrumb,
@@ -20,7 +26,7 @@ import {
 } from "../components/common.js";
 import { DataTable, type Column } from "../components/data-table.js";
 import { Icon } from "../components/icon.js";
-import { formatDuration, formatPercent, plural, shortCommit } from "../format.js";
+import { formatCount, formatDuration, formatPercent, plural, shortCommit } from "../format.js";
 import { commitUrl, pullRequestUrl } from "../github-links.js";
 import { usePresence } from "../use-presence.js";
 import { useResource } from "../use-resource.js";
@@ -31,7 +37,7 @@ const SKIP_EXPLANATIONS: Readonly<Record<string, string>> = {
   stale:
     "A newer commit arrived while this review ran, so its result was not published. That commit has its own review.",
   runner:
-    "This repository selects runner mode: a GitHub Action reviews its pull requests in its own CI, so the service did not. The result is on the pull request, not here.",
+    "This repository selects runner mode: a GitHub Action reviews its pull requests in its own CI, so the service did not. The result is on the pull request. If its workflow reports to this service, it is also here, as a review of its own marked as reported by a runner.",
 };
 
 const COMMENT_ACTIONS: Readonly<Record<string, string>> = {
@@ -39,6 +45,19 @@ const COMMENT_ACTIONS: Readonly<Record<string, string>> = {
   updated: "The summary comment on the pull request was updated.",
   none: "There was nothing to report, so no comment was posted.",
 };
+
+/** Says who made a review that this service did not make, and what that means for the rest. */
+function RunnerNotice(): ReactNode {
+  return (
+    <Notice tone="info" title="Reported by a runner">
+      <p>
+        A run in this repository&apos;s own CI made this review and reported it. This service did
+        not make it and has not checked it: the findings, counts and times are as the run reported
+        them. AI suggestions are counted and never stored, so none can be listed here.
+      </p>
+    </Notice>
+  );
+}
 
 /** What happened, in a sentence, with what to do about it where something can be done. */
 function OutcomeNotice(props: { readonly review: ReviewDetails }): ReactNode {
@@ -397,8 +416,12 @@ function Findings(props: { readonly findings: readonly Finding[] }): ReactNode {
   );
 }
 
-function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
+function AiSection(props: {
+  readonly aiReview: AiReview;
+  readonly source: ReviewSource;
+}): ReactNode {
   const { aiReview } = props;
+  const isReported = props.source === "runner";
   return (
     <section aria-labelledby="ai-heading" className="ai-section">
       <h2 id="ai-heading">
@@ -408,6 +431,12 @@ function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
         <p>
           The AI review could not be completed ({aiReview.failureReason ?? "no reason recorded"}).
           The deterministic checks above were not affected.
+        </p>
+      ) : isReported ? (
+        <p>
+          The run reported {plural(aiReview.findingCount, "suggestion")} from a language model. A
+          report holds their number and not their text. Read them in PR Buddy&apos;s comment on
+          GitHub, and check each one before acting on it.
         </p>
       ) : (
         <p>
@@ -428,7 +457,13 @@ function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
         </div>
         <div>
           <dt>Suggestions rejected</dt>
-          <dd>{aiReview.rejectedFindingCount} (malformed, or pointing outside the diff)</dd>
+          <dd>
+            {aiReview.rejectedFindingCount} (
+            {isReported
+              ? "dropped by the run's own checks"
+              : "malformed, or pointing outside the diff"}
+            )
+          </dd>
         </div>
         <div>
           <dt>Files sent</dt>
@@ -440,7 +475,7 @@ function AiSection(props: { readonly aiReview: AiReview }): ReactNode {
           <div>
             <dt>Tokens</dt>
             <dd>
-              {aiReview.inputTokens} in, {aiReview.outputTokens} out
+              {formatCount(aiReview.inputTokens)} in, {formatCount(aiReview.outputTokens)} out
             </dd>
           </div>
         )}
@@ -515,6 +550,7 @@ function ReviewContent(props: { readonly review: ReviewDetails }): ReactNode {
           </p>
         </Notice>
       )}
+      {review.source === "runner" ? <RunnerNotice /> : null}
       <OutcomeNotice review={review} />
 
       <div className="review-layout">
@@ -522,7 +558,9 @@ function ReviewContent(props: { readonly review: ReviewDetails }): ReactNode {
         {review.status === "completed" || review.aiReview !== null || review.rules.length > 0 ? (
           <div className="review-main">
             {review.status === "completed" ? <Findings findings={review.findings} /> : null}
-            {review.aiReview === null ? null : <AiSection aiReview={review.aiReview} />}
+            {review.aiReview === null ? null : (
+              <AiSection aiReview={review.aiReview} source={review.source} />
+            )}
             {review.rules.length === 0 ? null : <RuleTable rules={review.rules} />}
           </div>
         ) : null}

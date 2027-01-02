@@ -9,9 +9,11 @@ How a person signs in and reads the review history PR Buddy has stored. Decision
 - A read-only HTTP API over the stored history, limited to what the signed-in person may see.
 - A React application, `apps/web`, served by the API from the same origin.
 
-The dashboard reads history and changes one thing: an installation's owner can store that
-installation's own AI key ([DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)). A repository is still
-configured through `.github/pr-buddy.json`.
+The dashboard reads history and its API changes two things, both for an installation's owner only:
+that installation's own AI key ([DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)), and whether runs in runner
+mode may report their reviews for it ([DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16.5; D-160).
+Both are on the settings page. A repository is still configured through
+`.github/pr-buddy.json`.
 
 ## 2. The dashboard is optional
 
@@ -85,11 +87,22 @@ same as something that does not exist.
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `GET /api/me`                                                              | The signed-in person's login and how many installations                  |
 | `GET /api/overview`                                                        | Totals for the last 30 days and the most recent reviews                  |
+| `GET /api/usage`                                                           | Requests and tokens of AI reviews in the last 30 days; see below         |
 | `GET /api/repositories`                                                    | Visible repositories with their latest review                            |
 | `GET /api/repositories/:id/reviews`                                        | Reviews of one repository, newest first, 25 per page                     |
 | `GET /api/reviews`                                                         | Reviews of every visible repository; `?status=` filters by outcome       |
 | `GET /api/reviews/:id`                                                     | One review: findings, rule executions and the AI review record           |
 | `GET /api/installations`; `PUT`, `DELETE` and `POST …/test` on an `ai-key` | An installation's own AI key; see [DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md) |
+| `GET /api/runner-reports`                                                  | Each installation of the session: whether its runs may report            |
+| `PUT /api/installations/:id/runner-reports`                                | Turns that on or off: `{ "enabled": true }`. Owners only                 |
+
+The last two exist only with `RUNNER_REPORTS=on`. The `PUT` has the same locks as a write of an AI
+key: the dashboard's `Origin`, the `X-PR-Buddy-Request` header, a body of at most 16 KB, `403` for
+someone who is not an owner and `404` for an installation the session does not hold. Each change is
+written to the audit table.
+
+`POST /runner/reports` is not part of this API: it takes no session, and is described in
+[DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16.
 
 Paging uses a cursor made of the last row's time and ID, so a page never shifts when new reviews
 arrive. IDs in paths and cursors are validated before they reach a query.
@@ -97,10 +110,32 @@ arrive. IDs in paths and cursors are validated before they reach a query.
 The API returns what the database holds and nothing more: no titles, descriptions, patches or AI
 suggestion text exist there to return (D-031, D-046). Findings include file paths.
 
+Every review carries `source`: `hosted`, or `runner` for one that a repository's own CI reported. Every
+list marks a runner's review "Reported by a runner". Its own page says that the service did not make
+or check it, that its figures are as the run reported them, and that AI suggestions are counted and
+never stored. A hosted review carries no mark.
+
+`GET /api/usage` answers requests and tokens, never an amount of money (D-164):
+
+| Field          | Content                                                                                |
+| -------------- | -------------------------------------------------------------------------------------- |
+| `days`         | The period, 30 (`USAGE_DAYS`)                                                          |
+| `maxRows`      | The most rows in each of the last two lists, 50 (`MAX_USAGE_ROWS`)                     |
+| `totals`       | One row for each source that has an AI review in the period                            |
+| `byDay`        | One row for each UTC day and source, newest first                                      |
+| `byRepository` | One row for each repository and source, with its ID, owner and name; most tokens first |
+| `byModel`      | One row for each provider, model and source; most tokens first                         |
+
+Every row has `source`, `aiReviewCount`, `unrecordedReviewCount` (reviews without a recorded number of
+requests), `requestCount`, `unreportedRequestCount` (requests without a token count), `inputTokens` and
+`outputTokens`. The last four are `null` when no review in the row recorded them: that is not zero.
+Only reviews in which a model was asked are counted (D-183).
+
 A review carries `newerReviewId` when a later completed review of the same pull request exists at
 another commit. The dashboard uses it to mark the review as out of date (D-059).
 
-`POST /auth/logout` is the only request that changes anything. The session cookie is
+Apart from the writes named above, `POST /auth/logout` is the only request that changes anything.
+The session cookie is
 `SameSite=Lax`, so another site cannot make a browser send it with a `POST`, and the route also
 rejects a request whose `Origin` header is not the dashboard's own.
 
@@ -109,18 +144,25 @@ rejects a request whose `Origin` header is not the dashboard's own.
 `apps/web` is a React application built with Vite. The API serves its built files, so the
 dashboard and its API share one origin: no CORS, and the cookie never crosses sites (D-052).
 
-| Page         | Path                 | Shows                                                                                                   |
-| ------------ | -------------------- | ------------------------------------------------------------------------------------------------------- |
-| Sign-in      | any, when signed out | What PR Buddy does, how to start, what it stores, what GitHub will share                                |
-| Overview     | `/`                  | Reviews, findings and failures in 30 days; recent reviews                                               |
-| Repositories | `/repositories`      | Each visible repository and its latest review                                                           |
-| Repository   | `/repositories/:id`  | That repository's reviews, with paging                                                                  |
-| Review       | `/reviews/:id`       | Outcome, counts by severity, findings list and detail, AI record                                        |
-| History      | `/history`           | Every visible review, filtered by outcome through the address                                           |
-| Settings     | `/settings`          | Theme, the session, where configuration lives, what is stored                                           |
-| Privacy      | `/privacy`           | What the software does with data, and who runs this deployment. Open to everyone                        |
-| Service      | `/operator`          | Use and failures across every installation, for listed operators only (DESIGN-OPERATIONS.md, section 5) |
+| Page         | Path                 | Shows                                                                                                       |
+| ------------ | -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Sign-in      | any, when signed out | What PR Buddy does, how to start, what it stores, what GitHub will share                                    |
+| Overview     | `/`                  | Reviews, findings and failures in 30 days; recent reviews                                                   |
+| Repositories | `/repositories`      | Each visible repository and its latest review                                                               |
+| Repository   | `/repositories/:id`  | That repository's reviews, with paging                                                                      |
+| Review       | `/reviews/:id`       | Outcome, counts by severity, findings list and detail, AI record                                            |
+| History      | `/history`           | Every visible review, filtered by outcome through the address                                               |
+| Usage        | `/usage`             | Requests and tokens of AI reviews in 30 days: totals, by day, repository and model; hosted and runner apart |
+| Settings     | `/settings`          | Theme, the session, an installation's AI key and runner reports, where configuration lives, what is stored  |
+| Privacy      | `/privacy`           | What the software does with data, and who runs this deployment. Open to everyone                            |
+| Service      | `/operator`          | Use and failures across every installation, for listed operators only (DESIGN-OPERATIONS.md, section 5)     |
 
+- The usage page says that tokens are what providers reported, that PR Buddy knows no prices, and that
+  a runner's figures were not checked. "Not recorded" and "Not reported" stand where a number is
+  missing. Without an AI review in the period it says so and shows no figures.
+- The settings page shows, for each installation of the session, whether runner reports are accepted,
+  and what accepting them means. An owner has a button that turns it on or off; anyone else reads who
+  can. When `GET /api/runner-reports` answers `404` the section is not there (D-058).
 - No secrets reach the browser. The application knows only what the read API returns.
 - Everything from the API is rendered as text by React. Nothing is inserted as HTML.
 - Links to GitHub are built from the owner, name, number and commit ID after each is checked
@@ -145,6 +187,9 @@ dashboard and its API share one origin: no CORS, and the cookie never crosses si
 | `GITHUB_CLIENT_SECRET` | A client secret generated on the app's settings page            |
 | `PUBLIC_URL`           | Where the service is reached; the callback URL is built from it |
 | `GITHUB_APP_SLUG`      | Optional. The app's name in `github.com/apps/<slug>`; section 8 |
+| `RUNNER_REPORTS`       | Optional. `on` accepts reports of runs; `off` by default        |
+
+`RUNNER_REPORTS=on` without the dashboard stops start-up.
 
 The app's settings on GitHub must list `<PUBLIC_URL>/auth/callback` as a callback URL. Setup
 steps are in [GITHUB_APP.md](GITHUB_APP.md).
@@ -239,4 +284,6 @@ knows its app.
   authorisation, a failed exchange, and canaries showing the user token is never logged or stored.
 - Sessions: real PostgreSQL; expiry, sign-out, hashing, cleanup.
 - Read API: two tenants in one database; every route is tried with the other tenant's IDs.
+- Usage: real PostgreSQL; sums by day, repository, model and source, two tenants, the period, numbers
+  that were not recorded, the row limits.
 - Web: components and pages against a mocked API, including hostile text and unsafe link values.

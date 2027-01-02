@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../src/api/client.js";
 import {
+  formatCount,
   formatDateTime,
+  formatDay,
   formatDuration,
   formatPercent,
   plural,
@@ -83,6 +85,12 @@ describe("formatting", () => {
     expect(plural(1, "finding")).toBe("1 finding");
     expect(plural(0, "finding")).toBe("0 findings");
     expect(plural(2, "entry", "entries")).toBe("2 entries");
+  });
+
+  it("groups the digits of a count, and keeps a day the same in every time zone", () => {
+    expect(formatCount(12_482_340)).toBe("12,482,340");
+    expect(formatDay("2027-01-02")).toBe("Jan 2, 2027");
+    expect(formatDay("not a day")).toBe("not a day");
   });
 
   it("formats a time, and returns text that is not a time unchanged", () => {

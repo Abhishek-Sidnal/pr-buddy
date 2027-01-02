@@ -158,7 +158,8 @@ apps/api/src/
     ├── reviews/      Review queue; review service; review store; pending reviews; retention
     ├── auth/         Sign-in with GitHub; session store and cookie
     ├── ai-keys/      An installation's own AI key: encryption, store, routes
-    ├── history/      Read API over stored reviews, limited to the session
+    ├── runner-reports/  Reports of runs in runner mode: GitHub's identity token, store, routes
+    ├── history/      Read API over stored reviews and AI usage, limited to the session
     ├── operator/     Figures across every installation, for the operator only
     ├── app-registration/  The manifest, the two pages and the environment file of `register-app`
     └── web/          Serves the built dashboard with its security headers
@@ -249,6 +250,15 @@ apps/runner/src/
 │   ├── dismissal-phrase.ts    The one phrase, and whether a reply is it
 │   ├── read-feedback.ts       Whose reply counts; asks GitHub once, within limits; never fails the review
 │   └── feedback-text.ts       Notes for the comment and the job summary
+├── report/          Phase 4: telling a PR Buddy service about the review, if the workflow names one
+│   ├── review-and-report.ts   One whole run: the review first, then the report about it
+│   ├── report-step.ts         Whether to report, and what came of it; never fails the run
+│   ├── build-report.ts        The report, field by field, valid by the schema the service uses
+│   ├── identity-token.ts      Asks GitHub for the token that says which run this is
+│   ├── send-report.ts         One request; reads the answer's status and nothing else
+│   ├── with-time-limit.ts     The time limit of both requests
+│   └── report-text.ts         The sentence for the job summary, the words for the printed line
+├── result-line.ts   The one line a run prints
 ├── http-status.ts   Reads the status of a GitHub error
 ├── job-summary.ts   What a run did, for the job's page
 ├── limits.ts        Named sizes and thresholds

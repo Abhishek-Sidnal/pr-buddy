@@ -29,6 +29,7 @@ export function buildSummary(overrides: Partial<ReviewSummary> = {}): ReviewSumm
     repository: { id: 2002, owner: "acme", name: "widgets" },
     pullRequestNumber: 7,
     headSha: HEAD_SHA,
+    source: "hosted",
     status: "completed",
     skipReason: null,
     findingCount: 2,

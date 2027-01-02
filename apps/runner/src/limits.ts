@@ -113,3 +113,17 @@ export const MAX_DISMISSAL_REPLY_LENGTH = 100;
 export const MAX_JUDGED_REPLIES = 200;
 /** Suggestions that can be marked as not a problem on one pull request. */
 export const MAX_DISMISSED_FINDINGS = 20;
+
+/*
+ * Reporting to a PR Buddy service (docs/DESIGN-RUNNER.md, section 16). The size of a report is
+ * limited in `github-client`, beside its schema.
+ */
+
+/** A longer `report-url` is not an address of a service. */
+export const MAX_REPORT_URL_LENGTH = 300;
+/** How long GitHub has to give an identity token. */
+export const IDENTITY_TOKEN_TIMEOUT_MS = 10_000;
+/** A longer identity token is not used: the service would not read it. */
+export const MAX_IDENTITY_TOKEN_LENGTH = 8 * 1_024;
+/** How long a service has to answer a report. */
+export const REPORT_TIMEOUT_MS = 10_000;

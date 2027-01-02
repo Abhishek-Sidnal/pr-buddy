@@ -67,6 +67,11 @@ export function createHistoryRouter(
     response.json(await historyStore.getOverview(installationIds));
   });
 
+  router.get("/usage", async (_request, response) => {
+    const { installationIds } = sessionOf(response.locals);
+    response.json(await historyStore.getUsage(installationIds));
+  });
+
   router.get("/repositories", async (_request, response) => {
     const { installationIds } = sessionOf(response.locals);
     response.json({ repositories: await historyStore.listRepositories(installationIds) });

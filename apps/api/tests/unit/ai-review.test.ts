@@ -263,12 +263,23 @@ describe("a review with AI suggestions", () => {
       rejectedFindingCount: 1,
       sentFileCount: 1,
       omittedFileCount: 0,
+      requestCount: 1,
+      unreportedRequestCount: 0,
       inputTokens: 300,
       outputTokens: 40,
       durationMs: 0,
     });
     expect(outcome?.status === "completed" ? outcome.result.findings : undefined).toEqual([]);
     expect(JSON.stringify(reviewStore.records)).not.toContain("without checking for failure");
+  });
+
+  it("records a request whose tokens the provider did not report", async () => {
+    await serviceWith(reply(SUGGESTION)).review(TRIGGER);
+
+    const { outcome } = reviewStore.records[0] ?? {};
+    const aiReview = outcome?.status === "completed" ? outcome.aiReview : undefined;
+    expect(aiReview).toMatchObject({ requestCount: 1, unreportedRequestCount: 1 });
+    expect(aiReview).not.toHaveProperty("inputTokens");
   });
 
   it("logs counts and token usage, and nothing the model read or wrote", async () => {

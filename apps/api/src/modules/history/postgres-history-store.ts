@@ -1,5 +1,6 @@
 import type { Queryable } from "../../database/database.js";
 import { toBigintArrayLiteral } from "../auth/postgres-session-store.js";
+import type { ReviewSource } from "../reviews/review-store.js";
 import {
   MAX_REPOSITORIES,
   OVERVIEW_DAYS,
@@ -15,6 +16,7 @@ import {
   type StoredFinding,
   type StoredRuleExecution,
 } from "./history-store.js";
+import { readUsage } from "./postgres-usage.js";
 
 /**
  * The start of every review query. The join to `repositories` and the installation filter are
@@ -22,7 +24,7 @@ import {
  */
 const SELECT_REVIEWS = `
   SELECT r.id, r.repository_id, p.owner, p.name, r.pull_request_number, r.head_sha, r.base_sha,
-         r.status, r.skip_reason, r.comment_action, r.finding_count, r.suppressed_finding_count,
+         r.source, r.status, r.skip_reason, r.comment_action, r.finding_count, r.suppressed_finding_count,
          r.skipped_file_count, r.omitted_patch_count, r.error_name, r.error_status,
          r.started_at, r.completed_at, a.finding_count AS ai_finding_count
   FROM reviews r
@@ -38,6 +40,7 @@ interface ReviewRow {
   readonly pull_request_number: number;
   readonly head_sha: string | null;
   readonly base_sha: string | null;
+  readonly source: ReviewSource;
   readonly status: ReviewStatus;
   readonly skip_reason: string | null;
   readonly comment_action: string | null;
@@ -59,6 +62,7 @@ function toSummary(row: ReviewRow): ReviewSummary {
     repository: { id: Number(row.repository_id), owner: row.owner, name: row.name },
     pullRequestNumber: row.pull_request_number,
     headSha: row.head_sha,
+    source: row.source,
     status: row.status,
     skipReason: row.skip_reason,
     findingCount: row.finding_count,
@@ -169,6 +173,10 @@ export function createPostgresHistoryStore(database: Queryable): HistoryStore {
         findingCount: toCount(row?.finding_count ?? null),
         recentReviews: recent.rows.map(toSummary),
       };
+    },
+
+    getUsage(installationIds) {
+      return readUsage(database, installationIds);
     },
 
     async listRepositories(installationIds) {

@@ -6,6 +6,7 @@ const PATHS = {
   overview: "M2.5 2.5H7V7H2.5z M9 2.5h4.5V7H9z M2.5 9H7v4.5H2.5z M9 9h4.5v4.5H9z",
   repository: "M4 2.5h8.5v11H4a1.5 1.5 0 0 1 0-3h8.5 M4 2.5A1.5 1.5 0 0 0 2.5 4v8",
   history: "M8 2.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 0 0 0-11z M8 5v3l2 1.5",
+  usage: "M2.5 13.5h11 M4.5 13.5V9 M8 13.5v-11 M11.5 13.5V6",
   settings: "M2.5 5h7 M12 5h1.5 M2.5 11H4 M6.5 11h7 M10.75 3.5v3 M5.25 9.5v3",
   service: "M1.5 8.5h3l1.75-5 3.5 9 1.75-4h3",
   privacy: "M8 2l5 2v4c0 3-2 5-5 6c-3-1-5-3-5-6V4z",
