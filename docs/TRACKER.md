@@ -129,7 +129,7 @@ Not tried: any other provider in runner mode; OpenAI itself; an AI review of a r
 | Phase | Delivers                                                        | Status |
 | ----- | --------------------------------------------------------------- | ------ |
 | 0     | The design, the decisions, the threats                          | ✅     |
-| 1     | The Action without AI: mode, gates, rules, summary, job summary | 🟡     |
+| 1     | The Action without AI: mode, gates, rules, summary, job summary | ✅     |
 | 2     | The three tools, read evidence, the tool loop, one reviewer     | 🚧     |
 | 3a    | Two specialists and a lead for larger changes                   | 🚧     |
 | 3b    | Re-reviews: earlier AI findings fixed, open or withdrawn        | 🚧     |
@@ -177,7 +177,7 @@ Guide: [RUNNER.md](RUNNER.md). Decisions D-109 and D-110 were made while buildin
 | The job summary                                                             | FR-119           | ✅     |
 | Refuses `pull_request_target`; least permissions; own image pinned          | NFR-110, NFR-115 | ✅     |
 | Works with no PR Buddy service                                              | NFR-114          | ✅     |
-| The acceptance gate on a real repository                                    |                  | 🟡     |
+| The acceptance gate on a real repository                                    |                  | ✅     |
 
 Tried on a private test repository on 2026-10-11, with the Action pinned to commit `446066f`
 and a workflow copied from `examples/runner-workflow.yml`. No checkout step.
@@ -200,7 +200,7 @@ failed. The Action's Dockerfile is at the repository root for that reason.
 
 | Not verified                                       | Why                                                                                                                                                                                                                                                         |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A pull request from a fork                         | Needs a second account's fork. The behaviour is covered by tests only                                                                                                                                                                                       |
+| A pull request from a fork                         | Tried on 2027-01-02 on this repository, from an organisation's fork: without a finding, and with one (no comment, the job summary has it). See "Live runs with a real model"                                                                                |
 | The job summary as GitHub shows it                 | GitHub's API does not return it. Its text is covered by tests; the page was not looked at                                                                                                                                                                   |
 | A service that has not been upgraded               | Seen, and it is a hazard: the public deployment, still on the previous version, does not know `review.mode`, called the file invalid and reviewed the runner-mode pull requests as well. A service must be upgraded before a repository selects runner mode |
 | The pull_request_target refusal in a real workflow | Checked in the built image and in CI, not in a workflow of that kind                                                                                                                                                                                        |
