@@ -1738,6 +1738,117 @@ evaluation set completed with Claude and with `gpt-5`: 329 requests, none empty.
 56 replies held reasoning and 64 requests sent it back. The second failure of the first run did
 not happen again and is not explained.
 
+### D-157 — Phase 4 starts on the maintainer's instruction, with earlier gates partly open
+
+**Status: decided on 2027-01-02, on the maintainer's instruction to build phase 4.**
+**Decision.** Reporting to a service and the usage views are built now. Phase 1's gate is met.
+The gates of phases 2, 3a, 3b and 5 are met in part: both shapes of the AI review, re-reviews and
+line comments were seen on real pull requests with one model, and the evaluation set was run
+with two. What is open is listed in TRACKER.md.
+**Why.** D-106 made the dashboard wait until the Action alone had shown useful results. It has
+run on real pull requests and on a labelled set, and its usage is the thing the maintainer asked
+to see next.
+**Cost.** No PR Buddy service is running at present, so a report from a real run to a real
+service cannot be seen until one is. The phase's own gate, forged, replayed and cross-tenant
+reports, is met by tests against keys made in the test, not by GitHub's.
+
+### D-158 — The identity token is verified by PR Buddy's own code, for one algorithm
+
+**Status: decided on 2027-01-02.**
+**Decision.** The service verifies GitHub's identity token with Node's `crypto`: `RS256` only,
+against RSA keys read from GitHub's key set at a fixed address. The claims are then checked by a
+Zod schema and by the rules of DESIGN-RUNNER.md, section 16.2. No library is added.
+**Why.** What is needed is small and fixed: one issuer, one algorithm, one key type. The usual
+ways such a check goes wrong are choices it does not have: the token cannot pick the algorithm,
+a key cannot come from the token, and the key set's address is not configurable. The project
+already signs and verifies by hand where the need is this narrow (webhook signatures, SigV4),
+and each dependency of the API is one more thing to trust at every release.
+**Cost.** The code must be tested against the known attacks itself: an unsigned token, one signed
+with a shared secret, a key name that is not GitHub's, a changed claim, a wrong issuer, audience
+or time. A second algorithm or issuer, such as GitHub Enterprise Server's, would need new code.
+**Rejected.** A general library for tokens: it would do more than is needed, and its defaults
+would have to be narrowed to the same single case.
+
+### D-159 — A report cannot say which repository, pull request or run it is about
+
+**Status: decided on 2027-01-02. It carries out D-103.**
+**Decision.** The repository, the pull request's number, the run and its attempt are taken from
+the token's claims. The report's schema has no field for any of them. The head and base commit
+and everything else come from the report.
+**Why.** What separates tenants must come from what GitHub signed. A field that is not there
+cannot be trusted by mistake.
+**Cost.** The token of a `pull_request` event names the merge commit, not the head, so the
+reviewed commit is the run's own statement. A workflow can misstate its own repository's results.
+It could do that in its comment too; the dashboard shows such a review as reported by a runner.
+
+### D-160 — Reporting is off until the operator, an owner and the workflow each turn it on
+
+**Status: decided on 2027-01-02.**
+**Decision.** The endpoint exists only with `RUNNER_REPORTS=on` and a configured dashboard. An
+installation's reports are refused until one of its owners turns reporting on in the dashboard;
+that setting is stored per installation, changed only by an owner, under the same checks as an
+AI key (D-072, D-075), and audited. The Action reports only when its workflow gives an address.
+A repository is known from the `repositories` table, and its stored owner and name must be the
+token's.
+**Why.** Each party decides for what is theirs: the operator what the service accepts and
+stores, the account's owners what enters their history, the repository where its results go.
+Without the owners' switch, anyone who can edit a workflow could fill an account's history.
+**Cost.** The dashboard can now change two things, not one (D-056). A repository the service
+has never received an event for cannot report; installing the app and opening one pull request
+is enough. A repository that was renamed reports again after its next event.
+**Rejected.** Asking GitHub on every report which installation a repository belongs to: it
+would make an unauthenticated request cause a request to GitHub before anything is known about
+the sender's right to report.
+
+### D-161 — One report for each attempt of a run
+
+**Status: decided on 2027-01-02.**
+**Decision.** A stored report is unique by repository, run and attempt, in the database. A
+second one is answered `409` and changes nothing. A token is also refused 15 minutes after it
+was issued, whatever its own expiry says.
+**Why.** A copied token and report must not be usable again, and a token that is still valid
+must not be usable for a second, different report. The run is the natural unit: GitHub numbers
+it, and the number is signed.
+**Cost.** A report that was stored cannot be corrected. A run that is re-run reports again, as a
+new attempt; the history then holds both, as it holds every hosted attempt.
+
+### D-162 — A reported review is stored as a hosted one is, and marked as a runner's
+
+**Status: decided on 2027-01-02. It keeps D-031, D-035 and D-046.**
+**Decision.** A report becomes a row of `reviews` with `source = 'runner'`, its findings and
+rule executions, and a row of `ai_reviews` when a model was asked. Only the rules' findings are
+stored. AI suggestions are counted, never stored. Only a run that reviewed and wrote or needed
+no comment reports; one that was gated, superseded or could not write does not.
+**Why.** One shape for both sources means one set of queries limited by installation, one
+retention and one deletion on uninstall. Suggestion text is not stored in hosted mode, and a
+report is not a way around that.
+**Cost.** The hosted service also records that it skipped a runner repository's pull request,
+so such a push has two rows: the skip and the report. Lists show both.
+
+### D-163 — Reporting never changes a run, and the token goes to one address only
+
+**Status: decided on 2027-01-02.**
+**Decision.** The Action reports after the comments are written. One attempt, 10 seconds, no
+retry. Any failure is a sentence in the job summary and nothing else. The address must be
+`https` with no path, query or credentials. A redirect is refused. Only the status of the answer
+is read. The token is registered as a value to mask and is never printed.
+**Why.** The review is the product; the report is bookkeeping (D-040, D-034). A token followed
+through a redirect would be handed to whoever the redirect names. An error body may say
+anything (D-062).
+**Cost.** A report lost to a short outage stays lost. The history of a service may have gaps
+that the pull requests do not.
+
+### D-164 — Usage is shown in requests and tokens, never in money
+
+**Status: decided on 2027-01-02. It is the next step named in D-124.**
+**Decision.** `ai_reviews` stores the number of requests and of requests without a token
+count. `GET /api/usage` adds them and the tokens up over 30 days, by day, repository and
+model, split by source, for the session's installations only. The dashboard shows those numbers.
+**Why.** The service knows what providers reported. It does not know a provider's prices, which
+differ by contract and change; an amount would be a guess shown as a fact (D-058). In runner
+mode the workflow gives prices and its own comment shows an estimate (D-125).
+**Cost.** A reader who wants an amount multiplies by their own prices.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |
