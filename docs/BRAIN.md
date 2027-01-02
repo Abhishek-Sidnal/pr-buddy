@@ -1651,6 +1651,30 @@ colour. The shadow separates the one thing that floats. The gradient and the ico
 so the style-sheet test and the contrast checks still hold.
 **Rejected.** A picture of a review on the front page: it would be sample data (D-058).
 
+### D-154 — Room for a reasoning model's thinking on OpenAI and Azure
+
+**Status: decided on 2027-01-02, by the maintainer, after a live review failed.**
+**Decision.** For the `openai` and `azure` providers, the output limit sent with a request is the
+caller's limit for the answer plus 6,000 tokens (`REASONING_ALLOWANCE_TOKENS`): 8,000 for the
+hosted review and 10,000 for one step of the runner's tool loop. Anthropic, Bedrock and
+`openai-compatible` are unchanged. The limits on the reply itself (characters accepted,
+suggestions kept) and the runner's budget of tokens, which counts what the provider reports, are
+unchanged.
+**Why.** On the Chat Completions API, `max_completion_tokens` covers a reasoning model's thinking
+as well as its answer. A review by `gpt-5` on Azure of a 27-line file thought for about 1,500
+tokens, reached the limit of 2,000 and returned an answer cut in the middle, so the review failed
+with `invalid-response` and the pull request got no suggestions. The same model asked directly
+with more room answered in under 2,000 tokens in all. Nothing in a request says whether a model
+reasons, so the room is given to every model of these two providers; a model that does not think
+does not use it.
+**Cost.** The most output one hosted review can be charged for on these providers rises from 2,000
+to 8,000 tokens. The operator still chooses the model, and with it the price.
+**Rejected.** Sending `reasoning_effort`: a model that does not reason refuses the request. A
+setting for the operator: one more thing to get wrong, for a number that has one sensible value.
+Reading the model's name to guess whether it reasons: on Azure the name is a deployment's, chosen
+by the customer. A new failure reason for a reply that was cut: the stored reasons are a fixed set
+in the schema, and a cut reply is an unusable reply.
+
 ## 3. Glossary
 
 | Term       | Meaning                                                                                 |

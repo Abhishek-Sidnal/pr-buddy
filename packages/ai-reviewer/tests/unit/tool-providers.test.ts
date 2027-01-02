@@ -168,7 +168,8 @@ describe("the Chat Completions providers, with tools", () => {
 
     expect(bodies[0]).toEqual({
       model: "gpt-test",
-      max_completion_tokens: 4_000,
+      // 4,000 for the step's answer and 6,000 for a reasoning model's thinking (D-154).
+      max_completion_tokens: 10_000,
       tool_choice: "auto",
       tools: [
         {

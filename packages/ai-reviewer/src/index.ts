@@ -99,6 +99,7 @@ export {
   MAX_OUTPUT_TOKENS,
   MAX_PROMPT_CODE_LENGTH,
   MAX_PROMPT_FILES,
+  REASONING_ALLOWANCE_TOKENS,
 } from "./limits.js";
 export {
   createProvider,

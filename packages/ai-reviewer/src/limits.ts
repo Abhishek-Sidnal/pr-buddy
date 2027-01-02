@@ -13,6 +13,12 @@ export const MAX_PROMPT_DESCRIPTION_LENGTH = 4_000;
 
 /** Output tokens a provider is asked to stay within. */
 export const MAX_OUTPUT_TOKENS = 2_000;
+/**
+ * Added to every output limit sent to OpenAI and Azure. There the one limit covers a reasoning
+ * model's thinking as well as its answer, and the thinking alone can use up the answer's room
+ * (D-154). A model that does not think never uses it.
+ */
+export const REASONING_ALLOWANCE_TOKENS = 6_000;
 /** Characters accepted in a reply; a longer one is rejected unread. */
 export const MAX_RESPONSE_LENGTH = 50_000;
 /** Suggestions looked at in one reply. */

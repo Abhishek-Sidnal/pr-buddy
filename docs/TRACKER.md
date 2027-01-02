@@ -20,6 +20,7 @@ The one current figure. Counts in the sections below are what was true when each
 accepted and are kept as history.
 
 | Date | Command | Result |
+| 2027-01-02 | `docker compose run --rm dev npm run check` | Passed: 3,022 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 330) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 3,022 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 330) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,975 tests (engine 718, AI reviewer 331, GitHub client 383, runner 464, evaluation 55, API 741, web 283) |
 | 2026-12-25 | `docker compose run --rm dev npm run check` | Passed: 2,909 tests (engine 718, AI reviewer 331, GitHub client 382, runner 399, evaluation 55, API 741, web 283) |
@@ -958,3 +959,4 @@ the dashboard. Items that once carried "M3" here were optional extras; they are 
 | 2026-10-10 | Milestone 5 started: an installation can store its own AI key, encrypted, managed by its owners                   |
 | 2026-12-25 | Rule `hardcoded-secrets`: credentials on added lines, by known formats and by assignment                          |
 | 2026-12-25 | Dashboard redesigned as Console: enforced tokens, new shell and front page, command palette, small screens        |
+| 2027-01-02 | OpenAI and Azure get room for a reasoning model's thinking (D-154); `gpt-5` on Azure retested live                |

@@ -106,6 +106,11 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ### Fixed
 
+- **AI review with a reasoning model on OpenAI or Azure** (`gpt-5`, for one). The model's thinking
+  counted against the limit of 2,000 output tokens, so its answer arrived cut and the review said
+  the AI review could not be completed. These two providers are now given 6,000 more tokens for
+  thinking. The most output one review can be charged for on them rises from 2,000 to 8,000
+  tokens; other providers are unchanged.
 - A reply from an AI provider is no longer lost when only its token counts are malformed.
 - Runner mode: after a rebase, the size of a push was measured against the wrong commit and could be
   taken for small. It now counts as unknown, and is reviewed in full.

@@ -614,6 +614,7 @@ in the phase that builds it.
 | Tokens of one review, as reported        | 400,000       | The model is asked for its answer              |
 | All passes of the larger review          | section 13.2  | As above, for each pass's share                |
 | Output tokens per request                | 4,000         | The provider cuts the reply                    |
+| More per request on OpenAI and Azure     | 6,000         | Room for a model's thinking (D-154)            |
 | Wall-clock time of one review            | 4 minutes     | No AI answer; the rules stand                  |
 | Earlier suggestions carried              | 20            | The least severe are counted, not carried      |
 | Hidden line that remembers them          | 16,000 chars  | The same; a longer one is not read             |
