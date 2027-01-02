@@ -690,13 +690,13 @@ Runner mode uses the adapters PR Buddy already has (D-060). Each gains the abili
 tools and to receive a tool request, behind the same interface; nothing vendor-specific leaks
 past the adapter.
 
-| Provider                | Tool calling in its adapter  | Tried live in runner mode |
-| ----------------------- | ---------------------------- | ------------------------- |
-| AWS Bedrock (Converse)  | Built from its documentation | No                        |
-| Anthropic (Messages)    | Built from its documentation | No                        |
-| OpenAI                  | Built from its documentation | No                        |
-| Azure AI Foundry        | Built, as for OpenAI         | No                        |
-| Other compatible server | Varies by server and model   | No                        |
+| Provider                | Tool calling in its adapter  | Tried live in runner mode                                                                                       |
+| ----------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| AWS Bedrock (Converse)  | Built from its documentation | No                                                                                                              |
+| Anthropic (Messages)    | Built from its documentation | Yes, on 2027-01-02, against a Claude deployment on Azure AI Foundry: through a workflow, and the evaluation set |
+| OpenAI                  | Built from its documentation | No                                                                                                              |
+| Azure AI Foundry        | Built, as for OpenAI         | The evaluation set on 2027-01-02, from a script; not through a workflow                                         |
+| Other compatible server | Varies by server and model   | No                                                                                                              |
 
 A provider or model that does not answer with usable tool requests is reported as unsupported
 for runner mode: the rules still run and the comment says that AI review was not possible. The

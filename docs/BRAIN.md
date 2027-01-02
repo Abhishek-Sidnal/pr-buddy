@@ -1733,6 +1733,10 @@ on output still ends as `invalid-response` without saying why.
 **Rejected.** Reading an empty reply as "no suggestions": a failure would look like a clean
 review. Going straight to the closing request: it ends the model's reading early for a fault
 that is not its own.
+**Seen on 2027-01-02.** The case that had failed completed four times out of four, and the whole
+evaluation set completed with Claude and with `gpt-5`: 329 requests, none empty. In Claude's run
+56 replies held reasoning and 64 requests sent it back. The second failure of the first run did
+not happen again and is not explained.
 
 ## 3. Glossary
 

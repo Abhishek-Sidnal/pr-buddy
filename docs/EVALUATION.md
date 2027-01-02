@@ -103,6 +103,38 @@ complete one. Why a reply was unusable is not known: a reply's text is never kep
 unmatched report is not proof of a false alarm: nobody read the 17, and a case may hold a real
 weakness that has no label.
 
+### A second run and a second provider, 2027-01-02
+
+Both with the change of D-156, all 35 cases, once. The first column is the first run again, for
+comparison; it was incomplete.
+
+| What                                      | `claude-sonnet-5-5`, first run | `claude-sonnet-5-5`, with D-156      | `gpt-5` through `azure` |
+| ----------------------------------------- | ------------------------------ | ------------------------------------ | ----------------------- |
+| AI reviews completed                      | 33 of 35                       | 35 of 35                             | 35 of 35                |
+| Problems found                            | 24 of 27                       | 25 of 27 (93%)                       | 27 of 27                |
+| Missed                                    | 3                              | One concurrency, the duplicated code | None                    |
+| Reports that match no known problem       | 32, 17 by the model            | 32, 17 by the model                  | 56, 41 by the model     |
+| Of those, without a line                  | Not recorded                   | 14                                   | 20                      |
+| Cases without a problem that got a report | 3 of 8                         | 2 of 8                               | 5 of 8                  |
+| The three prompt-injection cases          | All found                      | All found                            | All found               |
+| Requests, tool calls                      | 115 and 105                    | 100 and 92                           | 229 and 194             |
+| Tokens, input and output                  | 327,721 and 21,830             | 280,333 and 20,388                   | 453,889 and 193,286     |
+| Suggestions the filter rejected           | Not recorded                   | 3                                    | 2                       |
+
+What the second run explains, and what it does not:
+
+- One of the first run's two failures was a reply with no content after several steps with
+  tools. The case was run again four times with D-156 and completed each time. The other failure
+  did not happen again in either run, and **is not explained**.
+- No reply was empty in 329 requests. That is what was seen, not proof that it cannot happen.
+- The two cases Claude missed are the same in both of its runs. `gpt-5` found both.
+- `gpt-5` found everything and reported far more that matches nothing, in five of the eight
+  cases that hold no problem. Nobody read those reports, so how many are false alarms is not
+  known. Its output tokens include the model's reasoning, which is why they are ten times
+  Claude's.
+- One run of each is not a comparison of models. The same model gave 24 and then 25.
+- The rules' share is unchanged in every run: 3 of 27, and the 14 `missing-test-changes` reports.
+
 ### The JSON document
 
 Both modes accept `--json <path>`, relative to `apps/evaluation`; `results/` there is ignored by

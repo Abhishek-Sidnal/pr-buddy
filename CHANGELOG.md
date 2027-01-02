@@ -11,8 +11,8 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 - Pull requests to PR Buddy's own repository are reviewed by its released Action, in runner mode.
   A contributor sees one summary comment; a pull request from a fork is reviewed by the rules
   alone.
-- The evaluation set has been run once with a real model. The run was incomplete; its figures and
-  limits are in `docs/EVALUATION.md`.
+- The evaluation set has been run with two real models, Claude and `gpt-5` on Azure. Every
+  review completed in the later runs; the figures and their limits are in `docs/EVALUATION.md`.
 
 ### Fixed
 
