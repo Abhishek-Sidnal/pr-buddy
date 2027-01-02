@@ -48,7 +48,7 @@ function reviewColumns(showRepository: boolean): readonly Column<ReviewSummary>[
     },
     ...(showRepository ? [REPOSITORY_COLUMN] : []),
     {
-      header: "Pull request",
+      header: "PR",
       cell: (review) => (
         <ExternalLink href={pullRequestUrl(review.repository, review.pullRequestNumber)}>
           <code>#{review.pullRequestNumber}</code>
