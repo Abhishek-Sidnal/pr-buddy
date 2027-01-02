@@ -147,6 +147,8 @@ async function seedReview(
         rejectedFindingCount: 0,
         sentFileCount: 1,
         omittedFileCount: 0,
+        requestCount: 1,
+        unreportedRequestCount: 0,
         durationMs: 10,
       },
     },

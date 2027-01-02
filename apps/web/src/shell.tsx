@@ -27,6 +27,7 @@ import { RepositoriesPage } from "./pages/repositories.js";
 import { RepositoryPage } from "./pages/repository.js";
 import { ReviewPage } from "./pages/review.js";
 import { SettingsPage } from "./pages/settings.js";
+import { UsagePage } from "./pages/usage.js";
 import {
   saveThemePreference,
   THEME_PREFERENCES,
@@ -218,6 +219,7 @@ export function Shell(props: {
           <Route path="/repositories/:repositoryId" element={<RepositoryPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/reviews/:reviewId" element={<ReviewPage />} />
+          <Route path="/usage" element={<UsagePage />} />
           <Route path="/settings" element={<SettingsPage me={me} onSignOut={props.onSignOut} />} />
           {me.isOperator ? <Route path={OPERATOR_PATH} element={<OperatorPage />} /> : null}
           <Route

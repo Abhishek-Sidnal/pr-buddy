@@ -125,6 +125,7 @@ describe("the application shell", () => {
       "Overview /",
       "Repositories /repositories",
       "Review history /history",
+      "Usage /usage",
       "Settings /settings",
       "Privacy and data /privacy",
     ]);
@@ -1033,7 +1034,7 @@ describe("one review", () => {
       within(section).getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
     expect(fact("Model")).toBe("example/model-1");
     expect(fact("Files sent")).toBe("4, 1 left out");
-    expect(fact("Tokens")).toBe("1200 in, 80 out");
+    expect(fact("Tokens")).toBe("1,200 in, 80 out");
     expect(fact("Time")).toBe("2.4 s");
     // The summary counts them separately from the rules' findings.
     expect(valueOf("AI suggestions")).toBe("2");

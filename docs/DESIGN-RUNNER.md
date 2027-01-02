@@ -878,13 +878,13 @@ with the runner as a value to mask.
 
 ### 16.9 Usage views (D-164)
 
-They follow the endpoint, in a change of their own.
-
 - `ai_reviews` gains the number of requests and of requests without a token count, for both
   modes (the next step of D-124).
-- `GET /api/usage` answers, for the installations of the session and the last 30 days: reviews,
-  AI reviews, requests, input and output tokens, as totals, by day, by repository and by model,
-  each split by source.
+- `GET /api/usage` answers, for the installations of the session and the last 30 days: AI reviews,
+  requests, requests without a token count, input and output tokens, and how many reviews have no
+  recorded number of requests; as totals, by day, by repository and by model, each split by source.
+  Only reviews in which a model was asked are counted (D-183). Reviews without one are on the
+  overview and in the history, not here.
 - A page "Usage" shows them. It shows tokens, not money: the service holds no price list, and a
   number it cannot back is not shown (D-058).
 - A review that a runner reported is marked as such in every list and on its own page.

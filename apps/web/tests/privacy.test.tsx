@@ -241,6 +241,26 @@ describe("the privacy page, for a visitor who is not signed in", () => {
     );
   });
 
+  it("says that usage is added up, and that changes by an owner are recorded and kept", async () => {
+    signedOut();
+
+    renderApp("/privacy");
+
+    const stored = await region("What is stored");
+    expect(stored.getByText(/^Stored:/).textContent).toContain("how many requests and tokens");
+    expect(
+      stored.getByText(/^The dashboard adds up the requests and tokens/).textContent,
+    ).toContain("the service records their GitHub ID");
+    expect(
+      (await region("How long it is kept")).getByText(
+        /who changed a key or a setting is kept when the app is uninstalled/,
+      ),
+    ).toBeDefined();
+    expect(
+      (await region("What you can do")).getByText(/an owner can turn them on and off/),
+    ).toBeDefined();
+  });
+
   it.each<[string, Answer]>([
     ["does not answer", 500],
     ["answers something else", { hello: "world" }],

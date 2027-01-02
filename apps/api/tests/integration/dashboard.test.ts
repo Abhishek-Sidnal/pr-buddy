@@ -918,6 +918,8 @@ describe("the read API", () => {
           rejectedFindingCount: 0,
           sentFileCount: 1,
           omittedFileCount: 0,
+          requestCount: 1,
+          unreportedRequestCount: 1,
           durationMs: 40,
         },
       },

@@ -16,6 +16,7 @@ import {
   type StoredFinding,
   type StoredRuleExecution,
 } from "./history-store.js";
+import { readUsage } from "./postgres-usage.js";
 
 /**
  * The start of every review query. The join to `repositories` and the installation filter are
@@ -172,6 +173,10 @@ export function createPostgresHistoryStore(database: Queryable): HistoryStore {
         findingCount: toCount(row?.finding_count ?? null),
         recentReviews: recent.rows.map(toSummary),
       };
+    },
+
+    getUsage(installationIds) {
+      return readUsage(database, installationIds);
     },
 
     async listRepositories(installationIds) {

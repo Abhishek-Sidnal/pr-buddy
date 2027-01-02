@@ -1099,6 +1099,11 @@ td time {
   color: var(--color-text-secondary);
 }
 
+/* Under the time of a review, which names the row. */
+.cell-value .source-label {
+  display: block;
+}
+
 /* ---- Notices, empty and loading states ---------------------------------------------------- */
 
 .notice {
@@ -1259,6 +1264,16 @@ td time {
   .metrics {
     grid-template-columns: repeat(auto-fit, minmax(var(--label-width), 1fr));
   }
+}
+
+/* A number has no place to break, so each figure takes the room it needs and fills its line. */
+.metrics-long {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.metrics-long .metric {
+  flex: 1 1 var(--label-width);
 }
 
 /* A figure that leads to its list is a target as large as its cell, and says so with an arrow. */
@@ -1717,7 +1732,7 @@ td time {
   accent-color: var(--color-accent);
 }
 
-.installation-key {
+.installation {
   display: grid;
   gap: var(--space-4);
   width: 100%;

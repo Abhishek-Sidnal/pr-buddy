@@ -54,8 +54,9 @@ schema_migrations
 `reviews.source` is `hosted` for a review this service made and `runner` for one that a repository's
 own CI reported ([DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16). Both have the same rows in the
 same tables (D-162), so one filter by installation, one retention and one deletion cover both.
-`ai_reviews.request_count` and `unreported_request_count` are filled for reported reviews only so
-far; they are empty for hosted ones.
+`ai_reviews.request_count` and `unreported_request_count` are filled for both: from the AI review's own
+count of its requests for a hosted review, from the report for a runner's. Rows stored before they were
+filled hold NULL, which means "not recorded" and is never read as zero (D-183).
 
 `reviews.suppressed_finding_count` records how many findings a repository's reporting thresholds
 hid from that review.

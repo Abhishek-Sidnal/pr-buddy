@@ -15,6 +15,7 @@ const PAGES: readonly Destination[] = [
   { to: "/", label: "Overview", icon: "overview" },
   { to: "/repositories", label: "Repositories", icon: "repository" },
   { to: "/history", label: "Review history", icon: "history" },
+  { to: "/usage", label: "Usage", icon: "usage" },
   { to: "/settings", label: "Settings", icon: "settings" },
 ];
 
