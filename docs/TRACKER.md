@@ -348,12 +348,31 @@ DESIGN-RUNNER.md, section 16; threats R44 to R50. Four changes, each reviewable 
 | Change | Delivers                                                                                        | Status |
 | ------ | ----------------------------------------------------------------------------------------------- | ------ |
 | 4a     | The design, the decisions, the threats                                                          | ✅     |
-| 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch | ⬜     |
+| 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch | ✅     |
 | 4c     | The Action: the input, the identity token, the report, the job summary                          | ⬜     |
 | 4d     | Usage: requests in storage, `GET /api/usage`, the Usage page, runner reviews marked as such     | ⬜     |
 
 Gate: the endpoint tested for forged, replayed and cross-tenant reports. Not possible at present:
 a report from a real run to a real service, because no service is running.
+
+**4b, tested** with keys made in the tests and a real PostgreSQL:
+
+- Forged: unsigned tokens, a shared-secret signature made with the public key, a foreign key, GitHub's
+  key name over a foreign signature, a key brought in the header, changed claims, PS256 and RS384,
+  another issuer, audience, event or ref, every required claim missing, and times out of bounds.
+- Replayed: the same token with the same and with another body, a new token for the same attempt, and
+  ten requests at the same moment. One review is stored.
+- Across accounts: no field of the body can name another repository; an unknown repository, a switched
+  off installation and a name that differs are the same `404`; a session of another account can neither
+  read the report nor read or change the switch.
+- The key set's limits, the body's limits, the rate limit, the audit rows, deletion on uninstall and
+  after retention, and canaries for the log.
+
+**4b, seen once by hand:** the built service started with `RUNNER_REPORTS=on`, read GitHub's real key
+set (four RSA keys, all usable) and refused a token with an invented key name.
+
+**4b, not tested:** no token issued by GitHub has been verified. **Left for 4d:** the owner's switch has routes but no control on a page, and the pages do not mark
+a runner's review.
 
 ### Phase 5 — AI line comments
 

@@ -1,3 +1,5 @@
+import type { ReviewSource } from "../reviews/review-store.js";
+
 /**
  * What the dashboard can read. These are the shapes sent to the browser, so they hold nothing the
  * database does not: no titles, descriptions, patches or AI suggestion text.
@@ -18,6 +20,8 @@ export interface ReviewSummary {
   readonly pullRequestNumber: number;
   /** `null` when the review failed before the pull request could be fetched. */
   readonly headSha: string | null;
+  /** `runner` for a review that a repository's own CI reported; this service did not check it. */
+  readonly source: ReviewSource;
   readonly status: ReviewStatus;
   readonly skipReason: string | null;
   readonly findingCount: number;

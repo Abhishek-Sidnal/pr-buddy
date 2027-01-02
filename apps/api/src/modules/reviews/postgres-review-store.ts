@@ -1,5 +1,5 @@
 import type { Database, Queryable } from "../../database/database.js";
-import type { RecordedOutcome, ReviewRecord, ReviewStore } from "./review-store.js";
+import type { RecordedOutcome, ReviewRecord, ReviewSource, ReviewStore } from "./review-store.js";
 
 /** The columns of `reviews` that depend on how the review ended. */
 interface OutcomeColumns {
@@ -60,15 +60,20 @@ async function upsertRepository(transaction: Queryable, record: ReviewRecord): P
   );
 }
 
-async function insertReview(transaction: Queryable, record: ReviewRecord): Promise<string> {
+/** Inserts the row of a review whose repository exists, and returns its ID. */
+export async function insertReview(
+  transaction: Queryable,
+  record: ReviewRecord,
+  source: ReviewSource,
+): Promise<string> {
   const columns = toOutcomeColumns(record.outcome);
   const inserted = await transaction.query<{ id: string }>(
     `INSERT INTO reviews (
        repository_id, pull_request_number, head_sha, base_sha, status, skip_reason,
        comment_action, finding_count, skipped_file_count, omitted_patch_count,
-       error_name, error_status, started_at, completed_at, suppressed_finding_count
+       error_name, error_status, started_at, completed_at, suppressed_finding_count, source
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
      RETURNING id`,
     [
       record.repository.id,
@@ -86,6 +91,7 @@ async function insertReview(transaction: Queryable, record: ReviewRecord): Promi
       record.startedAt,
       record.completedAt,
       columns.suppressedFindingCount,
+      source,
     ],
   );
   const id = inserted.rows[0]?.id;
@@ -95,7 +101,8 @@ async function insertReview(transaction: Queryable, record: ReviewRecord): Promi
   return id;
 }
 
-async function insertDetails(
+/** Inserts the rule executions, findings and AI record of a completed review. */
+export async function insertDetails(
   transaction: Queryable,
   reviewId: string,
   outcome: RecordedOutcome,
@@ -139,9 +146,9 @@ async function insertDetails(
       `INSERT INTO ai_reviews (
          review_id, provider, model, status, failure_reason, error_name, finding_count,
          suppressed_finding_count, rejected_finding_count, sent_file_count, omitted_file_count,
-         input_tokens, output_tokens, duration_ms
+         input_tokens, output_tokens, duration_ms, request_count, unreported_request_count
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
       [
         reviewId,
         aiReview.provider,
@@ -157,6 +164,8 @@ async function insertDetails(
         aiReview.inputTokens ?? null,
         aiReview.outputTokens ?? null,
         aiReview.durationMs,
+        aiReview.requestCount ?? null,
+        aiReview.unreportedRequestCount ?? null,
       ],
     );
   }
@@ -171,7 +180,7 @@ export function createPostgresReviewStore(database: Database): ReviewStore {
     async save(record) {
       await database.transaction(async (transaction) => {
         await upsertRepository(transaction, record);
-        const reviewId = await insertReview(transaction, record);
+        const reviewId = await insertReview(transaction, record, "hosted");
         await insertDetails(transaction, reviewId, record.outcome);
       });
     },

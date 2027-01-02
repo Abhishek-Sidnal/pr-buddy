@@ -228,6 +228,19 @@ describe("the privacy page, for a visitor who is not signed in", () => {
     ).toBeDefined();
   });
 
+  it("says what is stored of a run that reports, and what a report never contains", async () => {
+    signedOut();
+
+    renderApp("/privacy");
+
+    const stored = await region("What is stored");
+    const statement = stored.getByText(/^A repository can run PR Buddy in its own CI/);
+    expect(statement.textContent).toContain("request and token counts");
+    expect(statement.textContent).toContain(
+      "A report never contains the text of AI suggestions, files or diffs.",
+    );
+  });
+
   it.each<[string, Answer]>([
     ["does not answer", 500],
     ["answers something else", { hello: "world" }],

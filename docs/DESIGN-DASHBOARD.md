@@ -9,9 +9,11 @@ How a person signs in and reads the review history PR Buddy has stored. Decision
 - A read-only HTTP API over the stored history, limited to what the signed-in person may see.
 - A React application, `apps/web`, served by the API from the same origin.
 
-The dashboard reads history and changes one thing: an installation's owner can store that
-installation's own AI key ([DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)). A repository is still
-configured through `.github/pr-buddy.json`.
+The dashboard reads history and its API changes two things, both for an installation's owner only:
+that installation's own AI key ([DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md)), and whether runs in runner
+mode may report their reviews for it ([DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16.5; D-160).
+The second has routes but no control on a page yet. A repository is still configured through
+`.github/pr-buddy.json`.
 
 ## 2. The dashboard is optional
 
@@ -90,6 +92,16 @@ same as something that does not exist.
 | `GET /api/reviews`                                                         | Reviews of every visible repository; `?status=` filters by outcome       |
 | `GET /api/reviews/:id`                                                     | One review: findings, rule executions and the AI review record           |
 | `GET /api/installations`; `PUT`, `DELETE` and `POST …/test` on an `ai-key` | An installation's own AI key; see [DESIGN-AI-KEYS.md](DESIGN-AI-KEYS.md) |
+| `GET /api/runner-reports`                                                  | Each installation of the session: whether its runs may report            |
+| `PUT /api/installations/:id/runner-reports`                                | Turns that on or off: `{ "enabled": true }`. Owners only                 |
+
+The last two exist only with `RUNNER_REPORTS=on`. The `PUT` has the same locks as a write of an AI
+key: the dashboard's `Origin`, the `X-PR-Buddy-Request` header, a body of at most 16 KB, `403` for
+someone who is not an owner and `404` for an installation the session does not hold. Each change is
+written to the audit table.
+
+`POST /runner/reports` is not part of this API: it takes no session, and is described in
+[DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16.
 
 Paging uses a cursor made of the last row's time and ID, so a page never shifts when new reviews
 arrive. IDs in paths and cursors are validated before they reach a query.
@@ -97,10 +109,14 @@ arrive. IDs in paths and cursors are validated before they reach a query.
 The API returns what the database holds and nothing more: no titles, descriptions, patches or AI
 suggestion text exist there to return (D-031, D-046). Findings include file paths.
 
+Every review carries `source`: `hosted`, or `runner` for one that a repository's own CI reported. The
+pages do not show it yet.
+
 A review carries `newerReviewId` when a later completed review of the same pull request exists at
 another commit. The dashboard uses it to mark the review as out of date (D-059).
 
-`POST /auth/logout` is the only request that changes anything. The session cookie is
+Apart from the writes named above, `POST /auth/logout` is the only request that changes anything.
+The session cookie is
 `SameSite=Lax`, so another site cannot make a browser send it with a `POST`, and the route also
 rejects a request whose `Origin` header is not the dashboard's own.
 
@@ -145,6 +161,9 @@ dashboard and its API share one origin: no CORS, and the cookie never crosses si
 | `GITHUB_CLIENT_SECRET` | A client secret generated on the app's settings page            |
 | `PUBLIC_URL`           | Where the service is reached; the callback URL is built from it |
 | `GITHUB_APP_SLUG`      | Optional. The app's name in `github.com/apps/<slug>`; section 8 |
+| `RUNNER_REPORTS`       | Optional. `on` accepts reports of runs; `off` by default        |
+
+`RUNNER_REPORTS=on` without the dashboard stops start-up.
 
 The app's settings on GitHub must list `<PUBLIC_URL>/auth/callback` as a callback URL. Setup
 steps are in [GITHUB_APP.md](GITHUB_APP.md).

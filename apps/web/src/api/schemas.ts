@@ -20,6 +20,8 @@ export const reviewSummarySchema = z.object({
   repository: repositoryRefSchema,
   pullRequestNumber: z.number().int().positive(),
   headSha: z.string().nullable(),
+  /** `runner` for a review that a repository's own CI reported to this service. */
+  source: z.enum(["hosted", "runner"]),
   status: reviewStatusSchema,
   skipReason: z.string().nullable(),
   findingCount: count,

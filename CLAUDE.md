@@ -105,6 +105,7 @@ apps/runner ─┴──► packages/ai-reviewer ─────►┘
 - In **`api`**, `modules/auth` holds sign-in and sessions, `modules/history` the read API, and
   `modules/web` serves the built dashboard. All three exist only when the dashboard is configured.
   `modules/ai-keys` stores an installation's own AI key and exists only with a master key.
+  `modules/runner-reports` takes reviews that runs report and exists only with `RUNNER_REPORTS=on`.
 - **`apps/runner`** is PR Buddy as a GitHub Action (`action.yml`, the root `Dockerfile`): the
   same rules, in a repository's own CI, with the workflow's token. `main.ts` is its only file that
   reads the environment. `ai-step.ts` asks a model only past every gate (D-117); `src/tools` holds
@@ -157,8 +158,9 @@ relevant entry before changing one.
 - Every dashboard query is limited **in SQL** to the installations of the session, and a hidden
   row answers `404` like a missing one (D-054). New read methods take `installationIds` first.
 - No GitHub user token is stored, logged or sent to the browser; session tokens are stored only
-  as a SHA-256 (D-049, D-051). The dashboard reads history and can change one thing, an
-  installation's own AI key (D-056, D-075).
+  as a SHA-256 (D-049, D-051). The dashboard reads history and can change two things,
+  both for owners only and audited: an installation's own AI key, and whether its runs may report
+  (D-056, D-075, D-160).
 - An installation's AI key is encrypted before it reaches SQL, bound to its installation and
   provider, never returned by any route and never logged (D-073). Only an owner may change it,
   and writes need the dashboard's `Origin` and the `X-PR-Buddy-Request` header (D-072, D-075).
@@ -198,6 +200,12 @@ relevant entry before changing one.
   URL from a response, and never claim that the pull request introduced them. Alerts outside the diff
   are not mentioned, not even as a number. No analysis is never
   presented as no alerts, and nothing waits for a scanner (D-138).
+- A runner's report is accepted only with GitHub's identity token, checked before the body is read by
+  PR Buddy's own code: `RS256`, a key from GitHub's key set, never one from the token (D-158). The
+  repository, pull request and run come from the token alone; the report's schema has no field for
+  them and must not gain one (D-159). Every reason why a repository may not report is the same `404`.
+- A reported review is stored once for each run attempt, as a hosted one is, with `source = 'runner'`
+  (D-161, D-162). AI suggestions' text is never in a report, and the token is never logged.
 - The runner's tools (`apps/runner/src/tools`) only read, and only inside the checkout. Every
   path goes through `resolveInCheckout`: no `..`, no symbolic link wherever it points, nothing
   under `.git`, nothing `isNeverSentPath` names (D-113, D-115). A line is recorded as read only

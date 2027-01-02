@@ -6,6 +6,18 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
 
 ## [Unreleased]
 
+### Added
+
+- **A service can accept the reviews of runs in runner mode.** Off by default. With
+  `RUNNER_REPORTS=on` and the dashboard configured, `POST /runner/reports` takes a run's report,
+  proved by the identity token GitHub signs for the job, and stores it as a review marked as a
+  runner's. An installation's owner must allow it first, through
+  `PUT /api/installations/<id>/runner-reports`; the dashboard has no control for that yet. A report
+  holds the rules' findings, counts, timings and token counts, never the text of AI suggestions, files
+  or diffs. The Action does not send reports yet. No token issued by GitHub has been tried
+  (D-157 to D-162).
+- The read API's reviews carry `source`: `hosted` or `runner`.
+
 ### Changed
 
 - Pull requests to PR Buddy's own repository are reviewed by its released Action, in runner mode.

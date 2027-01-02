@@ -421,6 +421,10 @@ neither its line nor its claim, and does not know whether the pull request intro
 Design: [DESIGN-RUNNER.md](DESIGN-RUNNER.md), section 16. It details R9, R11 and R17. Each control
 is built with the part it belongs to; TRACKER.md says which parts exist.
 
+**Built and tested in the service:** R44, R45, R46, R47 and R50. Of R48, the service's half: the token
+is never logged, which canaries check; the runner's half comes with the Action's part. Of R49, the
+source is stored and returned by the API; the pages do not show it yet.
+
 | #   | Threat                                                                                               | Control                                                                                                                                                                         |
 | --- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | R44 | A token without a signature, with another algorithm, or signed by a key that is not GitHub's, passes | Only `RS256`; the key is an RSA key from GitHub's key set, named by the header and never taken from the token; the key set's address is fixed (D-158)                           |
