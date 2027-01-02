@@ -343,7 +343,7 @@ re-reviews seen on real pull requests, is open.**
 ### Phase 4 — reporting to a service, and usage views
 
 Started on 2027-01-02 on the maintainer's instruction (D-157). Decisions D-157 to D-164; design in
-DESIGN-RUNNER.md, section 16; threats R36 to R42. Four changes, each reviewable on its own.
+DESIGN-RUNNER.md, section 16; threats R44 to R50. Four changes, each reviewable on its own.
 
 | Change | Delivers                                                                                        | Status |
 | ------ | ----------------------------------------------------------------------------------------------- | ------ |
