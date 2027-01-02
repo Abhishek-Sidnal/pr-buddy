@@ -2,7 +2,9 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { createWorkflowRepositoryClient } from "@pr-buddy/github-client";
 import { readEnvironment } from "./environment.js";
 import { renderFailureSummary, renderJobSummary } from "./job-summary.js";
-import { ModeUnknownError, runReview, type RunOutcome } from "./run.js";
+import { reviewAndReport } from "./report/review-and-report.js";
+import { describeOutcome } from "./result-line.js";
+import { ModeUnknownError } from "./run.js";
 
 /**
  * Entry point of PR Buddy's GitHub Action. It is the only file here that reads the environment
@@ -11,24 +13,6 @@ import { ModeUnknownError, runReview, type RunOutcome } from "./run.js";
  */
 
 const FAILED = 1;
-
-function describeOutcome(outcome: RunOutcome): string {
-  switch (outcome.kind) {
-    case "not-runner":
-      return "Nothing done: the base commit does not select runner mode.";
-    case "gated":
-      return `Nothing done: ${outcome.gate}.`;
-    case "superseded":
-      return "Not published: a newer commit arrived.";
-    case "reviewed": {
-      const asked =
-        outcome.ai.kind === "asked"
-          ? `AI review ${outcome.ai.review.status}`
-          : `no AI review (${outcome.ai.reason})`;
-      return `Reviewed: ${String(outcome.result.findings.length)} finding(s); comment ${outcome.comment}; dependencies ${outcome.dependencies.kind}; code scanning ${outcome.codeScanning.kind}; ${asked}.`;
-    }
-  }
-}
 
 /** What went wrong, in fixed words. An error's own message could quote the pull request. */
 function describeFailure(error: unknown): string {
@@ -63,15 +47,34 @@ if (!read.ok) {
   process.exit(FAILED);
 }
 
-const { token, owner, repo, pullRequestNumber, ai, aiPrices, workspacePath } = read.environment;
+const {
+  token,
+  owner,
+  repo,
+  pullRequestNumber,
+  ai,
+  aiPrices,
+  workspacePath,
+  report: reportInputs,
+} = read.environment;
 try {
-  const outcome = await runReview({
-    client: createWorkflowRepositoryClient({ token, owner, repo }),
-    pullRequestNumber,
-    ai: { inputs: ai, prices: aiPrices, workspacePath },
+  const { outcome, report } = await reviewAndReport({
+    review: {
+      client: createWorkflowRepositoryClient({ token, owner, repo }),
+      pullRequestNumber,
+      ai: { inputs: ai, prices: aiPrices, workspacePath },
+    },
+    report: {
+      inputs: reportInputs,
+      fetch,
+      writeOutput: (text) => {
+        process.stdout.write(text);
+      },
+    },
+    now: Date.now,
   });
-  process.stdout.write(`${describeOutcome(outcome)}\n`);
-  writeSummary(renderJobSummary(outcome));
+  process.stdout.write(`${describeOutcome(outcome, report)}\n`);
+  writeSummary(renderJobSummary(outcome, report));
 } catch (error) {
   const reason = describeFailure(error);
   process.stderr.write(`${reason}\n`);

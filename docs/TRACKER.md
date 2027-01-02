@@ -349,8 +349,13 @@ DESIGN-RUNNER.md, section 16; threats R44 to R50. Four changes, each reviewable 
 | ------ | ----------------------------------------------------------------------------------------------- | ------ |
 | 4a     | The design, the decisions, the threats                                                          | ✅     |
 | 4b     | The service: the report's schema, token verification, the endpoint, storage, the owner's switch | ✅     |
-| 4c     | The Action: the input, the identity token, the report, the job summary                          | ⬜     |
+| 4c     | The Action: the input, the identity token, the report, the job summary                          | ✅     |
 | 4d     | Usage: requests in storage, `GET /api/usage`, the Usage page, runner reviews marked as such     | ⬜     |
+
+4c is tested against a fake `fetch`: every row of DESIGN-RUNNER.md section 16.8, the two requests, time
+limits, redirects, and canaries for the token, suggestions, patches, title and description. **Not
+tested:** no real identity token has been requested from GitHub, no real service has received a report,
+and `main.ts`, which passes the real `fetch` and clock, has not run in a workflow with `report-url`.
 
 Gate: the endpoint tested for forged, replayed and cross-tenant reports. Not possible at present:
 a report from a real run to a real service, because no service is running.

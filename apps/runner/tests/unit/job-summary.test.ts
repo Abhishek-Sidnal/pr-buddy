@@ -261,6 +261,8 @@ describe("the job summary's account of the AI review", () => {
       ai: {
         kind: "asked",
         model: "anthropic/model-1",
+        providerName: "anthropic",
+        modelName: "model-1",
         review: review(overrides),
         readFileCount: 3,
         readLineCount: 120,
@@ -333,6 +335,8 @@ describe("the job summary's account of the AI review", () => {
         ai: {
           kind: "asked",
           model: "m/1",
+          providerName: "m",
+          modelName: "1",
           review: failed,
           readFileCount: 1,
           readLineCount: 1,
@@ -355,6 +359,8 @@ describe("the job summary's account of the AI review", () => {
         ai: {
           kind: "asked",
           model: "m/1",
+          providerName: "m",
+          modelName: "1",
           review: uncounted,
           readFileCount: 2,
           readLineCount: 9,
@@ -376,6 +382,8 @@ describe("the job summary's account of the AI review", () => {
           ai: {
             kind: "asked",
             model: "m/1",
+            providerName: "m",
+            modelName: "1",
             review: review(overrides),
             readFileCount: 1,
             readLineCount: 1,

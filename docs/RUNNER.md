@@ -57,6 +57,7 @@ select runner mode.
 | `contents: read`        | To read `.github/pr-buddy.json` at the base commit, and GitHub's dependency review |
 | `pull-requests: write`  | To read the pull request and write comments                                        |
 | `security-events: read` | Only for code scanning alerts, if you switch them on (section 11)                  |
+| `id-token: write`       | Only to report to a PR Buddy service, if you name one (section 12)                 |
 
 No other permission is needed. Do not use `pull_request_target`: the Action refuses to run on
 it, because that event gives a repository's secrets to a run that handles code from a fork.
@@ -96,17 +97,17 @@ say that nothing is left.
 
 ## 7. Differences from the hosted service
 
-|                                 | Hosted                   | Runner                 |
-| ------------------------------- | ------------------------ | ---------------------- |
-| Rules                           | The same                 | The same               |
-| Summary comment                 | Yes, as the PR Buddy app | Yes, as GitHub Actions |
-| Line comments for rule findings | Yes                      | No                     |
-| Line comments for AI findings   | No                       | Optional (section 9)   |
-| AI review                       | Optional, the diff only  | Optional, with reading |
-| Advisories about dependencies   | No                       | Yes (section 10)       |
-| Code scanning alerts            | No                       | Optional (section 11)  |
-| History and dashboard           | Yes                      | No                     |
-| Runs where                      | The service              | The repository's CI    |
+|                                 | Hosted                   | Runner                                   |
+| ------------------------------- | ------------------------ | ---------------------------------------- |
+| Rules                           | The same                 | The same                                 |
+| Summary comment                 | Yes, as the PR Buddy app | Yes, as GitHub Actions                   |
+| Line comments for rule findings | Yes                      | No                                       |
+| Line comments for AI findings   | No                       | Optional (section 9)                     |
+| AI review                       | Optional, the diff only  | Optional, with reading                   |
+| Advisories about dependencies   | No                       | Yes (section 10)                         |
+| Code scanning alerts            | No                       | Optional (section 11)                    |
+| History and dashboard           | Yes                      | With a service, if reported (section 12) |
+| Runs where                      | The service              | The repository's CI                      |
 
 ## 8. Limits
 
@@ -378,3 +379,58 @@ does not say which ones it introduced.
   Security. If GitHub refuses, for example because the permission is missing, the comment carries
   one note and the review is otherwise unchanged.
 - **Upgrade first**, as in section 10: an older version calls a file with this setting invalid.
+
+## 12. Reporting to a PR Buddy service (optional)
+
+Built, and not yet tried: no real identity token has been requested from GitHub, and no real service
+has received a report. If someone runs a PR Buddy service for you, a run can tell it what it found, so
+that the review is kept in that service's history. Without this, no PR Buddy service hears of a run.
+
+**What it needs.** All of these:
+
+1. The service's operator has switched on reports from runners.
+2. The PR Buddy app is installed on the repository, and an owner of that installation has turned
+   reporting on for it in the service's dashboard.
+3. In PR Buddy's workflow, the permission and the address:
+
+   ```yaml
+   permissions:
+     contents: read
+     pull-requests: write
+     id-token: write
+   ```
+
+   ```yaml
+   with:
+     report-url: https://pr-buddy.example.com
+   ```
+
+   The address is `https` and a host, with no path, query or user name.
+
+There is no key to store. GitHub signs a short-lived token that says which repository, pull request and
+run this is, made out to that address, and PR Buddy sends it with the report. `id-token: write` lets
+the job ask for such tokens; it gives no access to the repository.
+
+| Sent                                                                                  | Never sent                                          |
+| ------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| The reviewed head and base commit, and when the run started and ended                 | File contents and diffs                             |
+| The rules' findings, with file and line, and how each rule ran                        | The pull request's title and description            |
+| How many files were skipped or had no readable diff, and what became of the comment   | The text or place of an AI suggestion               |
+| For an AI review: provider, model, result, number of suggestions, requests and tokens | The conversation with the model, its key, any price |
+
+**When.** Once, after the comments are written, with 10 seconds for the answer and no second try. A
+report that fails changes nothing about the review and never fails the job. A run that did not review
+is not reported. Neither is a pull request from a fork, because GitHub gives its run no such token.
+
+**What the job summary says:**
+
+| It says that…                                        | What to do                                                             |
+| ---------------------------------------------------- | ---------------------------------------------------------------------- |
+| The review was reported                              | Nothing                                                                |
+| `report-url` is not valid                            | Give only `https://` and the host                                      |
+| The job may not ask for an identity token            | Add `id-token: write` to the workflow's permissions                    |
+| GitHub gave no usable identity token                 | Nothing, if it happens once                                            |
+| Reporting is not turned on for this repository       | Check the address, and points 1 and 2 above                            |
+| The service already had a report of this attempt     | Nothing: the first one was kept                                        |
+| The report was not accepted, and the answer's status | Ask the service's operator. Without a status, no answer came           |
+| The report is too large, or not in the right form    | Nothing was sent. Too large means over 256 KB, from very many findings |

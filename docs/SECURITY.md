@@ -435,6 +435,12 @@ source is stored and returned by the API; the pages do not show it yet.
 | R49 | A report is taken for the service's own review                                                       | Stored with its source and shown as reported by a runner; the service does not say that it checked it (D-159, D-162)                                                            |
 | R50 | Someone who is not an owner turns reporting on, or another site does it through a signed-in browser  | Owners only; a write needs the dashboard's `Origin` and the `X-PR-Buddy-Request` header, as for an AI key (D-072, D-075); each change is audited                                |
 
+**In the Action (R48): built and tested.** One address, checked to be `https` and a host and nothing
+more, is both where the token goes and its audience. The token is masked before it is used; redirects
+are refused for it and for the credential it is asked for with, which goes only to an `https` address.
+Errors are dropped unread, and the service's answer is never read beyond its status. Tests search the
+job summary, the printed line, the report and the comments for canaries. Not tried: a real token.
+
 **Known limits.** A workflow can misstate the results of its own repository; what separates
 accounts is signed, what a run found is not. A report lost to an outage is not sent again.
 GitHub Enterprise Server is not supported. Until a service runs again, the checks are proved by

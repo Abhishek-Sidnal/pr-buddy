@@ -14,9 +14,13 @@ change behaviour or configuration; such changes are listed under "Upgrade notes"
   runner's. An installation's owner must allow it first, through
   `PUT /api/installations/<id>/runner-reports`; the dashboard has no control for that yet. A report
   holds the rules' findings, counts, timings and token counts, never the text of AI suggestions, files
-  or diffs. The Action does not send reports yet. No token issued by GitHub has been tried
-  (D-157 to D-162).
+  or diffs. No token issued by GitHub has been tried (D-157 to D-162).
 - The read API's reviews carry `source`: `hosted` or `runner`.
+- **Runner mode: a run can report its review to a PR Buddy service.** Optional, with the Action's new
+  input `report-url` and the permission `id-token: write`. The report holds the rules' findings, counts
+  and the AI review's figures, never file contents, the title or a suggestion's text. It is sent once,
+  after the comments, and cannot fail a run; the job summary says what came of it. It needs a service
+  that accepts reports. Not yet tried with GitHub's real token or a real service.
 
 ### Changed
 

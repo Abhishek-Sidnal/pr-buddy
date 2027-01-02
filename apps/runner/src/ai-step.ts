@@ -54,6 +54,9 @@ export type AiOutcome =
       readonly kind: "asked";
       /** The service and the model, for the comment and the job summary. */
       readonly model: string;
+      /** The same two apart. A model's name may hold a slash, so `model` is not taken apart. */
+      readonly providerName: string;
+      readonly modelName: string;
       /** With `passes` when the change was large enough for specialists and a lead. */
       readonly review: ToolReview | DeepReview;
       /** What came of looking at `earlier` again. Its use of the budget is part of `review`. */
@@ -155,6 +158,8 @@ export async function runAiStep(input: AiStepInput): Promise<AiOutcome> {
   const asked = {
     kind: "asked" as const,
     model: `${provider.name}/${provider.model}`,
+    providerName: provider.name,
+    modelName: provider.model,
     prices: ai.prices ?? { kind: "none" as const },
   };
   const isDeep = chooseReviewShape(input.context.files) === "specialists";

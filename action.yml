@@ -56,6 +56,11 @@ inputs:
   ai-output-price:
     description: What a million output tokens cost you, in the same currency as ai-input-price.
     required: false
+  report-url:
+    description: >-
+      The address of a PR Buddy service that this run reports its review to. Needs the permission
+      "id-token: write". Leave empty to report nowhere.
+    required: false
 
 runs:
   using: docker
